@@ -51,6 +51,21 @@ export async function recordFunnelEvent(input: FunnelEventInput): Promise<void> 
       ${revenue}, ${JSON.stringify({})}::jsonb
     )
   `.catch(() => undefined);
+  const { interactionFromFunnelEvent } = await import("./outreach-live-optimizer");
+  const feedEvent = interactionFromFunnelEvent(event);
+  if (feedEvent) {
+    const { recordInteractionForLead } = await import("./outreach-live-optimizer.server");
+    await recordInteractionForLead({
+      leadId,
+      eventType: feedEvent,
+      channel: feedEvent === "called_demo" ? "voice" : "web",
+      niche: String(input.trade || ""),
+      variantKey: variantRaw,
+      payloadSnippet: [input.city, input.state].filter(Boolean).join(", ") || event,
+      // One demo click per lead per half hour keeps refreshes out of the feed.
+      dedupeMinutes: 30,
+    });
+  }
   if (event === "sent" && variantRaw) {
     await updateBandit(parsePitchVariant(variantRaw), false);
   } else if (event === "dollar_unlocked" && variantRaw) {

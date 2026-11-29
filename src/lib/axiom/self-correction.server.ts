@@ -97,6 +97,7 @@ export async function handleTelemetryWebhook(request: Request): Promise<Response
     return Response.json({ ok: false, error: "Could not parse provider event" }, { status: 400 });
   }
   await persistTelemetryEvent(event);
+  await recordTelemetryInteraction(event);
 
   let quarantine: { quarantined: number; halted: number; reason: string | null } = {
     quarantined: 0,
@@ -126,6 +127,25 @@ export async function handleTelemetryWebhook(request: Request): Promise<Response
     eventType: event.eventType,
     quarantine,
   });
+}
+
+/** Mirror provider status into the /master Live Interaction Feed (prospects only). */
+export async function recordTelemetryInteraction(event: TelemetryEvent): Promise<void> {
+  try {
+    const { interactionFromTelemetry } = await import("./outreach-live-optimizer");
+    const eventType = interactionFromTelemetry(event.eventType);
+    if (!eventType || !event.destination) return;
+    const { recordInteractionByDestination } = await import("./outreach-live-optimizer.server");
+    await recordInteractionByDestination({
+      channel: event.channel === "sms" ? "sms" : "email",
+      destination: event.destination,
+      eventType,
+      payloadSnippet: `${event.provider} ${event.eventType}${event.errorCode ? ` (${event.errorCode})` : ""}`,
+      dedupeMinutes: 10,
+    });
+  } catch (err) {
+    console.error("[telemetry] interaction feed failed", err instanceof Error ? err.message.slice(0, 200) : err);
+  }
 }
 
 function envSmsNumbers(): { primary: string; backup: string } {

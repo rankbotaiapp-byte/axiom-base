@@ -188,6 +188,10 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
   let smsSent = await sentToday(db, "sms");
   let emailSent = await sentToday(db, "email");
   const mode = parseOutreachMode(env("OUTREACH_MODE"));
+  const { trickleLiveArmed, recordInteractionEvent } = await import("./outreach-live-optimizer.server");
+  const { TRICKLE_CAMPAIGN_PREFIX } = await import("./outreach-live-optimizer");
+  const trickleArmed = await trickleLiveArmed(db).catch(() => false);
+  const trickleLike = `${TRICKLE_CAMPAIGN_PREFIX}%`;
 
   let due: Array<{
     id: string;
@@ -195,20 +199,46 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     business_name: string;
     phone: string;
     email: string;
+    niche: string;
+    lead_slug: string;
+    campaign_id: string;
+    subject: string;
+    body: string;
+    variant_key: string;
   }> = [];
   try {
     due = await db`
-      select id, channel, business_name, phone, email
+      select id, channel, business_name, phone, email, niche, lead_slug, campaign_id,
+             coalesce(subject, '') as subject, coalesce(body, '') as body,
+             coalesce(variant_key, '') as variant_key
       from outreach_queue
       where status in ('pending', 'rate_limited') and scheduled_for <= now()
-        and (btrim(coalesce(niche, '')) = '' or lower(niche) in ('plumbing', 'emergency plumbing'))
+        and (
+          (campaign_id not like ${trickleLike}
+            and (btrim(coalesce(niche, '')) = '' or lower(niche) in ('plumbing', 'emergency plumbing')))
+          or (${trickleArmed} and campaign_id like ${trickleLike})
+        )
       order by scheduled_for asc
       limit 20
     `;
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     if (/does not exist/i.test(message)) return tallies;
-    throw err;
+    // Pre-0121 snapshot: no subject/body/variant columns yet.
+    if (/column/i.test(message)) {
+      due = (
+        await db<{ id: string; channel: string; business_name: string; phone: string; email: string; niche: string; lead_slug: string; campaign_id: string }>`
+          select id, channel, business_name, phone, email, niche, lead_slug, campaign_id
+          from outreach_queue
+          where status in ('pending', 'rate_limited') and scheduled_for <= now()
+            and (btrim(coalesce(niche, '')) = '' or lower(niche) in ('plumbing', 'emergency plumbing'))
+          order by scheduled_for asc
+          limit 20
+        `
+      ).map((row) => ({ ...row, subject: "", body: "", variant_key: "" }));
+    } else {
+      throw err;
+    }
   }
 
   const lastRow = await db<{ sent_at: unknown }>`
@@ -265,6 +295,17 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
       continue;
     }
 
+    // STOP / bounce / complaint can land between queueing and release.
+    if (await destinationSuppressed(db, { leadSlug: row.lead_slug, phone: row.phone, email: row.email })) {
+      await db`
+        update outreach_queue
+        set status = 'failed', detail = ${"Suppressed: opt-out or quarantine"}
+        where id = ${row.id} and status in ('pending', 'rate_limited')
+      `;
+      tallies.failed += 1;
+      continue;
+    }
+
     let status: "sent" | "failed" = "sent";
     let detail = mode === "live" ? "Queued for live provider" : "Simulation — not sent to a carrier";
     if (mode === "live") {
@@ -281,8 +322,8 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
             deliverOutreachMessage({
               channel,
               to,
-              subject: `${row.business_name} · Axiom`,
-              body: `Hi — ${row.business_name} has a booking page ready.`,
+              subject: row.subject || `${row.business_name} · Axiom`,
+              body: row.body || `Hi — ${row.business_name} has a booking page ready.`,
             }),
             ENGINE_PROVIDER_TIMEOUT_MS,
             `provider ${channel} ${row.id}`,
@@ -308,6 +349,18 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     if (status === "sent") {
       tallies.sent += 1;
       lastSentAt = sentAt;
+      if (row.lead_slug) {
+        await recordInteractionEvent({
+          leadId: row.lead_slug,
+          businessName: row.business_name,
+          niche: row.niche,
+          channel,
+          variantKey: row.variant_key,
+          eventType: "sent",
+          payloadSnippet: row.body || row.subject || detail,
+          isSimulated: mode !== "live",
+        });
+      }
       if (channel === "sms") smsSent += 1;
       else emailSent += 1;
     } else {
@@ -318,6 +371,31 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
   }
 
   return tallies;
+}
+
+async function destinationSuppressed(
+  sql: Sql,
+  target: { leadSlug: string; phone: string; email: string },
+): Promise<boolean> {
+  const slug = (target.leadSlug ?? "").trim();
+  const email = (target.email ?? "").trim().toLowerCase();
+  const digits = (target.phone ?? "").replace(/\D/g, "");
+  const tail = digits.length >= 10 ? digits.slice(-10) : "";
+  try {
+    const rows = await sql<{ hit: number }>`
+      select 1 as hit from outreach_suppressions
+      where (${email} <> '' and lower(email) = ${email})
+         or (${tail} <> '' and btrim(phone) <> '' and right(regexp_replace(phone, '\\D', '', 'g'), 10) = ${tail})
+      union all
+      select 1 as hit from outreach_lead_quarantine
+      where ${slug} <> '' and lead_slug = ${slug}
+      limit 1
+    `;
+    return rows.length > 0;
+  } catch {
+    // Tables missing in an old snapshot: do not block the legacy queue.
+    return false;
+  }
 }
 
 function decisionRateLimited(channel: OutreachQueueChannel, used: number): boolean {

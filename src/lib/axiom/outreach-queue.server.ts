@@ -457,6 +457,19 @@ export async function drainNurtureTouches(sql: Sql, origin = ""): Promise<{ rele
     if (outcome === "sent") {
       sent += 1;
       await sql`update outreach_touches set status = 'sent' where id = ${touch.id}`;
+      void import("./outreach-live-optimizer.server")
+        .then((mod) =>
+          mod.recordInteractionForLead({
+            leadId: touch.lead_slug,
+            eventType: "sent",
+            channel: touchChannel,
+            businessName: touch.business_name ?? "",
+            niche: touch.trade_type || "",
+            payloadSnippet: `Touch ${numStep(touch.step) >= 7 ? 3 : 2}: ${touch.body}`,
+            isSimulated: plan === "log",
+          }),
+        )
+        .catch(() => undefined);
       void import("./growth-engine.server").then((mod) =>
         mod.recordFunnelEvent({
           leadId: touch.lead_id || touch.lead_slug,

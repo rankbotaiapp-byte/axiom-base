@@ -1234,6 +1234,21 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
             }),
           )
           .catch(() => undefined);
+        if (!settled.already) {
+          void import("./outreach-live-optimizer.server")
+            .then((mod) =>
+              mod.recordInteractionForLead({
+                leadId: meta.lead_slug || meta.lead_id || settled.shopSlug,
+                eventType: "unlocked_1_dollar",
+                channel: "stripe",
+                businessName: meta.business_name || meta.shop_name || "",
+                niche: meta.niche || "",
+                variantKey: String(meta.variant_id || meta.pitch_angle_id || ""),
+                payloadSnippet: `$1 unlock · ${settled.shopSlug}`,
+              }),
+            )
+            .catch(() => undefined);
+        }
         return Response.json({
           received: true,
           kind: "storefront_unlock",

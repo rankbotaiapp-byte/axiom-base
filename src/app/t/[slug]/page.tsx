@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { BarberOutreachLive } from "@/components/barber/barber-outreach-landing";
 import { ElectricianOutreachLive } from "@/components/electrician/electrician-outreach-landing";
 import { StorefrontRenderer } from "@/components/storefront/StorefrontRenderer";
@@ -47,9 +48,31 @@ function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value ?? "").trim();
 }
 
+/** Outreach links (`?lead=` / `?b=` / `?src=trickle`) feed the /master Live Interaction Feed. */
+function recordDemoVisit(slug: string, query: Record<string, string | string[] | undefined>): void {
+  const leadId = first(query.lead) || first(query.b) || (first(query.src) === "trickle" ? slug : "");
+  if (!leadId) return;
+  after(async () => {
+    try {
+      const { recordInteractionForLead } = await import("@/lib/axiom/outreach-live-optimizer.server");
+      await recordInteractionForLead({
+        leadId: leadId.slice(0, 120),
+        eventType: "clicked_demo",
+        channel: "web",
+        variantKey: first(query.v).slice(0, 40),
+        payloadSnippet: `/t/${slug}`,
+        dedupeMinutes: 30,
+      });
+    } catch {
+      /* feed is best-effort */
+    }
+  });
+}
+
 export default async function TenantStorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const query = await searchParams;
+  recordDemoVisit(slug, query);
   const niche = first(query.niche).toLowerCase();
   const electricalPreview = niche === "electrical" || isElectricalCampaign(slug);
   const barberPreview = niche === "barber" || isBarberCampaign(slug);

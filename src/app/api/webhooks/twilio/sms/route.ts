@@ -47,6 +47,36 @@ function webhookUrl(request: Request): string {
   }
 }
 
+/** Live Interaction Feed: only rows matching an outreach prospect are recorded. Never throws. */
+async function recordSmsFeedEvent(form: URLSearchParams, kind: "inbound" | "status"): Promise<void> {
+  try {
+    const feed = await import("@/lib/axiom/outreach-live-optimizer");
+    const { recordInteractionByDestination } = await import("@/lib/axiom/outreach-live-optimizer.server");
+    if (kind === "inbound") {
+      const body = form.get("Body") || "";
+      await recordInteractionByDestination({
+        channel: "sms",
+        destination: form.get("From") || "",
+        eventType: feed.interactionFromInboundSms(body),
+        payloadSnippet: body,
+      });
+      return;
+    }
+    const status = form.get("MessageStatus") || form.get("SmsStatus") || "";
+    const eventType = feed.interactionFromTelemetry(status);
+    if (!eventType) return;
+    await recordInteractionByDestination({
+      channel: "sms",
+      destination: form.get("To") || "",
+      eventType,
+      payloadSnippet: `twilio ${status}${form.get("ErrorCode") ? ` (${form.get("ErrorCode")})` : ""}`,
+      dedupeMinutes: 10,
+    });
+  } catch (err) {
+    console.error("[twilio/sms] feed event failed", err instanceof Error ? err.message.slice(0, 200) : err);
+  }
+}
+
 /**
  * Twilio SMS webhook. Signature is checked before any DB/Twilio booking import
  * so a missing token or unsigned POST is always 401 JSON, never an HTML 500.
@@ -74,9 +104,11 @@ export async function POST(request: Request) {
 
     if (isStatus && !form.get("Body")) {
       await handleTwilioSmsStatus(form);
+      await recordSmsFeedEvent(form, "status");
       return twiml();
     }
 
+    await recordSmsFeedEvent(form, "inbound");
     const result = await handleTwilioInboundSms(form);
     if (result.booked) return twiml();
     return twiml(result.reply);
