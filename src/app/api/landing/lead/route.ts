@@ -1,9 +1,29 @@
 import { NextResponse } from "next/server";
 import { BusinessLookupError, readLandingLead } from "@/lib/axiom/business-lookup.server";
 import { defaultPlumbingLandingLead, parseLandingLeadQuery } from "@/lib/axiom/landing-preview";
+import { buildOutreachFollowUp, buildOutreachFollowUpSms } from "@/lib/axiom/conversion-copy";
+import { resolvePublicAppOrigin } from "@/lib/axiom/public-app-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Instant follow-up copy (ROI framing + direct /t/[slug] preview) for the lead that just landed. */
+function instantFollowUp(
+  requestOrigin: string,
+  lead: { slug?: string; businessName?: string; trade?: string },
+): { subject: string; text: string; sms: string; previewUrl: string } | null {
+  const slug = String(lead.slug || "").trim();
+  if (!slug) return null;
+  const origin = resolvePublicAppOrigin(requestOrigin).replace(/\/$/, "");
+  const previewUrl = `${origin}/t/${encodeURIComponent(slug)}`;
+  const input = {
+    businessName: lead.businessName || "",
+    niche: lead.trade || "plumbing",
+    demoUrl: previewUrl,
+  };
+  const email = buildOutreachFollowUp(input);
+  return { subject: email.subject, text: email.text, sms: buildOutreachFollowUpSms(input), previewUrl };
+}
 
 export async function GET(request: Request) {
   try {
@@ -37,7 +57,7 @@ export async function GET(request: Request) {
         }),
       ).catch(() => undefined);
     }
-    return NextResponse.json({ ok: true, lead });
+    return NextResponse.json({ ok: true, lead, followUp: instantFollowUp(url.origin, lead) });
   } catch (err) {
     const error = err instanceof Error ? err.message : "Lookup failed.";
     return NextResponse.json({ ok: false, error }, { status: 500 });

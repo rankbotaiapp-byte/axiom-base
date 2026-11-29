@@ -3,6 +3,9 @@ import { env } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 import { toE164 } from "./notify-target";
 
+/** Max wait for the missed-call rescue SMS before TwiML returns (Twilio voice timeout is 15s). */
+export const MISSED_CALL_RESCUE_BUDGET_MS = 10_000;
+
 function twilioAuth(): { sid: string; token: string; from: string } | null {
   const sid = env("TWILIO_ACCOUNT_SID");
   const token = env("TWILIO_AUTH_TOKEN");
@@ -268,7 +271,8 @@ export async function handleTwilioInboundSms(form: URLSearchParams) {
   }
 
   const lower = body.toLowerCase();
-  const wantsBook = /\b(book|schedule|appointment|dispatch|emergency|help|yes)\b/.test(lower);
+  // CHECK is the keyword CTA on Autopilot social-proof captions.
+  const wantsBook = /\b(book|schedule|appointment|dispatch|emergency|help|yes|check)\b/.test(lower);
   let reply =
     `Thanks for texting ${shopName}. Reply BOOK for the next open window, or call this number to talk to dispatch.`;
 
@@ -500,7 +504,7 @@ export async function handleTwilioVoice(form: URLSearchParams, step: string | nu
   ) {
     if (shop?.id && from) {
       const closed = await import("./closed-job.server");
-      const offered = await closed
+      const rescue = closed
         .handleVoiceMissedOrPress1({
           shopId: shop.id,
           customerPhone: from,
@@ -508,6 +512,15 @@ export async function handleTwilioVoice(form: URLSearchParams, step: string | nu
           digits: step === "gather" ? digits : step === "no-input" ? "1" : null,
         })
         .catch(() => false);
+      // Twilio drops voice webhooks at 15s; cap the rescue wait so TwiML always returns in time.
+      // The SMS send keeps running if it is slower than the budget.
+      let budgetTimer: ReturnType<typeof setTimeout> | undefined;
+      const budget = new Promise<"timeout">((resolve) => {
+        budgetTimer = setTimeout(() => resolve("timeout"), MISSED_CALL_RESCUE_BUDGET_MS);
+      });
+      const raced = await Promise.race([rescue, budget]);
+      if (budgetTimer) clearTimeout(budgetTimer);
+      const offered = raced === "timeout" ? true : raced;
       if (offered) {
         await pulse("twilio.voice.booking", "good", `Open windows texted to ${from.slice(-4)}`, shop.id, {
           callSid,
@@ -516,7 +529,7 @@ export async function handleTwilioVoice(form: URLSearchParams, step: string | nu
         });
         return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Say voice="Polly.Joanna">We just texted you the next open arrival windows. Reply 1 or 2 to lock a spot. Goodbye.</Say>
+  <Say voice="Polly.Joanna">Sorry we missed you. We are texting you open arrival windows now. Reply 1 or 2 to lock a spot. Goodbye.</Say>
   <Hangup/>
 </Response>`;
       }

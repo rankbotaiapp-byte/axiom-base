@@ -40,7 +40,9 @@ test("missed call no-answer SMS lists two real windows then 1 locks the first", 
     origin: "https://rankbotapp.com",
     windows,
   });
-  assert.match(sms, /Sorry we missed you at Cascade Electric/);
+  assert.match(sms, /^(Hey, s|S)orry we missed your call at Cascade Electric - we.re on a job site/);
+  assert.match(sms, /Reply 1 for today or 2 for next available\./);
+  assert.ok(sms.split("\n")[0].length <= 160);
   assert.match(sms, /1:/);
   assert.match(sms, /2:/);
   assert.match(sms, /\/t\/cascade-electric#book/);

@@ -6,6 +6,7 @@ import { nationalDigits } from "./axiom-business-number.ts";
 import { toE164 } from "./notify-target.ts";
 import { isInsideAutopilotHours, AUTOPILOT_TIME_ZONE } from "./autopilot-limits.ts";
 import type { ArrivalWindow } from "./slot-windows.ts";
+import { buildTenantMissedCallSms, toGsmAscii } from "./conversion-copy.ts";
 
 export const EMPTY_BOOK_MESSAGE = "$0 booked so far — ready for your first call";
 export const CLOSED_JOB_REVIEW_DELAY_MS = 30 * 60 * 1000;
@@ -73,15 +74,16 @@ export function missedCallSlotSms(input: {
   origin: string;
   windows: ArrivalWindow[];
 }): string {
-  const shop = input.shopName.replace(/\s+/g, " ").trim() || "the shop";
   const origin = input.origin.replace(/\/$/, "");
   const bookUrl = `${origin}/t/${input.shopSlug}#book`;
-  const lines = input.windows.map((window) => `${window.index}: ${window.label}`);
+  // First segment is the GSM-7 rescue hook (<= 160 chars); real windows follow so 1/2 map to a slot.
+  const hook = buildTenantMissedCallSms({ tenantName: input.shopName });
+  const lines = input.windows.map((window) => toGsmAscii(`${window.index}: ${window.label}`));
   const slots =
     lines.length > 0
       ? lines.join("\n")
-      : "No staff windows are open in the next two weeks — reply with what's going on and we'll call you back.";
-  return `Sorry we missed you at ${shop} — we're on a job right now. Reply with what's going on, or tap a real open arrival window below to lock your spot:\n${slots}\n${bookUrl}`;
+      : "No open windows in the next two weeks - reply with what's going on and we'll call you back.";
+  return `${hook}\n${slots}\n${bookUrl}`;
 }
 
 export function parseSlotReply(body: string): 1 | 2 | "issue" | null {

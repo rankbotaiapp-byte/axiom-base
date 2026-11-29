@@ -84,6 +84,28 @@ async function existingHashes(shopId: string): Promise<string[]> {
   return rows.map((row) => row.source_video_hash);
 }
 
+/** Public tenant line for the "Text CHECK to ..." CTA. 555 numbers are never printed. */
+async function tenantCaptionPhone(shopId: string): Promise<string> {
+  const sql = await getSql();
+  const rows = await sql<{ axiom_phone_number: string | null }>`
+    select axiom_phone_number from shops where id = ${shopId} limit 1
+  `.catch(() => [] as { axiom_phone_number: string | null }[]);
+  const phone = (rows[0]?.axiom_phone_number || "").trim();
+  return phone && !isReserved555Number(phone) ? phone : "";
+}
+
+/** Recent real job captions for the proof-of-work line. */
+async function recentProofSummaries(shopId: string): Promise<string[]> {
+  const sql = await getSql();
+  const rows = await sql<{ caption: string }>`
+    select caption from portfolio_items
+    where shop_id = ${shopId} and coalesce(caption, '') <> ''
+    order by created_at desc
+    limit 7
+  `.catch(() => [] as { caption: string }[]);
+  return rows.map((row) => row.caption);
+}
+
 async function insertStagedPost(input: {
   shopId: string;
   token: string;
@@ -138,6 +160,8 @@ export async function runDemandRadarSweep(origin?: string): Promise<{
       origin: publicOrigin,
       signals: mapped,
       existingHashes: await existingHashes(shop.id),
+      tenantPhone: await tenantCaptionPhone(shop.id),
+      proofSummaries: await recentProofSummaries(shop.id),
     });
     const keep = posts.slice(0, Math.max(WEEKLY_POST_MIN, Math.min(WEEKLY_POST_MAX, posts.length)));
     for (const post of keep) {

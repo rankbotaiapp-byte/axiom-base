@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { nationalDigits } from "./axiom-business-number.ts";
 import { seasonalTrades } from "./growth-engine.ts";
+import { buildTenantSocialProofCaption, formatCaptionPhone } from "./conversion-copy.ts";
 
 export const DEMAND_NICHES = ["plumbing", "electrical", "hvac", "barber", "auto"] as const;
 export type DemandNiche = (typeof DEMAND_NICHES)[number];
@@ -250,6 +251,11 @@ export function seasonalThemeFor(now: Date, state: string, niche: DemandNiche): 
   return `evergreen_${niche}`;
 }
 
+/**
+ * Staged caption: Local Pain Hook -> Proof-of-Work -> "Text CHECK to {phone}" micro-CTA.
+ * Live signals (weather, seasonal spikes) drive the hook; evergreen slots use the niche pain hook.
+ * Photo routing is untouched: applyAxiomBrandStamp still runs at publish time.
+ */
 export function captionForPost(input: {
   shopName: string;
   city: string;
@@ -257,10 +263,19 @@ export function captionForPost(input: {
   theme: string;
   headline: string;
   bookUrl: string;
+  tenantPhone?: string;
+  proofSummary?: string;
+  liveSignal?: boolean;
 }): string {
-  const shop = input.shopName.replace(/\s+/g, " ").trim() || "the shop";
-  const place = input.city.replace(/\s+/g, " ").trim() || "town";
-  return `${shop} · ${place}: ${input.headline}. Book a window — we confirm by text. ${input.bookUrl}`.slice(0, 420);
+  return buildTenantSocialProofCaption({
+    tenantName: input.shopName,
+    city: input.city,
+    niche: input.niche,
+    tenantPhone: formatCaptionPhone(input.tenantPhone) || input.tenantPhone || "",
+    proofSummary: input.proofSummary,
+    bookUrl: input.bookUrl,
+    signalHeadline: input.liveSignal ? input.headline : "",
+  });
 }
 
 export function weekSchedule(now: Date, count: number): Date[] {
@@ -281,7 +296,12 @@ export function stageWeeklyPosts(input: {
   now?: Date;
   signals: DemandSignal[];
   existingHashes?: string[];
+  /** Tenant's public SMS line for the "Text CHECK to ..." CTA. */
+  tenantPhone?: string;
+  /** Recent real proof-of-work blurbs (job captions); cycled across the week. */
+  proofSummaries?: string[];
 }): StagedWeeklyPost[] {
+  const proofs = (input.proofSummaries ?? []).map((row) => row.trim()).filter(Boolean);
   const now = input.now ?? new Date();
   const bookUrl = `${input.origin.replace(/\/$/, "")}/t/${input.slug}`;
   const seen = new Set(input.existingHashes ?? []);
@@ -320,6 +340,9 @@ export function stageWeeklyPosts(input: {
         theme,
         headline: signal.headline,
         bookUrl,
+        tenantPhone: input.tenantPhone,
+        proofSummary: proofs.length > 0 ? proofs[staged.length % proofs.length] : "",
+        liveSignal: signal.id !== evergreen.id,
       }),
       seasonalTheme: theme,
       scheduledFor: when.toISOString(),

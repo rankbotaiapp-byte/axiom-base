@@ -3,8 +3,6 @@ import { env } from "@/lib/env.server";
 import { getSessionUser } from "@/lib/auth/verify.server";
 import { newId } from "@/lib/utils";
 import {
-  appendFounderOfferAssets,
-  founderOfferMedia,
   founderOfferPitchUrl,
 } from "@/lib/stripe/commercial";
 import { followUpBody, followUpSchedule, outreachStrategy, renderOutreachMessage, type PhoneLine } from "./funnel";
@@ -50,7 +48,12 @@ import {
   type OutreachNicheId,
   isOutreachNicheId,
 } from "./outreach-niche-batch";
-import { outreachTemplatesForNiche, PLUMBING_EMERGENCY_POSTER } from "./outreach-templates";
+import {
+  buildOutreachFollowUp,
+  buildOutreachFollowUpSms,
+  buildOutreachTouch1,
+  buildOutreachTouch1Sms,
+} from "./conversion-copy";
 import { nicheForLead } from "./directory";
 import { HOME_REGION_COUNTIES } from "./regional-roster";
 import { buildAutopilotDryRun, type AutopilotDryRun, type DryCue, type DryShop } from "./autopilot-dry-run";
@@ -517,14 +520,7 @@ function messageFor(
   origin: string,
   niche: OutreachNicheId,
 ): { leadSlug: string; to: string; subject: string; body: string } {
-  const nicheDraft = outreachTemplatesForNiche(niche);
-  const draft = niche === "plumbing" ? nicheDraft : outreachStrategy("done-for-you");
-  const media = founderOfferMedia(origin);
-  const heroPath = outreachNicheHero(niche);
   const base = origin.replace(/\/$/, "");
-  const heroUrl = heroPath.startsWith("http") ? heroPath : `${base}${heroPath}`;
-  const posterUrl =
-    niche === "plumbing" ? `${base}${PLUMBING_EMERGENCY_POSTER}` : media.thumbUrl;
   const demoPath = demoStorefrontPath({
     niche,
     businessName: lead.businessName,
@@ -551,20 +547,6 @@ function messageFor(
     }) ||
     `${base}${demoPath}` ||
     founderOfferPitchUrl(origin, { leadSlug: lead.leadSlug, county: lead.county });
-  const tokens = {
-    business: lead.businessName,
-    url,
-    trade: outreachNicheLabel(niche),
-    county: lead.county,
-    city: lead.city,
-    owner: lead.businessName,
-    reviews: "no public reviews",
-    website: "no website listed",
-    line: "listed number",
-    video: heroUrl || media.videoUrl,
-    video_thumb: posterUrl,
-    videoThumb: posterUrl,
-  };
   if (channel === "sms") {
     const dripUrl = smsDripStorefrontPath({
       niche,
@@ -578,17 +560,12 @@ function messageFor(
       email: lead.email,
       origin,
     });
-    const day1 = renderSmsDripBody("day1-preview", {
-      firstName: firstNameFrom(lead.contactName ?? "", lead.businessName),
-      business: lead.businessName,
-      url: dripUrl || url,
-      trade: outreachNicheLabel(niche),
-      city: lead.city,
-    });
-    const body = appendFounderOfferAssets(day1, {
-      videoUrl: heroUrl || media.videoUrl,
-      thumbUrl: posterUrl,
-      previewUrl: dripUrl || url,
+    // Conversion copy: one GSM-7 segment of hook before the link; no founder-video attachments.
+    const body = buildOutreachTouch1Sms({
+      businessName: lead.businessName,
+      firstName: lead.contactName,
+      niche,
+      demoUrl: dripUrl || url,
     });
     return {
       leadSlug: lead.leadSlug,
@@ -597,16 +574,19 @@ function messageFor(
       body: finalizeOutreachBody(body, "sms"),
     };
   }
-  const emailBody = appendFounderOfferAssets(renderOutreachMessage(draft.emailBody, tokens), {
-    videoUrl: heroUrl || media.videoUrl,
-    thumbUrl: posterUrl,
-    previewUrl: url,
+  // Touch 1 cold email: plain text (Resend `text` only), <= 85 words, no asset/HTML appendix.
+  const touch1 = buildOutreachTouch1({
+    businessName: lead.businessName,
+    firstName: lead.contactName,
+    city: lead.city,
+    niche,
+    demoUrl: url,
   });
   return {
     leadSlug: lead.leadSlug,
     to: lead.email,
-    subject: renderOutreachMessage(draft.emailSubject, tokens).slice(0, 200),
-    body: finalizeOutreachBody(emailBody, "email"),
+    subject: touch1.subject.slice(0, 200),
+    body: finalizeOutreachBody(touch1.text, "email"),
   };
 }
 
@@ -757,7 +737,17 @@ export async function dispatchAutopilot(request: Request): Promise<
           const body =
             item.step.offsetDays === 0
               ? dayZero.body
-              : finalizeOutreachBody(renderSmsDripBody(item.step, dripTokens), "sms");
+              : item.step.id === "day7-missed-call"
+                ? finalizeOutreachBody(
+                    buildOutreachFollowUpSms({
+                      businessName: lead.businessName,
+                      firstName: lead.contactName,
+                      niche,
+                      demoUrl: dripUrl,
+                    }),
+                    "sms",
+                  )
+                : finalizeOutreachBody(renderSmsDripBody(item.step, dripTokens), "sms");
           await sql`
             insert into outreach_touches (id, sequence_id, step, label, status, scheduled_at, body)
             values (
@@ -779,10 +769,22 @@ export async function dispatchAutopilot(request: Request): Promise<
             emailSubject: dayZero.subject || draft.emailSubject,
             emailBody: dayZero.body,
           });
+          const previewUrl = dayZero.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+          const roiFollowUp =
+            step.day === 3
+              ? buildOutreachFollowUp({
+                  businessName: lead.businessName,
+                  firstName: lead.contactName,
+                  niche,
+                  demoUrl: previewUrl,
+                })
+              : null;
           const body =
             step.day === 0
               ? `${dayZero.subject}\n\n${dayZero.body}`
-              : renderOutreachMessage(template, {
+              : roiFollowUp
+                ? finalizeOutreachBody(`${roiFollowUp.subject}\n\n${roiFollowUp.text}`, "email")
+                : renderOutreachMessage(template, {
                   business: lead.businessName,
                   url: dayZero.body.match(/https?:\/\/\S+/)?.[0] ?? "",
                   trade: outreachNicheLabel(niche),
