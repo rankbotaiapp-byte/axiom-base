@@ -16,6 +16,7 @@ import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
 import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
+import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
 
 const CREDIT_CENTS = 4;
 
@@ -253,7 +254,12 @@ function MasterAdminDashboardInner() {
             </form>
           ) : null}
 
-          {section === "command" ? <MasterCommandConsole attached={live} /> : null}
+          {section === "command" ? (
+            <>
+              <MasterCommandConsole attached={live} />
+              <LiveOutreachOptimizer attached={live} />
+            </>
+          ) : null}
 
           {section === "command" || section === "queue" || section === "growth" ? (
             <AutopilotApprovalQueue attached={live} />

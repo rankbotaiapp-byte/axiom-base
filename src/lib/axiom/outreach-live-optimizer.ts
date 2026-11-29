@@ -3,6 +3,8 @@
  * Pure helpers only (no DB, no env) so node:test can cover them.
  */
 
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { AUTOPILOT_TIME_ZONE, isInsideAutopilotHours, isWeekendLocal, nextAutopilotOpen } from "./autopilot-limits.ts";
 import { isReserved555Number } from "./demand-radar.ts";
 import { finalizeOutreachBody, isMessagingOptOut } from "./legal-notices.ts";
 
@@ -39,6 +41,8 @@ export type RuntimeSettings = {
   trickleIntervalMinutes: number;
   activeSequenceVariant: string;
   liveArmedAt: string | null;
+  /** Set only by Step 3 ("LIVE TO FIRE"); cleared on every arm/disarm. */
+  trickleFiredAt: string | null;
 };
 
 export const DEFAULT_RUNTIME_SETTINGS: RuntimeSettings = {
@@ -47,6 +51,7 @@ export const DEFAULT_RUNTIME_SETTINGS: RuntimeSettings = {
   trickleIntervalMinutes: DEFAULT_TRICKLE_INTERVAL_MINUTES,
   activeSequenceVariant: DEFAULT_SEQUENCE_VARIANT,
   liveArmedAt: null,
+  trickleFiredAt: null,
 };
 
 export function parseInteractionEventType(raw: unknown): InteractionEventType | null {
@@ -67,13 +72,14 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
 
 export function normalizeRuntimeSettings(row: Partial<Record<string, unknown>> | null | undefined): RuntimeSettings {
   if (!row) return { ...DEFAULT_RUNTIME_SETTINGS };
-  const armed = row.live_armed_at;
+  const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
   return {
     outreachLiveMode: row.outreach_live_mode === true,
     dailyTrickleCap: clampInt(row.daily_trickle_cap, 0, 500, DEFAULT_DAILY_TRICKLE_CAP),
     trickleIntervalMinutes: clampInt(row.trickle_interval_minutes, 1, 240, DEFAULT_TRICKLE_INTERVAL_MINUTES),
     activeSequenceVariant: parseSequenceVariant(row.active_sequence_variant),
-    liveArmedAt: armed instanceof Date ? armed.toISOString() : armed ? String(armed) : null,
+    liveArmedAt: iso(row.live_armed_at),
+    trickleFiredAt: iso(row.trickle_fired_at),
   };
 }
 
@@ -97,6 +103,125 @@ export function evaluateLiveModeReadiness(read: (key: string) => string | undefi
 /** A trickle row may only reach a provider when both keys are turned. */
 export function trickleMayCallProviders(input: { envModeLive: boolean; outreachLiveMode: boolean }): boolean {
   return input.envModeLive && input.outreachLiveMode;
+}
+
+/**
+ * Step 3 gate: both keys turned AND "LIVE TO FIRE" confirmed during the current arm.
+ * A fire stamp older than the arm stamp (re-armed since) does not count.
+ */
+export function trickleMayFire(input: {
+  envModeLive: boolean;
+  outreachLiveMode: boolean;
+  liveArmedAt: string | null;
+  trickleFiredAt: string | null;
+}): boolean {
+  if (!trickleMayCallProviders(input)) return false;
+  if (!input.liveArmedAt || !input.trickleFiredAt) return false;
+  const armed = Date.parse(input.liveArmedAt);
+  const fired = Date.parse(input.trickleFiredAt);
+  return Number.isFinite(armed) && Number.isFinite(fired) && fired >= armed;
+}
+
+export type TrickleWindowStatus = {
+  open: boolean;
+  reason: "open" | "weekend" | "outside_window";
+  /** Next weekday 9:00 AM PT (or now when open). */
+  nextOpenAt: string;
+  label: string;
+};
+
+/** Weekday 9:00 AM–4:00 PM Pacific: the same window the queue processor enforces. */
+export function trickleWindowStatus(now: Date): TrickleWindowStatus {
+  const open = isInsideAutopilotHours(now);
+  const reason = open ? "open" : isWeekendLocal(now) ? "weekend" : "outside_window";
+  const next = nextAutopilotOpen(now);
+  const nextLabel = next.toLocaleString("en-US", {
+    timeZone: AUTOPILOT_TIME_ZONE,
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return {
+    open,
+    reason,
+    nextOpenAt: next.toISOString(),
+    label: open
+      ? "Window open · weekdays 9 AM–4 PM PT"
+      : `${reason === "weekend" ? "Weekend" : "Outside 9 AM–4 PM PT"} · sends hold until ${nextLabel} PT`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Step 2 → Step 3 preflight ticket (HMAC-signed, short-lived, bound to the arm)
+// ---------------------------------------------------------------------------
+
+export const TRICKLE_TICKET_TTL_MS = 10 * 60_000;
+
+export type TrickleTicket = {
+  v: 1;
+  /** Expiry, epoch ms. */
+  exp: number;
+  size: number;
+  intervalMinutes: number;
+  dailyCap: number;
+  /** `live_armed_at` at preflight time: re-arming invalidates the ticket. */
+  armedAt: string;
+};
+
+function ticketMac(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(`trickle.v1.${payload}`).digest("base64url");
+}
+
+export function signTrickleTicket(ticket: TrickleTicket, secret: string): string {
+  const payload = Buffer.from(JSON.stringify(ticket), "utf8").toString("base64url");
+  return `${payload}.${ticketMac(payload, secret)}`;
+}
+
+export type TicketCheck =
+  | { ok: true; ticket: TrickleTicket }
+  | { ok: false; reason: "missing" | "malformed" | "bad_signature" | "expired" | "rearmed" | "settings_changed" };
+
+export function verifyTrickleTicket(
+  token: unknown,
+  secret: string,
+  expect: { now: Date; armedAt: string | null; intervalMinutes: number; dailyCap: number },
+): TicketCheck {
+  if (typeof token !== "string" || !token.trim()) return { ok: false, reason: "missing" };
+  const [payload, mac, extra] = token.trim().split(".");
+  if (!payload || !mac || extra !== undefined || !secret) return { ok: false, reason: "malformed" };
+  const expected = Buffer.from(ticketMac(payload, secret));
+  const given = Buffer.from(mac);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return { ok: false, reason: "bad_signature" };
+  let ticket: TrickleTicket;
+  try {
+    ticket = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as TrickleTicket;
+  } catch {
+    return { ok: false, reason: "malformed" };
+  }
+  if (ticket?.v !== 1 || !Number.isFinite(ticket.exp) || !Number.isFinite(ticket.size)) {
+    return { ok: false, reason: "malformed" };
+  }
+  if (expect.now.getTime() > ticket.exp) return { ok: false, reason: "expired" };
+  if (!expect.armedAt || ticket.armedAt !== expect.armedAt) return { ok: false, reason: "rearmed" };
+  if (ticket.intervalMinutes !== expect.intervalMinutes || ticket.dailyCap !== expect.dailyCap) {
+    return { ok: false, reason: "settings_changed" };
+  }
+  return { ok: true, ticket };
+}
+
+export function ticketFailureMessage(reason: Exclude<TicketCheck, { ok: true }>["reason"]): string {
+  switch (reason) {
+    case "missing":
+      return "Run Step 2 (Load Trickle) before LIVE TO FIRE.";
+    case "expired":
+      return "Trickle preflight expired — run Load Trickle again.";
+    case "rearmed":
+      return "Live mode was re-armed since preflight — run Load Trickle again.";
+    case "settings_changed":
+      return "Cap or spacing changed since preflight — run Load Trickle again.";
+    default:
+      return "Trickle preflight ticket is invalid — run Load Trickle again.";
+  }
 }
 
 export type TrickleCandidate = {
@@ -174,6 +299,18 @@ export function trickleDemoUrl(origin: string, lead: { leadSlug: string }, varia
   url.searchParams.set("src", "trickle");
   url.searchParams.set("v", variant);
   return url.toString();
+}
+
+/** Tag an existing preview link so `/t/[slug]` and the feed can attribute the visit. */
+export function withTrickleTracking(link: string, variant: string): string {
+  try {
+    const url = new URL(link);
+    url.searchParams.set("src", "trickle");
+    url.searchParams.set("v", variant);
+    return url.toString();
+  } catch {
+    return link;
+  }
 }
 
 export type TouchCopy = { subject: string; body: string };
@@ -275,13 +412,51 @@ export function last10Digits(phone: string): string {
   return d.length >= 10 ? d.slice(-10) : "";
 }
 
+/**
+ * Progress of the trickle run released by the current Step 3 stamp, derived from the
+ * queue on every poll so a `/master` reload mid-drip keeps the bar.
+ */
+export type TrickleRunProgress = {
+  firedAt: string;
+  /** Touch 1 rows this run covers: still queued + released since the fire stamp. */
+  total: number;
+  released: number;
+  pct: number;
+  done: boolean;
+};
+
 export type TrickleQueueStatus = {
   pending: number;
   sentToday: number;
   failedToday: number;
   nextAt: string | null;
   lastSentAt: string | null;
+  /** Null when no fire stamp is active (simulation, armed-not-fired, or pre-0122). */
+  run: TrickleRunProgress | null;
 };
+
+/**
+ * `releasedSinceFire` counts trickle Touch 1 rows that left the queue (sent or failed)
+ * at or after `firedAt`; `pending` is what is still queued. Rows queued in the fire
+ * transaction share its `now()`, so the run total needs no extra column.
+ */
+export function trickleRunProgress(input: {
+  firedAt: string | null;
+  pending: number;
+  releasedSinceFire: number;
+}): TrickleRunProgress | null {
+  if (!input.firedAt || !Number.isFinite(Date.parse(input.firedAt))) return null;
+  const pending = Math.max(0, Math.floor(Number(input.pending) || 0));
+  const released = Math.max(0, Math.floor(Number(input.releasedSinceFire) || 0));
+  const total = pending + released;
+  return {
+    firedAt: input.firedAt,
+    total,
+    released,
+    pct: total > 0 ? Math.round((released / total) * 100) : 100,
+    done: pending === 0,
+  };
+}
 
 /** Whole seconds until `nextAt`, floored at 0; null when nothing is queued. */
 export function secondsUntil(nextAt: string | null, now: Date): number | null {

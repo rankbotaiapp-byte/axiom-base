@@ -232,6 +232,8 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
           from outreach_queue
           where status in ('pending', 'rate_limited') and scheduled_for <= now()
             and (btrim(coalesce(niche, '')) = '' or lower(niche) in ('plumbing', 'emergency plumbing'))
+            -- Degraded path never releases trickle rows: those need the Step 3 fire gate.
+            and campaign_id not like ${trickleLike}
           order by scheduled_for asc
           limit 20
         `
@@ -254,8 +256,31 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
         ? String(lastRow[0].sent_at)
         : null;
 
+  // Trickle rows keep their own spacing even after a quiet-hours hold bunches them at window open.
+  let trickleSpacingMs = 0;
+  let lastTrickleSentMs = 0;
+  if (trickleArmed && due.some((row) => row.campaign_id.startsWith(TRICKLE_CAMPAIGN_PREFIX))) {
+    const { readRuntimeSettings } = await import("./outreach-live-optimizer.server");
+    trickleSpacingMs = (await readRuntimeSettings(db)).trickleIntervalMinutes * 60_000;
+    const lastTrickle = await db<{ sent_at: unknown }>`
+      select max(sent_at) as sent_at from outreach_queue
+      where status = 'sent' and campaign_id like ${trickleLike}
+    `.catch(() => [] as { sent_at: unknown }[]);
+    const raw = lastTrickle[0]?.sent_at;
+    lastTrickleSentMs = raw instanceof Date ? raw.getTime() : raw ? Date.parse(String(raw)) || 0 : 0;
+  }
+
   const now = new Date();
   for (const row of due) {
+    const isTrickle = row.campaign_id.startsWith(TRICKLE_CAMPAIGN_PREFIX);
+    if (isTrickle && now.getTime() - lastTrickleSentMs < trickleSpacingMs) {
+      continue;
+    }
+    // `trickleArmed` was read before the loop; a disarm can land mid-tick, so re-check
+    // right before releasing a trickle row (spacing keeps this to ~one read per tick).
+    if (isTrickle && !(await trickleLiveArmed(db).catch(() => false))) {
+      continue;
+    }
     tallies.processed += 1;
     const channel: OutreachQueueChannel = row.channel === "sms" ? "sms" : "email";
     const used = channel === "sms" ? smsSent : emailSent;

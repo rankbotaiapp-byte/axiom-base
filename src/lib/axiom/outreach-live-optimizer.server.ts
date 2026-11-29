@@ -1,4 +1,4 @@
-import { getSql } from "@/lib/db";
+import { getSql, withTransaction } from "@/lib/db";
 import { env } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 import {
@@ -11,6 +11,15 @@ import {
   parseSequenceVariant,
   pickTrickleChannel,
   planTrickleSchedule,
+  TRICKLE_BATCH_MAX,
+  TRICKLE_BATCH_MIN,
+  TRICKLE_TICKET_TTL_MS,
+  signTrickleTicket,
+  ticketFailureMessage,
+  trickleMayFire,
+  trickleWindowStatus,
+  verifyTrickleTicket,
+  type TrickleWindowStatus,
   qualifiesForTrickle,
   renderTouch,
   resolveTrickleBatchSize,
@@ -18,6 +27,8 @@ import {
   snippet,
   trickleDemoUrl,
   trickleMayCallProviders,
+  trickleRunProgress,
+  withTrickleTracking,
   type InteractionChannel,
   type InteractionEventType,
   type LiveModeReadiness,
@@ -25,6 +36,8 @@ import {
   type TrickleCandidate,
   type TrickleQueueStatus,
 } from "./outreach-live-optimizer.ts";
+import { isReserved555Number } from "./demand-radar";
+import { tenantPreviewUrl } from "./preview-link";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
 
@@ -52,41 +65,98 @@ export class OutreachOptimizerError extends Error {
 export async function readRuntimeSettings(sql?: Sql): Promise<RuntimeSettings> {
   try {
     const db = sql ?? (await getSql());
-    const rows = await db<Record<string, unknown>>`
-      select outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
-             active_sequence_variant, live_armed_at
-      from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
-    `;
-    return normalizeRuntimeSettings(rows[0]);
+    try {
+      const rows = await db<Record<string, unknown>>`
+        select outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
+               active_sequence_variant, live_armed_at, trickle_fired_at
+        from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
+      `;
+      return normalizeRuntimeSettings(rows[0]);
+    } catch (err) {
+      // Pre-0122: no trickle_fired_at yet, so Step 3 can never be confirmed (fail closed).
+      if (!/trickle_fired_at/i.test(err instanceof Error ? err.message : "")) throw err;
+      const rows = await db<Record<string, unknown>>`
+        select outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
+               active_sequence_variant, live_armed_at
+        from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
+      `;
+      return normalizeRuntimeSettings(rows[0]);
+    }
   } catch (err) {
     if (missingRelation(err)) return { ...DEFAULT_RUNTIME_SETTINGS };
     throw err;
   }
 }
 
+const MIGRATION_0122_MESSAGE = "Run migration 0122_trickle_fire_confirm first.";
+
+/** True once migration 0122 added `trickle_fired_at`; without it Step 3 can never be confirmed. */
+async function fireStampColumnReady(sql: Sql): Promise<boolean> {
+  try {
+    await sql`select trickle_fired_at from platform_runtime_settings limit 0`;
+    return true;
+  } catch (err) {
+    if (missingRelation(err)) return false;
+    throw err;
+  }
+}
+
+/**
+ * Read the settings row and hold `FOR UPDATE` until the transaction ends, so arm/disarm
+ * and LIVE TO FIRE serialize on it. Columns are chosen up front (`stampReady` comes from
+ * `fireStampColumnReady` outside the transaction): a failed statement would abort the tx.
+ */
+async function lockRuntimeSettings(tx: Sql, stampReady: boolean): Promise<RuntimeSettings | null> {
+  const rows = await tx.query<Record<string, unknown>>(
+    `select outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
+            active_sequence_variant, live_armed_at${stampReady ? ", trickle_fired_at" : ""}
+     from platform_runtime_settings where id = $1 for update`,
+    [SETTINGS_ID],
+  );
+  return rows[0] ? normalizeRuntimeSettings(rows[0]) : null;
+}
+
 export function readLiveModeReadiness(): LiveModeReadiness {
   return evaluateLiveModeReadiness(env);
 }
 
-/** True only when OUTREACH_MODE=live AND the desk toggle is armed. */
+/**
+ * True only when OUTREACH_MODE=live, the desk toggle is armed (Step 1), AND
+ * "LIVE TO FIRE" was confirmed after a signed preflight during this arm (Step 3).
+ * The queue processor releases trickle rows only while this holds.
+ */
 export async function trickleLiveArmed(sql?: Sql): Promise<boolean> {
   const readiness = readLiveModeReadiness();
   if (!readiness.envModeLive) return false;
   const settings = await readRuntimeSettings(sql);
-  return trickleMayCallProviders({ envModeLive: readiness.envModeLive, outreachLiveMode: settings.outreachLiveMode });
+  return trickleMayFire({ envModeLive: readiness.envModeLive, ...settings });
 }
 
 export type ModeSnapshot = {
   settings: RuntimeSettings;
   readiness: LiveModeReadiness;
   label: "LIVE MODE" | "SIMULATION";
+  /** Step 3 confirmed: the paced trickle is releasing sends. */
+  firing: boolean;
+  window: TrickleWindowStatus;
 };
 
 export async function readModeSnapshot(): Promise<ModeSnapshot> {
   const settings = await readRuntimeSettings();
   const readiness = readLiveModeReadiness();
   const live = trickleMayCallProviders({ envModeLive: readiness.envModeLive, outreachLiveMode: settings.outreachLiveMode });
-  return { settings, readiness, label: live ? "LIVE MODE" : "SIMULATION" };
+  return {
+    settings,
+    readiness,
+    label: live ? "LIVE MODE" : "SIMULATION",
+    firing: trickleMayFire({ envModeLive: readiness.envModeLive, ...settings }),
+    window: trickleWindowStatus(new Date()),
+  };
+}
+
+/** HMAC key for preflight tickets. RESEND_API_KEY is always present once Step 1 passes. */
+function ticketSecret(): string {
+  return env("CRON_SECRET") || env("OUTREACH_CRON_SECRET") || env("RESEND_API_KEY") || "";
 }
 
 export async function setOutreachLiveMode(input: {
@@ -102,14 +172,37 @@ export async function setOutreachLiveMode(input: {
     });
   }
   const sql = await getSql();
-  const current = await readRuntimeSettings(sql);
+  const stampReady = await fireStampColumnReady(sql).catch(() => false);
+  try {
+    // One transaction behind the settings-row lock: a disarm that lands while LIVE TO FIRE
+    // is enqueueing waits for that batch to commit (then pauses it below) or roll back.
+    // It can never interleave and leave unstamped or still-active trickle rows behind.
+    await withTransaction(async (tx) => {
+      const current = (await lockRuntimeSettings(tx, stampReady)) ?? { ...DEFAULT_RUNTIME_SETTINGS };
+      await writeModeSettings(tx, input, current, stampReady);
+    });
+  } catch (err) {
+    if (missingRelation(err)) {
+      throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
+    }
+    throw err;
+  }
+  return readModeSnapshot();
+}
+
+async function writeModeSettings(
+  sql: Sql,
+  input: { live: boolean; dailyTrickleCap?: number; trickleIntervalMinutes?: number; activeSequenceVariant?: string },
+  current: RuntimeSettings,
+  stampReady: boolean,
+): Promise<void> {
   const next = normalizeRuntimeSettings({
     outreach_live_mode: input.live,
     daily_trickle_cap: input.dailyTrickleCap ?? current.dailyTrickleCap,
     trickle_interval_minutes: input.trickleIntervalMinutes ?? current.trickleIntervalMinutes,
     active_sequence_variant: input.activeSequenceVariant ?? current.activeSequenceVariant,
   });
-  try {
+  {
     await sql`
       insert into platform_runtime_settings (
         id, outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
@@ -130,25 +223,21 @@ export async function setOutreachLiveMode(input: {
         end,
         updated_at = now()
     `;
-    // Disarming parks trickle follow-ups; re-arming resumes them.
-    if (next.outreachLiveMode) {
+    // Disarming parks trickle follow-ups and drops the Step 3 fire stamp. Arming alone
+    // never resumes anything: only LIVE TO FIRE (fireTrickleBatch) does. No `.catch` here:
+    // inside the transaction a swallowed error would abort it, so failures roll back whole.
+    if (stampReady && (!next.outreachLiveMode || !current.outreachLiveMode)) {
       await sql`
-        update outreach_sequences set status = 'active', stopped_reason = ''
-        where status = 'paused' and campaign_id like ${`${TRICKLE_CAMPAIGN_PREFIX}%`}
-      `.catch(() => undefined);
-    } else {
+        update platform_runtime_settings set trickle_fired_at = null where id = ${SETTINGS_ID}
+      `;
+    }
+    if (!next.outreachLiveMode) {
       await sql`
         update outreach_sequences set status = 'paused', stopped_reason = 'live_mode_off'
         where status = 'active' and campaign_id like ${`${TRICKLE_CAMPAIGN_PREFIX}%`}
-      `.catch(() => undefined);
+      `;
     }
-  } catch (err) {
-    if (missingRelation(err)) {
-      throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
-    }
-    throw err;
   }
-  return readModeSnapshot();
 }
 
 // ---------------------------------------------------------------------------
@@ -197,12 +286,26 @@ export async function readTrickleStatus(sql?: Sql): Promise<TrickleQueueStatus &
   const row = rows[0];
   const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
   const nextAt = iso(row?.next_at);
+  const pending = Number(row?.pending ?? 0) || 0;
+  // Run progress is derived from the fire stamp so a desk reload mid-drip keeps the bar.
+  const firedAt = (await readRuntimeSettings(db).catch(() => DEFAULT_RUNTIME_SETTINGS)).trickleFiredAt;
+  let releasedSinceFire = 0;
+  if (firedAt) {
+    const released = await db<{ n: number }>`
+      select count(*)::int as n from outreach_queue
+      where campaign_id like ${like}
+        and status in ('sent', 'failed')
+        and (sent_at >= ${firedAt}::timestamptz or created_at >= ${firedAt}::timestamptz)
+    `.catch(() => [] as { n: number }[]);
+    releasedSinceFire = Number(released[0]?.n ?? 0) || 0;
+  }
   return {
-    pending: Number(row?.pending ?? 0) || 0,
+    pending,
     sentToday: Number(row?.sent_today ?? 0) || 0,
     failedToday: Number(row?.failed_today ?? 0) || 0,
     nextAt,
     lastSentAt: iso(row?.last_sent_at),
+    run: trickleRunProgress({ firedAt, pending, releasedSinceFire }),
     secondsToNext: secondsUntil(nextAt, new Date()),
     touch1Today: await trickleTouch1Today(db),
   };
@@ -232,7 +335,18 @@ type CandidateRow = {
   county: string | null;
 };
 
-async function selectTrickleCandidates(sql: Sql, limit: number): Promise<Array<TrickleCandidate & { id: string; county: string; tradeType: string }>> {
+type SelectedCandidate = TrickleCandidate & { id: string; county: string; tradeType: string };
+
+type CandidateScan = {
+  candidates: SelectedCandidate[];
+  scanned: number;
+  /** Rows dropped by `qualifiesForTrickle`: any 555 number. */
+  excluded555: number;
+  /** Rows with no usable real phone or email. */
+  excludedNoChannel: number;
+};
+
+async function selectTrickleCandidates(sql: Sql, limit: number): Promise<CandidateScan> {
   const rows = await sql<CandidateRow>`
     select l.id, l.lead_slug, l.business_name, l.contact_email, l.contact_phone,
            coalesce(l.niche, '') as niche, coalesce(l.trade_type, '') as trade_type,
@@ -256,36 +370,252 @@ async function selectTrickleCandidates(sql: Sql, limit: number): Promise<Array<T
     order by coalesce(l.qa_approved, false) desc, coalesce(l.prime_score, 0) desc, l.lead_slug asc
     limit ${limit * 3}
   `;
-  return rows
-    .map((row) => ({
-      id: row.id,
-      leadSlug: row.lead_slug,
-      businessName: row.business_name ?? "",
-      phone: (row.contact_phone ?? "").trim(),
-      email: (row.contact_email ?? "").trim(),
-      niche: (row.niche || row.trade_type || "plumbing").toLowerCase(),
-      city: row.city ?? "",
-      county: row.county ?? "",
-      tradeType: row.trade_type ?? "",
-    }))
-    .filter(qualifiesForTrickle)
-    .slice(0, limit);
+  const mapped: SelectedCandidate[] = rows.map((row) => ({
+    id: row.id,
+    leadSlug: row.lead_slug,
+    businessName: row.business_name ?? "",
+    phone: (row.contact_phone ?? "").trim(),
+    email: (row.contact_email ?? "").trim(),
+    niche: (row.niche || row.trade_type || "plumbing").toLowerCase(),
+    city: row.city ?? "",
+    county: row.county ?? "",
+    tradeType: row.trade_type ?? "",
+  }));
+  let excluded555 = 0;
+  let excludedNoChannel = 0;
+  const qualified: SelectedCandidate[] = [];
+  for (const lead of mapped) {
+    if (qualifiesForTrickle(lead)) qualified.push(lead);
+    else if (lead.phone && isReserved555Number(lead.phone)) excluded555 += 1;
+    else excludedNoChannel += 1;
+  }
+  return { candidates: qualified.slice(0, limit), scanned: mapped.length, excluded555, excludedNoChannel };
 }
 
-export async function launchTrickleBatch(input: { size?: number; origin: string }): Promise<TrickleLaunchResult> {
+/** Unclaimed leads held back by STOP/opt-out suppression or quarantine (filtered in SQL above). */
+async function countBlockedLeads(sql: Sql): Promise<{ optedOut: number; quarantined: number }> {
+  const rows = await sql<{ opted_out: number; quarantined: number }>`
+    select
+      count(*) filter (where exists (
+        select 1 from outreach_suppressions sp
+        where (btrim(sp.email) <> '' and lower(sp.email) = lower(btrim(coalesce(l.contact_email, ''))))
+           or (btrim(sp.phone) <> '' and right(regexp_replace(sp.phone, '\\D', '', 'g'), 10)
+                = right(regexp_replace(coalesce(l.contact_phone, ''), '\\D', '', 'g'), 10))
+      ))::int as opted_out,
+      count(*) filter (where exists (
+        select 1 from outreach_lead_quarantine qq where qq.lead_slug = l.lead_slug
+      ))::int as quarantined
+    from preloaded_leads l
+    where l.claimed = false and coalesce(l.active, true) = true
+  `.catch(() => [] as { opted_out: number; quarantined: number }[]);
+  return { optedOut: Number(rows[0]?.opted_out ?? 0) || 0, quarantined: Number(rows[0]?.quarantined ?? 0) || 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: preflight (no writes) → signed ticket
+// ---------------------------------------------------------------------------
+
+export type TricklePreflight = {
+  ready: boolean;
+  /** Why the trickle is not loadable (empty when ready). */
+  blockers: string[];
+  batchSize: number;
+  requested: number;
+  intervalMinutes: number;
+  dailyCap: number;
+  capLeft: number;
+  /** Already-queued trickle rows that LIVE TO FIRE would also release. */
+  alreadyQueued: number;
+  /** Minutes from first to last Touch 1 in this batch. */
+  spanMinutes: number;
+  window: TrickleWindowStatus;
+  excluded: { reserved555: number; noChannel: number; optedOut: number; quarantined: number };
+  ticket: string | null;
+  ticketExpiresAt: string | null;
+  /** Ticket lifetime, so the desk can anchor its countdown to its own clock. */
+  ticketTtlMs: number;
+};
+
+export async function preflightTrickleBatch(input: { size?: number }): Promise<TricklePreflight> {
   const sql = await getSql();
   const readiness = readLiveModeReadiness();
   const settings = await readRuntimeSettings(sql);
   if (!trickleMayCallProviders({ envModeLive: readiness.envModeLive, outreachLiveMode: settings.outreachLiveMode })) {
-    throw new OutreachOptimizerError(409, "Arm LIVE MODE before sending a trickle batch.");
+    throw new OutreachOptimizerError(409, "Step 1 first: flip to LIVE MODE before loading the trickle.", {
+      missing: readiness.missing,
+    });
   }
-  const origin = (env("NEXT_PUBLIC_APP_URL") || input.origin).replace(/\/$/, "");
+  const now = new Date();
+  const window = trickleWindowStatus(now);
   const already = await trickleTouch1Today(sql);
+  const status = await readTrickleStatus(sql);
+  const capLeft = Math.max(0, settings.dailyTrickleCap - already);
+  const requested = Math.min(TRICKLE_BATCH_MAX, Math.max(TRICKLE_BATCH_MIN, Math.round(input.size ?? TRICKLE_BATCH_MIN)));
   const size = resolveTrickleBatchSize({
-    requested: input.size,
+    requested,
     dailyCap: settings.dailyTrickleCap,
     sentOrQueuedToday: already,
   });
+
+  let scan: CandidateScan = { candidates: [], scanned: 0, excluded555: 0, excludedNoChannel: 0 };
+  if (size > 0) {
+    try {
+      scan = await selectTrickleCandidates(sql, size);
+    } catch (err) {
+      if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
+      throw err;
+    }
+  }
+  const blocked = await countBlockedLeads(sql);
+  const batchSize = scan.candidates.length;
+  const blockers: string[] = [];
+  if (capLeft <= 0) blockers.push(`Daily trickle cap reached (${settings.dailyTrickleCap}/day).`);
+  else if (batchSize === 0) blockers.push("No qualified leads left (555, opted-out and quarantined leads are excluded).");
+  if (!ticketSecret()) blockers.push("No signing key available for the preflight ticket.");
+  if (settings.liveArmedAt == null) blockers.push("Live arm timestamp missing — flip to Simulation and back to Live.");
+  if (!(await fireStampColumnReady(sql))) blockers.push(MIGRATION_0122_MESSAGE);
+
+  const ready = blockers.length === 0 && batchSize > 0;
+  const exp = now.getTime() + TRICKLE_TICKET_TTL_MS;
+  const ticket = ready
+    ? signTrickleTicket(
+        {
+          v: 1,
+          exp,
+          size: batchSize,
+          intervalMinutes: settings.trickleIntervalMinutes,
+          dailyCap: settings.dailyTrickleCap,
+          armedAt: settings.liveArmedAt!,
+        },
+        ticketSecret(),
+      )
+    : null;
+  return {
+    ready,
+    blockers,
+    batchSize,
+    requested,
+    intervalMinutes: settings.trickleIntervalMinutes,
+    dailyCap: settings.dailyTrickleCap,
+    capLeft,
+    alreadyQueued: status.pending,
+    spanMinutes: Math.max(0, batchSize - 1) * settings.trickleIntervalMinutes,
+    window,
+    excluded: {
+      reserved555: scan.excluded555,
+      noChannel: scan.excludedNoChannel,
+      optedOut: blocked.optedOut,
+      quarantined: blocked.quarantined,
+    },
+    ticket,
+    ticketExpiresAt: ticket ? new Date(exp).toISOString() : null,
+    ticketTtlMs: ticket ? TRICKLE_TICKET_TTL_MS : 0,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Step 3: LIVE TO FIRE (verified ticket → enqueue → stamp trickle_fired_at)
+// ---------------------------------------------------------------------------
+
+export async function fireTrickleBatch(input: { ticket: unknown; origin: string }): Promise<TrickleLaunchResult> {
+  const sql = await getSql();
+  const readiness = readLiveModeReadiness();
+  const settings = await readRuntimeSettings(sql);
+  if (!trickleMayCallProviders({ envModeLive: readiness.envModeLive, outreachLiveMode: settings.outreachLiveMode })) {
+    throw new OutreachOptimizerError(409, "Step 1 first: flip to LIVE MODE before firing.");
+  }
+  const check = verifyTrickleTicket(input.ticket, ticketSecret(), {
+    now: new Date(),
+    armedAt: settings.liveArmedAt,
+    intervalMinutes: settings.trickleIntervalMinutes,
+    dailyCap: settings.dailyTrickleCap,
+  });
+  if (!check.ok) {
+    throw new OutreachOptimizerError(428, ticketFailureMessage(check.reason), { reason: check.reason });
+  }
+  // Check before enqueueing: a batch queued without a fire stamp would leave active
+  // sequences whose Touch 2/3 the nurture drain sends even though Touch 1 never did.
+  if (!(await fireStampColumnReady(sql))) throw new OutreachOptimizerError(503, MIGRATION_0122_MESSAGE);
+
+  const like = `${TRICKLE_CAMPAIGN_PREFIX}%`;
+  let result: Omit<TrickleLaunchResult, "status">;
+  try {
+    // Enqueue → stamp → resume commit together or not at all. The row lock makes a
+    // concurrent disarm wait for this batch (then park it) instead of racing it; a disarm
+    // or re-arm that won the lock first fails this fire closed with nothing written.
+    result = await withTransaction(async (tx) => {
+      const locked = await lockRuntimeSettings(tx, true);
+      if (!locked || !locked.outreachLiveMode) {
+        throw new OutreachOptimizerError(409, "Live mode was turned off before the fire landed. Nothing was queued.");
+      }
+      if (locked.liveArmedAt !== settings.liveArmedAt) {
+        throw new OutreachOptimizerError(428, ticketFailureMessage("rearmed"), { reason: "rearmed" });
+      }
+      // Leftover rows from an earlier run only release on this explicit fire, and never
+      // for a lead that was claimed or deactivated while they sat parked.
+      await tx`
+        update outreach_queue q
+        set status = 'failed', detail = 'Stale: lead claimed or inactive before re-fire'
+        where q.campaign_id like ${like}
+          and q.status in ('pending', 'rate_limited')
+          and exists (
+            select 1 from preloaded_leads l
+            where l.lead_slug = q.lead_slug and (l.claimed = true or coalesce(l.active, true) = false)
+          )
+      `;
+      const enqueued = await enqueueTrickleBatch(tx, locked, { size: check.ticket.size, origin: input.origin });
+      const waiting = await tx<{ n: number }>`
+        select count(*)::int as n from outreach_queue
+        where campaign_id like ${like} and status in ('pending', 'rate_limited')
+      `;
+      if (enqueued.queued === 0 && (Number(waiting[0]?.n ?? 0) || 0) === 0) {
+        throw new OutreachOptimizerError(409, "Nothing to fire — leads or cap changed since preflight. Run Load Trickle again.");
+      }
+      const stamped = await tx<{ id: string }>`
+        update platform_runtime_settings set trickle_fired_at = now(), updated_at = now()
+        where id = ${SETTINGS_ID} and outreach_live_mode = true
+        returning id
+      `;
+      if (!stamped[0]) {
+        throw new OutreachOptimizerError(409, "Live mode was turned off before the fire landed. Nothing was queued.");
+      }
+      // Follow-ups parked by an earlier pause resume only on an explicit, stamped fire.
+      await tx`
+        update outreach_sequences set status = 'active', stopped_reason = ''
+        where status = 'paused' and stopped_reason = 'live_mode_off'
+          and campaign_id like ${like}
+      `;
+      return enqueued;
+    });
+  } catch (err) {
+    if (err instanceof OutreachOptimizerError) throw err;
+    if (missingRelation(err)) throw new OutreachOptimizerError(503, MIGRATION_0122_MESSAGE);
+    throw err;
+  }
+  return { ...result, status: await readTrickleStatus(sql) };
+}
+
+/**
+ * Runs inside the fire transaction: every statement uses `sql` (never `getSql()`, which
+ * would deadlock PGLite), and each lead sits behind a savepoint so one bad row is skipped
+ * without aborting the batch.
+ */
+async function enqueueTrickleBatch(
+  sql: Sql,
+  settings: RuntimeSettings,
+  input: { size?: number; origin: string },
+): Promise<Omit<TrickleLaunchResult, "status">> {
+  const origin = (env("NEXT_PUBLIC_APP_URL") || input.origin).replace(/\/$/, "");
+  const already = await trickleTouch1Today(sql);
+  // Never exceed what the preflight approved, even if it was below the 25 floor.
+  const size = Math.min(
+    resolveTrickleBatchSize({
+      requested: input.size,
+      dailyCap: settings.dailyTrickleCap,
+      sentOrQueuedToday: already,
+    }),
+    Math.max(0, Math.floor(input.size ?? TRICKLE_BATCH_MAX)),
+  );
   const campaignId = `${TRICKLE_CAMPAIGN_PREFIX}${newId("c").slice(2)}`;
   const variant = parseSequenceVariant(settings.activeSequenceVariant);
   if (size <= 0) {
@@ -298,13 +628,12 @@ export async function launchTrickleBatch(input: { size?: number; origin: string 
       lastAt: null,
       intervalMinutes: settings.trickleIntervalMinutes,
       variant,
-      status: await readTrickleStatus(sql),
     };
   }
 
-  let candidates: Awaited<ReturnType<typeof selectTrickleCandidates>>;
+  let candidates: SelectedCandidate[];
   try {
-    candidates = await selectTrickleCandidates(sql, size);
+    candidates = (await selectTrickleCandidates(sql, size)).candidates;
   } catch (err) {
     if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
     throw err;
@@ -322,8 +651,21 @@ export async function launchTrickleBatch(input: { size?: number; origin: string 
       skipped += 1;
       continue;
     }
-    const url = trickleDemoUrl(origin, lead, variant);
+    // Same personalized preview the nurture drip uses (unclaimed slugs 404 on bare /t/);
+    // /t/[slug] is the fallback when no preview route fits the trade/county.
+    const preview = tenantPreviewUrl(origin, {
+      businessName: lead.businessName,
+      tradeType: lead.tradeType || lead.niche,
+      county: lead.county,
+      leadSlug: lead.leadSlug,
+      leadId: lead.id,
+      city: lead.city,
+      phone: lead.phone,
+    });
+    const url = preview ? withTrickleTracking(preview, variant) : trickleDemoUrl(origin, lead, variant);
     const t1 = renderTouch(variant, 1, channel, lead, url);
+    let leadFollowUps = 0;
+    await sql`savepoint trickle_lead`;
     try {
       await sql`
         insert into outreach_queue (
@@ -336,7 +678,6 @@ export async function launchTrickleBatch(input: { size?: number; origin: string 
           ${t1.subject.slice(0, 200)}, ${t1.body}, ${variant}, ${1}
         )
       `;
-      queued += 1;
       const sequenceId = newId("seq");
       await sql`
         insert into outreach_sequences (id, lead_slug, campaign_id, channel, county, trade_type, strategy, status)
@@ -353,9 +694,15 @@ export async function launchTrickleBatch(input: { size?: number; origin: string 
           insert into outreach_touches (id, sequence_id, step, label, status, scheduled_at, body)
           values (${newId("tch")}, ${sequenceId}, ${follow.step}, ${`Touch ${touch}`}, ${"scheduled"}, ${follow.at}, ${body})
         `;
-        followUps += 1;
+        leadFollowUps += 1;
       }
+      await sql`release savepoint trickle_lead`;
+      // Counted only once the lead's queue row, sequence, and touches all landed.
+      queued += 1;
+      followUps += leadFollowUps;
     } catch (err) {
+      // Undo this lead's partial rows (no Touch 1 without its sequence, or vice versa).
+      await sql`rollback to savepoint trickle_lead`;
       if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
       skipped += 1;
       console.error("[trickle] enqueue failed", {
@@ -374,7 +721,6 @@ export async function launchTrickleBatch(input: { size?: number; origin: string 
     lastAt: scheduled[scheduled.length - 1] ?? null,
     intervalMinutes: settings.trickleIntervalMinutes,
     variant,
-    status: await readTrickleStatus(sql),
   };
 }
 
