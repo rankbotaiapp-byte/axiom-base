@@ -39,6 +39,6 @@ test("appendFounderOfferAssets fills missing video and preview", () => {
     previewUrl: "https://app.axiom.shop/?b=demo&pitch=1",
   });
   assert.match(body, /welcome-to-axiom\.mp4/);
-  assert.match(body, /Name Your Price/);
+  assert.match(body, /\$1 unlock \(14 days, then \$150\/mo flat\)/);
   assert.match(body, /b=demo/);
 });

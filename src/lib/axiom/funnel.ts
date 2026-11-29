@@ -7,7 +7,7 @@ import { sanitizeAccent, sanitizeContactLine, sanitizeLogoUrl } from "./prospect
 
 /** Saved on the visitor's browser until onboarding claims the business. */
 export const LEAD_STORAGE_KEY = "axiom.lead";
-/** Landing CTA: Name Your Price trial vs Founder lifetime. */
+/** Landing CTA: $1 unlock vs Founder lifetime. */
 export const PLAN_STORAGE_KEY = "axiom.plan";
 
 export type LandingPlanId = "trial" | "lifetime";
@@ -132,35 +132,35 @@ function sanitizeHeroUrl(value: unknown): string {
  * so a visit can be tied back to the campaign that printed the link.
  */
 export const DEFAULT_OUTREACH_TEMPLATE =
-  "Hi {business} — a booking page is waiting for you.\n{url}\nEric on Name Your Price: {video}";
+  "Hi {business} — a booking page is waiting for you.\n{url}\nEric on the $1 unlock: {video}";
 
 export const OUTREACH_STRATEGIES = [
   {
     id: "done-for-you",
     label: "Done-For-You Hook",
     line: "The booking page is already built. They only claim it.",
-    text: "{owner} — {business} has {website}. A {trade} booking page for {city} is already built. Name Your Price from $1 for Month 1, then $150/mo on day 31 — or Founder's Lifetime at $1,500.\nPreview: {url}\nEric explains the offer: {video}\nThumb: {video_thumb}",
-    emailSubject: "{owner}, the {business} page is already live — Name Your Price",
+    text: "{owner} — {business} has {website}. A {trade} booking page for {city} is already built. $1 unlocks it for 14 days, then $150/mo flat — or Founder's Lifetime at $1,500.\nPreview: {url}\nEric explains the offer: {video}\nThumb: {video_thumb}",
+    emailSubject: "{owner}, the {business} page is already live — $1 unlock",
     emailBody:
-      "Hi {owner},\n\n{business} has {website}. The {trade} page for {city} is built, ahead of the other shops in {county}. Reviews on file: {reviews}.\n\nName Your Price for Month 1 ($1 minimum), then $150/mo starting day 31 — or lock Founder's Lifetime Access for $1,500 once.\n\nYour pre-built storefront preview:\n{url}\n\nWatch Eric explain the offer (thumbnail {video_thumb}):\n{video}\n\nAsk Eric greets {business} on that page. Once you open it, the page is yours.",
+      "Hi {owner},\n\n{business} has {website}. The {trade} page for {city} is built, ahead of the other shops in {county}. Reviews on file: {reviews}.\n\n$1 unlocks it for 14 days, then $150/mo flat — or lock Founder's Lifetime Access for $1,500 once.\n\nYour pre-built storefront preview:\n{url}\n\nWatch Eric explain the offer (thumbnail {video_thumb}):\n{video}\n\nAsk Eric greets {business} on that page. Once you open it, the page is yours.",
   },
   {
     id: "missed-calls",
     label: "Missed Calls Hook",
     line: "A call they miss while with a client becomes a booking.",
-    text: "{owner}, calls to the {line} at {business} go quiet mid-appointment. Your {trade} page in {city} takes the request.\nPreview: {url}\nName Your Price offer (Eric): {video}",
-    emailSubject: "The {line} at {business} didn't pick up — Name Your Price",
+    text: "{owner}, calls to the {line} at {business} go quiet mid-appointment. Your {trade} page in {city} takes the request.\nPreview: {url}\n$1 unlock offer (Eric): {video}",
+    emailSubject: "The {line} at {business} didn't pick up — $1 unlock",
     emailBody:
-      "Hi {owner},\n\nWhile you're with a client, the {line} at {business} goes to voicemail and that {trade} job walks to the next shop in {county}.\n\nThis page takes the booking instead:\n{url}\n\nEric on Name Your Price (Month 1 from $1 → $150/mo day 31):\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. They pick a time. You see it when you're free.",
+      "Hi {owner},\n\nWhile you're with a client, the {line} at {business} goes to voicemail and that {trade} job walks to the next shop in {county}.\n\nThis page takes the booking instead:\n{url}\n\nEric on the $1 unlock (14 days, then $150/mo):\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. They pick a time. You see it when you're free.",
   },
   {
     id: "competitor-edge",
     label: "Competitor Edge Hook",
     line: "Other shops in the county already take the online book.",
-    text: "{owner} — other {trade} shops in {county} are taking the online book. {business} is listed with {reviews} and {website}.\nPreview: {url}\nEric · Name Your Price: {video}",
-    emailSubject: "{county} shops are ahead of {business} — Name Your Price",
+    text: "{owner} — other {trade} shops in {county} are taking the online book. {business} is listed with {reviews} and {website}.\nPreview: {url}\nEric · $1 unlock: {video}",
+    emailSubject: "{county} shops are ahead of {business} — $1 unlock",
     emailBody:
-      "Hi {owner},\n\nPeople in {county} already book {trade} work without calling. {business} is listed with {reviews} and {website}.\n\nYour page is ready:\n{url}\n\nFounder video — Name Your Price offer:\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. Open it and the link is yours.",
+      "Hi {owner},\n\nPeople in {county} already book {trade} work without calling. {business} is listed with {reviews} and {website}.\n\nYour page is ready:\n{url}\n\nFounder video — the $1 unlock offer:\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. Open it and the link is yours.",
   },
 ] as const;
 

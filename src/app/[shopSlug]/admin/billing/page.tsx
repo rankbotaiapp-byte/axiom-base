@@ -15,7 +15,7 @@ type BillingHub = {
 };
 
 const FEE_NOTE =
-  "Axiom subscription is $150/mo after Name Your Price month 1. Online customer bookings carry a secure 1.5% platform processing split managed via Stripe Connect (application_fee_amount). Field-collected cash and checks carry 0% platform fees.";
+  "Axiom subscription is $150/mo flat after the $1 unlock (14 days). Online customer bookings carry a secure 1.5% platform processing split managed via Stripe Connect (application_fee_amount). Field-collected cash and checks carry 0% platform fees.";
 
 export default function AdminBillingPage() {
   const params = useParams<{ shopSlug: string }>();
@@ -118,13 +118,13 @@ export default function AdminBillingPage() {
         </section>
 
         <section className="axiom-glass rounded-2xl border border-white/10 px-5 py-5 backdrop-blur-md">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-hud">Name Your Price · tiers</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-hud">$1 unlock · tiers</p>
           <p className="mt-2 text-sm text-muted">
-            Month 1 from $1, then $150/mo on day 31 — or Founder&apos;s Lifetime ($1,500 once). Checkout metadata
+            $1 unlock for 14 days, then $150/mo flat — or Founder&apos;s Lifetime ($1,500 once). Checkout metadata
             carries <span className="font-mono text-fg/80">shopSlug</span> + user id for webhook provisioning.
           </p>
           <label className="mt-4 block">
-            <span className="text-xs text-muted">Month 1 amount (USD)</span>
+            <span className="text-xs text-muted">Unlock amount (USD, $1 minimum)</span>
             <div className="mt-1.5 flex items-center gap-2">
               <span className="text-lg text-muted">$</span>
               <input
@@ -144,7 +144,7 @@ export default function AdminBillingPage() {
               onClick={() => void startCheckout("trial")}
               className="min-h-12 rounded-xl bg-hud text-sm font-bold tracking-wide text-obsidian disabled:opacity-50"
             >
-              {checkoutBusy === "trial" ? "Opening…" : "Start Name Your Price"}
+              {checkoutBusy === "trial" ? "Opening…" : "Start $1 unlock"}
             </button>
             <button
               type="button"

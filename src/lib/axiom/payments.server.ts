@@ -549,7 +549,8 @@ export async function createTerritoryCheckout(opts: {
   leadId?: string;
   showcaseThemeId?: string;
 }) {
-  const { clampNamedPriceCents, STANDARD_MONTHLY_CENTS, FOUNDER_LIFETIME_CENTS } = await import(
+  const { clampNamedPriceCents, STANDARD_MONTHLY_CENTS, FOUNDER_LIFETIME_CENTS, NAME_YOUR_PRICE_MIN_CENTS, UNLOCK_TRIAL_DAYS } =
+    await import(
     "@/lib/stripe/commercial"
   );
   const shopSlug = cleanShopSlug(opts.leadSlug);
@@ -595,7 +596,7 @@ export async function createTerritoryCheckout(opts: {
     params.set("line_items[0][price_data][unit_amount]", String(named));
     params.set(
       "line_items[0][price_data][product_data][name]",
-      `Name Your Price · Month 1 ($${(named / 100).toFixed(2)})`.slice(0, 120),
+      (named === NAME_YOUR_PRICE_MIN_CENTS ? `$1 Unlock · ${UNLOCK_TRIAL_DAYS} days` : `Unlock · ${UNLOCK_TRIAL_DAYS} days ($${(named / 100).toFixed(2)})`).slice(0, 120),
     );
     params.set("line_items[1][quantity]", "1");
     params.set("line_items[1][price_data][currency]", "usd");
@@ -603,9 +604,9 @@ export async function createTerritoryCheckout(opts: {
     params.set("line_items[1][price_data][recurring][interval]", "month");
     params.set(
       "line_items[1][price_data][product_data][name]",
-      "Axiom storefront · $150/mo after day 31",
+      `Axiom storefront · $150/mo after ${UNLOCK_TRIAL_DAYS} days`,
     );
-    params.set("subscription_data[trial_period_days]", "30");
+    params.set("subscription_data[trial_period_days]", String(UNLOCK_TRIAL_DAYS));
     params.set("metadata[billing_tier]", "name_your_price");
     params.set("metadata[named_price_cents]", String(named));
     params.set("metadata[renewal_cents]", String(STANDARD_MONTHLY_CENTS));
@@ -752,7 +753,7 @@ export async function createTenantLicenseCheckout(opts: {
         ? "Founder's Lifetime Access"
         : planId === "monthly"
           ? "Axiom monthly"
-          : "Name Your Price · Month 1",
+          : "$1 Unlock · 14 days",
     amountCents: named ?? 0,
     cadence,
     origin: opts.origin,

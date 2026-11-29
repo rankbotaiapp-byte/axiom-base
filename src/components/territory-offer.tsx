@@ -305,13 +305,13 @@ export function LeadTerritory({
       </div>
       {namingPlan && planId === "trial" ? (
         <div className="mt-4 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(243,241,235,0.08)]">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">Name Your Price · Month 1</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent/80">$1 unlock · 14 days</p>
           <p className="mt-2 text-sm text-muted">
-            Pay what Month 1 is worth to you (${NAME_YOUR_PRICE_MIN_CENTS / 100} minimum). On day 31 it becomes{" "}
+            Unlock for ${NAME_YOUR_PRICE_MIN_CENTS / 100} today. After 14 days it becomes{" "}
             {formatMoney(STANDARD_MONTHLY_CENTS)}/mo automatically.
           </p>
           <label className="mt-4 block text-sm text-muted" htmlFor="named-price">
-            Month 1 amount (USD)
+            Unlock amount (USD, $1 minimum)
           </label>
           <TrialCheckoutDisclosure />
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">

@@ -199,7 +199,7 @@ export const DEFAULT_PLUMBER_OUTREACH: PlumberOutreachConfig = {
   ],
   ctas: {
     trialLabel: "Go live for $1",
-    trialNote: "$1 today · $150/mo after 30 days · cancel anytime",
+    trialNote: "$1 today · $150/mo flat after 14 days · cancel anytime",
     callLabel: "Call Now",
     fallbackPhone: "",
     dispatchLabel: "Emergency Dispatch",

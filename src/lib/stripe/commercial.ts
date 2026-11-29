@@ -4,7 +4,9 @@
  */
 
 export const NAME_YOUR_PRICE_MIN_CENTS = 100; // $1.00 floor
-export const STANDARD_MONTHLY_CENTS = 15_000; // $150 / month after day 31
+/** Canonical $1 unlock window. Stripe trial_period_days and renewal dates both read this. */
+export const UNLOCK_TRIAL_DAYS = 14;
+export const STANDARD_MONTHLY_CENTS = 15_000; // $150 / month after the 14-day unlock
 export const FOUNDER_LIFETIME_CENTS = 150_000; // $1,500 one-time
 
 export const FOUNDER_OFFER_VIDEO_PATH = "/media/welcome-to-axiom.mp4";
@@ -12,7 +14,7 @@ export const FOUNDER_OFFER_THUMB_PATH = "/media/eric.jpg";
 
 export type CommercialTierId = "trial" | "lifetime";
 
-/** Clamp a Name Your Price bid to the $1 floor (whole cents). */
+/** Clamp the unlock amount to the $1 floor (whole cents). */
 export function clampNamedPriceCents(raw: unknown): number {
   const n = typeof raw === "number" ? raw : Number(raw);
   if (!Number.isFinite(n)) return NAME_YOUR_PRICE_MIN_CENTS;
@@ -64,7 +66,7 @@ export function appendFounderOfferAssets(
   const blocks: string[] = [];
   if (!hasVideo) {
     blocks.push(
-      `Watch Eric explain Name Your Price (Month 1 from $1, then $150/mo on day 31):\n${assets.videoUrl}\nThumbnail: ${assets.thumbUrl}`,
+      `Watch Eric explain the $1 unlock (14 days, then $150/mo flat):\n${assets.videoUrl}\nThumbnail: ${assets.thumbUrl}`,
     );
   }
   if (!hasPreview && !body.includes(assets.previewUrl)) {

@@ -6,7 +6,7 @@ const HERO_VIDEO = "/media/axio-plumber-hero.mp4" as const;
 const HERO_POSTER = "/media/axio-plumber-hero.jpg" as const;
 
 type AxiomHeroProps = {
-  /** Primary CTA — Choose Your Price trial entry into the main build. */
+  /** Primary CTA — $1 unlock entry into the main build. */
   onEnter?: () => void | Promise<void>;
   ctaLabel?: string;
   headerSlot?: ReactNode;
@@ -34,7 +34,7 @@ function releaseVideo(video: HTMLVideoElement | null) {
  */
 export function AxiomHero({
   onEnter,
-  ctaLabel = "$1 Choose Your Price Trial",
+  ctaLabel = "$1 Unlock — Claim This Page",
   headerSlot,
   videoSrc = HERO_VIDEO,
   posterSrc = HERO_POSTER,
@@ -146,7 +146,7 @@ export function AxiomHero({
             <span className="rounded-full bg-obsidian px-2.5 py-0.5 text-sm text-accent">$1</span>
             {ctaLabel.replace(/^\$1\s*/, "")}
           </button>
-          <p className="mt-3 text-xs text-muted">Start for $1. Pay what it&apos;s worth after. Then $150/mo on day 31.</p>
+          <p className="mt-3 text-xs text-muted">$1 unlocks 14 days. Then $150/mo flat. No per-user fees.</p>
         </div>
 
         <footer className="pb-6 text-center font-mono text-[11px] uppercase tracking-[0.3em] text-faint sm:pb-8">

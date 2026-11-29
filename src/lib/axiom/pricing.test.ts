@@ -8,7 +8,7 @@ import {
 } from "../stripe/commercial.ts";
 import { modeAfterCheckout, renewalFor, territoryPlan, territorySessionSettled, TERRITORY_PLANS } from "./pricing.ts";
 
-test("territory plans publish Name Your Price and Founder Lifetime", () => {
+test("territory plans publish the $1 unlock and Founder Lifetime", () => {
   assert.deepEqual(
     TERRITORY_PLANS.map((plan) => [plan.id, plan.amountCents, plan.renewalCents]),
     [
@@ -21,10 +21,10 @@ test("territory plans publish Name Your Price and Founder Lifetime", () => {
   assert.equal(territoryPlan("growth")?.amountCents, STANDARD_MONTHLY_CENTS);
 });
 
-test("Name Your Price renews at $150 on day 31 and lifetime does not renew", () => {
+test("$1 unlock renews at $150 after 14 days and lifetime does not renew", () => {
   const start = new Date("2026-10-05T12:00:00.000Z");
   const trial = renewalFor("trial", start);
-  assert.equal(trial.renewsAt, "2026-11-04T12:00:00.000Z");
+  assert.equal(trial.renewsAt, "2026-10-19T12:00:00.000Z");
   assert.equal(trial.renewalCents, STANDARD_MONTHLY_CENTS);
   assert.deepEqual(renewalFor("lifetime", start), { renewsAt: null, renewalCents: null });
   assert.equal(modeAfterCheckout(), "live");

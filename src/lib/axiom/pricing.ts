@@ -2,6 +2,7 @@ import {
   FOUNDER_LIFETIME_CENTS,
   NAME_YOUR_PRICE_MIN_CENTS,
   STANDARD_MONTHLY_CENTS,
+  UNLOCK_TRIAL_DAYS,
 } from "../stripe/commercial.ts";
 
 /** Territory plans the preview and the pitch screen sell. Amounts are cents. */
@@ -9,12 +10,12 @@ import {
 export const TERRITORY_PLANS = [
   {
     id: "trial",
-    name: "Name Your Price · Month 1",
+    name: "$1 Unlock · 14 days",
     /** Display / floor — actual first charge is the named price (≥ $1). */
     amountCents: NAME_YOUR_PRICE_MIN_CENTS,
     minAmountCents: NAME_YOUR_PRICE_MIN_CENTS,
     cadence: "trial",
-    summary: `Name your Month 1 price ($1 minimum). Automatically becomes $${STANDARD_MONTHLY_CENTS / 100}/mo on day 31.`,
+    summary: `$1 unlocks ${UNLOCK_TRIAL_DAYS} days. Then $${STANDARD_MONTHLY_CENTS / 100}/mo flat until you cancel.`,
     renewalCents: STANDARD_MONTHLY_CENTS,
   },
   {
@@ -52,7 +53,7 @@ export function territoryPlan(id: string): TerritoryPlan | null {
   return TERRITORY_PLANS.find((plan) => plan.id === id) ?? null;
 }
 
-/** Day 31 of Name Your Price is thirty days after they start. Lifetime does not renew. */
+/** The $1 unlock renews at $150/mo UNLOCK_TRIAL_DAYS after start (matches the Stripe trial). Lifetime does not renew. */
 export function renewalFor(
   planId: string,
   from: Date,
@@ -60,7 +61,7 @@ export function renewalFor(
   const plan = territoryPlan(planId);
   if (!plan || plan.cadence === "once") return { renewsAt: null, renewalCents: null };
   return {
-    renewsAt: new Date(from.getTime() + 30 * DAY_MS).toISOString(),
+    renewsAt: new Date(from.getTime() + UNLOCK_TRIAL_DAYS * DAY_MS).toISOString(),
     renewalCents: plan.renewalCents,
   };
 }
@@ -76,7 +77,7 @@ export function modeAfterCheckout(): AccountMode {
  */
 export function territorySessionSettled(plan: TerritoryPlan, paymentStatus: string | undefined): boolean {
   if (paymentStatus === "paid") return true;
-  // Historical free trials settled with nothing due; current Name Your Price always charges ≥ $1.
+  // Historical free trials settled with nothing due; the current $1 unlock always charges ≥ $1.
   const floor = Number(plan.amountCents);
   return plan.cadence === "trial" && floor === 0 && paymentStatus === "no_payment_required";
 }

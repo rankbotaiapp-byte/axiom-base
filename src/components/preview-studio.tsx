@@ -400,8 +400,8 @@ function HeroTypeControls({
 
 const FAQ = [
   {
-    q: "What does Name Your Price cost today?",
-    a: "Month 1 is Name Your Price with a $1 minimum. The published renewal is $150 a month starting day 31.",
+    q: "What does the $1 unlock cost today?",
+    a: "$1 today unlocks 14 days. Then $150 a month flat, or $1,500 once for lifetime. Cancel anytime.",
   },
   {
     q: "What is the monthly plan?",

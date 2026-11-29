@@ -146,7 +146,7 @@ export async function sendSubscriptionReceipt(input: {
     input.planId === "lifetime"
       ? "Founder's Lifetime Access"
       : input.planId === "trial"
-        ? "Name Your Price · Month 1"
+        ? "$1 Unlock · 14 days"
         : input.planId;
   const subject = `Receipt · ${input.shopName} · $${dollars}`;
   const body = [

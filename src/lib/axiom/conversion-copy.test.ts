@@ -148,3 +148,44 @@ test("shortBusinessName drops taglines and legal suffixes", async () => {
   assert.equal(shortBusinessName("Fade Lab, LLC"), "Fade Lab");
   assert.equal(shortBusinessName("Rivera Electric LLC"), "Rivera Electric");
 });
+
+test("every cold touch hits loss, already-built proof, and the $1 / flat-price wedge", async () => {
+  const cc = await import("./conversion-copy.ts");
+  const url = "https://rankbotapp.com/t/cascade-plumbing";
+  for (const niche of CONVERSION_NICHES) {
+    const args = { businessName: LONG_NAME, firstName: "Dana", city: "Salem", niche, demoUrl: url };
+    const t1 = cc.buildOutreachTouch1(args);
+    const t2 = cc.buildOutreachFollowUp(args);
+    const t3 = cc.buildOutreachTouch3(args);
+    assert.match(t1.text, /about \$[\d,]+ goes to/, niche);
+    assert.match(t1.text, /already built/, niche);
+    assert.match(t1.text, /\$1 turns it on for 14 days\. Then \$150\/mo flat for the whole crew\. No per-user fees, no contract\./);
+    assert.match(t2.text, /full year/);
+    assert.match(t2.text, /\$150\/mo flat/);
+    assert.match(t3.text, /about \$[\d,]+ per /);
+    assert.match(t3.text, /\$1 turns it on today/);
+    assert.ok(wordCount(t3.text) <= FOLLOW_UP_MAX_WORDS, `${niche} t3: ${wordCount(t3.text)}`);
+    for (const t of [t1, t2, t3]) {
+      assert.ok(isGsmAscii(t.text) && isGsmAscii(t.subject));
+      assert.ok(t.text.includes(url), `${niche}: link missing`);
+    }
+    for (const sms of [cc.buildOutreachTouch1Sms(args), cc.buildOutreachFollowUpSms(args), cc.buildOutreachTouch3Sms(args)]) {
+      assert.ok(isGsmAscii(sms));
+      assert.ok(sms.endsWith(url), sms);
+      assert.ok(sms.length - url.length <= SMS_SEGMENT_CHARS, `${niche}: ${sms.length - url.length}`);
+      assert.match(sms, /\$1/);
+    }
+  }
+  assert.equal(cc.weeklyLoss({ jobValue: 450 }), "$1,350");
+});
+
+test("outbound SMS keeps the STOP compliance footer after conversion copy", async () => {
+  const { finalizeOutreachBody, SMS_TCPA_FOOTER } = await import("./legal-notices.ts");
+  const cc = await import("./conversion-copy.ts");
+  const args = { businessName: LONG_NAME, firstName: "Dana", niche: "plumbing", demoUrl: "https://rankbotapp.com/t/x" };
+  for (const body of [cc.buildOutreachTouch1Sms(args), cc.buildOutreachFollowUpSms(args), cc.buildOutreachTouch3Sms(args)]) {
+    const sent = finalizeOutreachBody(body, "sms");
+    assert.ok(sent.endsWith(SMS_TCPA_FOOTER), sent);
+    assert.match(sent, /Reply STOP to opt out/);
+  }
+});

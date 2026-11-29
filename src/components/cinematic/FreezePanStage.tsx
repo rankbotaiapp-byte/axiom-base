@@ -248,7 +248,7 @@ export function FreezePanStage({
               href={onLifetime ? undefined : onboardHref}
               className="freeze-pan-cta"
             >
-              Get Founder's Lifetime — $1000
+              Get Founder's Lifetime — $1,500
             </FxButton>
           </div>
 

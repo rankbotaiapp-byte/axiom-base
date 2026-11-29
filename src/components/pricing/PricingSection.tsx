@@ -68,7 +68,7 @@ export function PricingSection() {
             search={{ plan: "lifetime" }}
             className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted underline-offset-4 hover:text-fg hover:underline"
           >
-            Founder's Lifetime · $1000
+            Founder's Lifetime · $1,500
           </Link>
         </div>
       </div>

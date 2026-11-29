@@ -93,7 +93,7 @@ export const DEFAULT_COMPETITOR_LAND_GRAB: CompetitorLandGrabConfig = {
       axiom: "Caller confirmed and on the calendar before they hang up",
     },
   ],
-  ctaLabel: "$1 Choose Your Price Trial",
+  ctaLabel: "Claim This Page for $1",
   ctaHref: "/onboard",
   bannerTemplate:
     "Land grab · {slots} of {capacity} {trade} territories still open in {county}. Starting a trial locks competing shops out of {city}.",

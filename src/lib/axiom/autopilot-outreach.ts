@@ -217,7 +217,7 @@ export function renderOutreachTemplate(
     case "close_email":
       return {
         subject: `Last look — ${lead.businessName} 24/7 dispatcher`,
-        body: `${name},\n\nClosing the loop on the ${trade.toLowerCase()} booking page for ${lead.city}. Name Your Price month 1 from $1, then $150/mo — cancel anytime from Admin Billing.\n\n${preview}${stockLine}\n\n— ${brand}`,
+        body: `${name},\n\nClosing the loop on the ${trade.toLowerCase()} booking page for ${lead.city}. $1 unlocks 14 days, then $150/mo flat — cancel anytime from Admin Billing.\n\n${preview}${stockLine}\n\n— ${brand}`,
       };
     default:
       return {

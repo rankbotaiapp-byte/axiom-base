@@ -88,7 +88,7 @@ export function EmergencyTradeHero({
             )}
           >
             <span className="rounded-full bg-obsidian px-2.5 py-0.5 text-sm text-accent">$1</span>
-            Choose Your Price Trial
+            Unlock — Claim This Page
           </button>
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Scroll · then enter the desk</p>
         </div>

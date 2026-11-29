@@ -22,7 +22,7 @@ const features = [
 const faqs = [
   { q: "How fast is “minutes”?", a: "Your booking app and dashboard are live on a real URL as soon as you finish the form. Connecting Google Business Profile and social accounts takes a few more minutes of logins." },
   { q: "Will this put me at the top of Google?", a: "Nobody can honestly guarantee rankings. Axiom handles the on-site and posting work that local rankings depend on — structured data, speed, consistent business info and steady fresh content. Reviews and your Google Business Profile still matter a lot, and we'll show you how to grow both." },
-  { q: "What's Founder's Lifetime?", a: "One $1000 payment for the complete Axiom system — booking, dashboard, and content engine — with no monthly fee after that." },
+  { q: "What's Founder's Lifetime?", a: "One $1,500 payment for the complete Axiom system — booking, dashboard, and content engine — with no monthly fee after that." },
 ];
 
 export function AxiomStorefrontLanding({

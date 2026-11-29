@@ -324,7 +324,7 @@ export const DEFAULT_AXIOM_CONFIG: AxiomConfig = {
         accent: "amber",
       },
     ],
-    finePrint: "$1 trial converts to $150/mo after 30 days. Cancel anytime from your dashboard.",
+    finePrint: "$1 unlocks 14 days, then $150/mo flat. Cancel anytime from your dashboard.",
   },
 };
 

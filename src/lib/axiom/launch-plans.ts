@@ -3,6 +3,7 @@
  * Amounts are cents. Change prices here only — the cards, drawer and Stripe session all read this list.
  */
 
+import { FOUNDER_LIFETIME_CENTS, UNLOCK_TRIAL_DAYS } from "../stripe/commercial.ts";
 export type LaunchPlanId = "starter" | "lifetime" | "custom";
 
 export type LaunchPlan = {
@@ -31,15 +32,15 @@ export const LAUNCH_PLANS: readonly LaunchPlan[] = [
     tagline: "$1 trial · then $150/mo",
     dueTodayCents: 100,
     monthlyCents: 15_000,
-    trialDays: 30,
+    trialDays: UNLOCK_TRIAL_DAYS,
     mode: "subscription",
     priceLabel: "$1",
-    priceNote: "today · 30 days live · then $150/mo",
+    priceNote: "today · 14 days live · then $150/mo flat",
     features: [
       "Live booking storefront in minutes",
       "AI receptionist + instant text-back",
       "Stripe deposits on every booking",
-      "Cancel any time in the first 30 days",
+      "Cancel any time in the first 14 days",
     ],
     cta: "Start for $1",
     hue: "cyan",
@@ -48,11 +49,11 @@ export const LAUNCH_PLANS: readonly LaunchPlan[] = [
     id: "lifetime",
     name: "Founder's Lifetime",
     tagline: "Own the territory",
-    dueTodayCents: 100_000,
+    dueTodayCents: FOUNDER_LIFETIME_CENTS,
     monthlyCents: null,
     trialDays: 0,
     mode: "payment",
-    priceLabel: "$1000",
+    priceLabel: "$1,500",
     priceNote: "once · yours forever",
     features: [
       "Everything in Starter, forever",
@@ -60,7 +61,7 @@ export const LAUNCH_PLANS: readonly LaunchPlan[] = [
       "Cinematic hero film + content engine",
       "Priority support line",
     ],
-    cta: "Get Founder's Lifetime — $1000",
+    cta: "Get Founder's Lifetime — $1,500",
     hue: "signal",
   },
 ] as const;

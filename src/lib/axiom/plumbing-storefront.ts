@@ -141,9 +141,9 @@ export const DEFAULT_PLUMBING_STOREFRONT: PlumbingStorefront = {
     { id: "b4", icon: "star", label: "Local, family-run" },
   ],
   ctas: {
-    trialLabel: "$1 Choose Your Price Trial",
+    trialLabel: "Claim This Page for $1",
     trialHref: "/onboard?niche=plumbing",
-    missedCallLabel: "Test Missed Call Recovery",
+    missedCallLabel: "Test the Text-Back (30 sec)",
     callLabel: "Call now",
   },
   services: [
@@ -165,7 +165,7 @@ export const DEFAULT_PLUMBING_STOREFRONT: PlumbingStorefront = {
     callerName: "Sarah",
     issue: "Water pouring from under the kitchen sink",
     textBack:
-      "Hi {caller}, this is {company} — sorry we missed your call! Is this an emergency? Reply with what's going on and we'll get a tech headed your way.",
+      "Sorry we missed your call at {company} - we're on a job site right now. Urgent help today or a quick quote? Reply 1 for today or 2 for next available.",
     bookedSlot: "Tonight, 7:40 PM",
   },
   roi: {
@@ -180,7 +180,7 @@ export const DEFAULT_PLUMBING_STOREFRONT: PlumbingStorefront = {
     jobValueMax: 2500,
     jobValueStep: 25,
     weeksPerMonth: 4.33,
-    ctaHint: "Stop leaving that on the table — start your Choose Your Price trial for $1.",
+    ctaHint: "That money walks to the next plumber this week. Claim this page for $1 and stop it.",
   },
   geo: {
     ...DEFAULT_GEO_SOCIAL_PROOF,
@@ -197,7 +197,7 @@ export const DEFAULT_PLUMBING_STOREFRONT: PlumbingStorefront = {
     ...DEFAULT_COMPETITOR_LAND_GRAB,
     ctaHref: "/onboard?niche=plumbing",
     subhead:
-      "Axiom swaps legacy web forms and clunky answering services for instant text-back and a 24/7 AI booking assistant — built for emergency plumbing crews in {city}.",
+      "Contact forms make {city} customers wait. Voicemail makes them call someone else. Axiom texts every missed caller back in seconds and books the job, day or night.",
     bannerTemplate:
       "Land grab · {slots} of {capacity} plumbing territories still open in {county}. Starting a trial locks competing shops out of {city}.",
   },

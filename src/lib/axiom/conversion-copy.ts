@@ -98,6 +98,12 @@ type NicheHooks = {
   competitor: string;
   /** Single job big enough to justify a year of Axiom. */
   roiJob: string;
+  /** Short form of roiJob for SMS. */
+  roiShort: string;
+  /** Typical ticket for one missed call (illustrative, used as "about $X"). */
+  jobValue: number;
+  /** What one missed call is ("emergency call", "cut"). */
+  jobNoun: string;
   /** Local pain hook for social captions; `{city}` is substituted. */
   painHook: string;
   /** What CHECK gets the reader. */
@@ -111,6 +117,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "under a sink",
     competitor: "the next plumber on Google",
     roiJob: "one emergency water heater or burst pipe job",
+    roiShort: "one water heater job",
+    jobValue: 450,
+    jobNoun: "emergency call",
     painHook: "{city} homeowners: that slow drain or warm spot on the floor is usually a leak warning, not a quirk.",
     checkOffer: "a quick leak and water heater check",
     service: "plumbing service",
@@ -119,6 +128,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "up in a panel",
     competitor: "the next electrician on Google",
     roiJob: "one emergency panel or service call",
+    roiShort: "one panel call",
+    jobValue: 400,
+    jobNoun: "service call",
     painHook: "{city} homeowners: flickering lights and warm outlets are your panel asking for help.",
     checkOffer: "a quick panel and outlet safety check",
     service: "electrical work",
@@ -127,6 +139,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "mid-fade",
     competitor: "the next shop with an open chair",
     roiJob: "a handful of rescued regulars",
+    roiShort: "a few rescued regulars",
+    jobValue: 45,
+    jobNoun: "cut",
     painHook: "{city}: if you are three weeks past your last cut, everyone can tell.",
     checkOffer: "the next open chair this week",
     service: "cut",
@@ -135,6 +150,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "under a car",
     competitor: "the next shop on Google",
     roiJob: "one brake or transmission job",
+    roiShort: "one brake job",
+    jobValue: 500,
+    jobNoun: "repair",
     painHook: "{city} drivers: that new squeal or dash light gets more expensive every mile.",
     checkOffer: "a quick diagnostic slot",
     service: "service",
@@ -143,6 +161,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "mid-session",
     competitor: "the next studio on Instagram",
     roiJob: "one full-day session",
+    roiShort: "one full-day session",
+    jobValue: 300,
+    jobNoun: "session",
     painHook: "{city}: that piece you keep saving to your phone is not going to book itself.",
     checkOffer: "open consult times this month",
     service: "session",
@@ -151,6 +172,9 @@ export const NICHE_HOOKS: Record<ConversionNiche, NicheHooks> = {
     busy: "on a job",
     competitor: "the next business on Google",
     roiJob: "one emergency job",
+    roiShort: "one emergency job",
+    jobValue: 350,
+    jobNoun: "job",
     painHook: "{city}: small problems turn into big bills when nobody catches them early.",
     checkOffer: "a quick check and quote",
     service: "service",
@@ -162,6 +186,23 @@ export function nicheHooks(niche: string | null | undefined): NicheHooks {
 }
 
 export const OUTREACH_SIGNOFF = "- Eric, Axiom";
+
+/** Conservative missed-call count used for the "this week" loss line. */
+export const LOSS_CALLS_PER_WEEK = 3;
+
+/**
+ * Pricing wedge. Flat per shop, so it beats per-user plans (Jobber, Housecall Pro) and
+ * per-tech contracts (ServiceTitan) without naming competitor prices we cannot keep current.
+ */
+export const PRICING_WEDGE = "$1 turns it on for 14 days. Then $150/mo flat for the whole crew. No per-user fees, no contract.";
+
+export function money(value: number): string {
+  return `$${Math.round(value).toLocaleString("en-US")}`;
+}
+
+export function weeklyLoss(hooks: Pick<NicheHooks, "jobValue">, calls = LOSS_CALLS_PER_WEEK): string {
+  return money(hooks.jobValue * calls);
+}
 
 export type OutreachTouch = {
   subject: string;
@@ -186,12 +227,15 @@ export function buildOutreachTouch1(input: {
   const city = field(input.city, 40);
   const where = city ? ` in ${city}` : "";
   const url = field(input.demoUrl, 400);
+  // Trigger 1 (dollar loss) -> Trigger 2 (already built) -> Trigger 3 (pricing wedge) -> micro-ask.
   const lines = [
     `Hi ${first},`,
     "",
-    `When ${business} misses a call${where} while you are ${hooks.busy}, that caller usually dials ${hooks.competitor} within minutes. That job is gone.`,
+    `Miss ${LOSS_CALLS_PER_WEEK} calls this week while you are ${hooks.busy}${where} and about ${weeklyLoss(hooks)} goes to ${hooks.competitor}.`,
     "",
-    `I already built a live demo page for ${business} that texts missed callers back in seconds and books them into an open slot.`,
+    `I already built ${business} a booking page that texts missed callers back in seconds and books the job. Nothing to set up.`,
+    "",
+    PRICING_WEDGE,
     "",
     "Want me to send over the test link?",
     "",
@@ -218,15 +262,41 @@ export function buildOutreachFollowUp(input: {
   const lines = [
     `Hi ${first},`,
     "",
-    `Quick math on the ${business} page: ${hooks.roiJob} can cover a full year of Axiom. Every rescued call after that is profit that used to go to voicemail.`,
+    `Quick math: ${hooks.roiJob} can pay for a full year of Axiom. Every call you save after that is cash in your pocket, not voicemail.`,
     "",
-    url ? `Your preview is live: ${url}` : "Your preview is live and ready to share.",
+    url ? `The ${business} page is live. Test it in 30 seconds: ${url}` : `The ${business} page is live. Test it in 30 seconds.`,
     "",
-    "Worth 20 seconds?",
+    "$1 for 14 days, then $150/mo flat. No per-user fees.",
     "",
     OUTREACH_SIGNOFF,
   ];
   const subject = field(`Re: missed calls at ${business}`, 120);
+  return { subject, text: clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS) };
+}
+
+/** Touch 3 (day 7 breakup): ongoing per-call loss + page still built + $1 + easy out. <= 70 words. */
+export function buildOutreachTouch3(input: {
+  businessName: string;
+  firstName?: string | null;
+  niche?: string | null;
+  demoUrl?: string | null;
+}): OutreachTouch {
+  const hooks = nicheHooks(input.niche);
+  const business = shortBusinessName(input.businessName) || "your shop";
+  const first = firstToken(input.firstName) || "there";
+  const url = field(input.demoUrl, 400);
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Last note from me. Every week the ${business} page sits, missed calls keep going to ${hooks.competitor}. That is about ${money(hooks.jobValue)} per ${hooks.jobNoun}.`,
+    "",
+    url ? `The page is still built and ready: ${url}` : "The page is still built and ready.",
+    "",
+    "$1 turns it on today. Not the right time? Reply no and I will stop writing.",
+    "",
+    OUTREACH_SIGNOFF,
+  ];
+  const subject = field(`Closing out the ${business} page`, 120);
   return { subject, text: clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS) };
 }
 
@@ -241,9 +311,30 @@ export function buildOutreachTouch1Sms(input: {
   const first = firstToken(input.firstName) || "Hi";
   const url = field(input.demoUrl, 400);
   const business = shortBusinessName(input.businessName) || "your shop";
-  const body = (name: string) =>
-    `${first}, every missed call while you are ${hooks.busy} goes to ${hooks.competitor}. I built ${name} a live demo that texts them back. Test it: ${url}`;
-  return toGsmAscii(fitName(body, business, SMS_SEGMENT_CHARS + url.length));
+  const variants: Array<(name: string) => string> = [
+    (name) =>
+      `${first}, ${LOSS_CALLS_PER_WEEK} missed calls a week is about ${weeklyLoss(hooks)} gone. I built ${name} a page that texts them back and books the job. $1 to try, $150/mo flat: ${url}`,
+    (name) => `${first}, ${LOSS_CALLS_PER_WEEK} missed calls is about ${weeklyLoss(hooks)} gone. ${name} page is built - texts back, books jobs. $1 to try: ${url}`,
+  ];
+  return fitVariants(variants, business, SMS_SEGMENT_CHARS + url.length);
+}
+
+/** One-segment SMS version of Touch 3 (breakup). */
+export function buildOutreachTouch3Sms(input: {
+  businessName: string;
+  firstName?: string | null;
+  niche?: string | null;
+  demoUrl?: string | null;
+}): string {
+  const first = firstToken(input.firstName) || "Hi";
+  const url = field(input.demoUrl, 400);
+  const business = shortBusinessName(input.businessName) || "your shop";
+  const variants: Array<(name: string) => string> = [
+    // Never say "reply STOP" in the body: hasMessagingNotice() would then skip the full TCPA footer.
+    (name) => `${first}, last text from me. The ${name} page is still built and ready. $1 turns it on today, or reply NO and I will close it out: ${url}`,
+    (name) => `${first}, last text. The ${name} page is still ready. $1 turns it on, or reply NO: ${url}`,
+  ];
+  return fitVariants(variants, business, SMS_SEGMENT_CHARS + url.length);
 }
 
 /** One-segment SMS version of the ROI follow-up. */
@@ -257,9 +348,12 @@ export function buildOutreachFollowUpSms(input: {
   const first = firstToken(input.firstName) || "Hi";
   const url = field(input.demoUrl, 400);
   const business = shortBusinessName(input.businessName) || "your shop";
-  const body = (name: string) =>
-    `${first}, ${hooks.roiJob} can cover a full year of Axiom for ${name}. Your preview is still live: ${url}`;
-  return toGsmAscii(fitName(body, business, SMS_SEGMENT_CHARS + url.length));
+  const variants: Array<(name: string) => string> = [
+    (name) =>
+      `${first}, ${hooks.roiShort} can pay for a full year of Axiom. The ${name} page is live - test it in 30 sec. $1 to start, $150/mo flat: ${url}`,
+    (name) => `${first}, ${hooks.roiShort} pays for a year of Axiom. ${name} page is live. $1 to start: ${url}`,
+  ];
+  return fitVariants(variants, business, SMS_SEGMENT_CHARS + url.length);
 }
 
 /**

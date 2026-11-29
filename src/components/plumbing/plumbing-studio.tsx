@@ -560,7 +560,7 @@ export function PlumbingStudio({ initial }: { initial: StorefrontRead }) {
             />
           </div>
           <Area
-            label="Hint under the loss figure (ties into Choose Your Price CTA)"
+            label="Hint under the loss figure (ties into the $1 unlock CTA)"
             rows={2}
             value={draft.roi.ctaHint}
             onChange={(v) => edit((d) => void (d.roi.ctaHint = v))}

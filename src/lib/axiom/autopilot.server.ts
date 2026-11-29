@@ -53,6 +53,8 @@ import {
   buildOutreachFollowUpSms,
   buildOutreachTouch1,
   buildOutreachTouch1Sms,
+  buildOutreachTouch3,
+  buildOutreachTouch3Sms,
 } from "./conversion-copy";
 import { nicheForLead } from "./directory";
 import { HOME_REGION_COUNTIES } from "./regional-roster";
@@ -734,20 +736,21 @@ export async function dispatchAutopilot(request: Request): Promise<
             item.step.offsetDays === 0 || Number.isNaN(nominal.getTime())
               ? anchorIso
               : nextSendInstant(nominal, "immediate", profile).toISOString();
+          // Touch 2 (day 3) = ROI follow-up, Touch 3 (day 7) = breakup. Day 1 is Touch 1 (dayZero).
+          const smsTouch = {
+            businessName: lead.businessName,
+            firstName: lead.contactName,
+            niche,
+            demoUrl: dripUrl,
+          };
           const body =
             item.step.offsetDays === 0
               ? dayZero.body
-              : item.step.id === "day7-missed-call"
-                ? finalizeOutreachBody(
-                    buildOutreachFollowUpSms({
-                      businessName: lead.businessName,
-                      firstName: lead.contactName,
-                      niche,
-                      demoUrl: dripUrl,
-                    }),
-                    "sms",
-                  )
-                : finalizeOutreachBody(renderSmsDripBody(item.step, dripTokens), "sms");
+              : item.step.id === "day3-checkin"
+                ? finalizeOutreachBody(buildOutreachFollowUpSms(smsTouch), "sms")
+                : item.step.id === "day7-missed-call"
+                  ? finalizeOutreachBody(buildOutreachTouch3Sms(smsTouch), "sms")
+                  : finalizeOutreachBody(renderSmsDripBody(item.step, dripTokens), "sms");
           await sql`
             insert into outreach_touches (id, sequence_id, step, label, status, scheduled_at, body)
             values (
@@ -770,15 +773,18 @@ export async function dispatchAutopilot(request: Request): Promise<
             emailBody: dayZero.body,
           });
           const previewUrl = dayZero.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+          const emailTouch = {
+            businessName: lead.businessName,
+            firstName: lead.contactName,
+            niche,
+            demoUrl: previewUrl,
+          };
           const roiFollowUp =
             step.day === 3
-              ? buildOutreachFollowUp({
-                  businessName: lead.businessName,
-                  firstName: lead.contactName,
-                  niche,
-                  demoUrl: previewUrl,
-                })
-              : null;
+              ? buildOutreachFollowUp(emailTouch)
+              : step.day === 7
+                ? buildOutreachTouch3(emailTouch)
+                : null;
           const body =
             step.day === 0
               ? `${dayZero.subject}\n\n${dayZero.body}`
