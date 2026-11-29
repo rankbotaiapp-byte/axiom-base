@@ -8,6 +8,7 @@ import { ConversionDrawer } from "./ConversionDrawer";
 import { HeroMediaSlot } from "./HeroMediaSlot";
 import { CinematicMediaFrame } from "./CinematicMediaFrame";
 import { StorefrontHelpFab } from "./StorefrontHelpFab";
+import { BehavioralCloser } from "./BehavioralCloser";
 import { resolveCinemaGrade } from "@/lib/axiom/cinematic-media";
 import { UnlockCheckoutButton } from "./UnlockCheckoutButton";
 import type { UnlockPhase } from "@/lib/axiom/hydrate-storefront";
@@ -43,6 +44,8 @@ export function StorefrontRenderer({
   proofSlots = null,
 }: StorefrontRendererProps) {
   const [drawer, setDrawer] = useState<DrawerRequest | null>(initialUrgency ? { serviceId: null, urgency: true } : null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpPulse, setHelpPulse] = useState(false);
   const { theme, conversion, trust } = config;
   const style = {
     "--canvasBg": theme.canvasBg || "#050507",
@@ -333,10 +336,19 @@ export function StorefrontRenderer({
         serviceId={drawer?.serviceId ?? null}
         urgency={drawer?.urgency ?? false}
       />
+      <BehavioralCloser
+        onTrigger={(reasons) => {
+          setHelpPulse(reasons.includes("after_hours") || reasons.includes("exit_intent"));
+          setHelpOpen(true);
+        }}
+      />
       <StorefrontHelpFab
         shopName={config.businessName}
         slug={config.slug}
         phone={conversion.displayPhone}
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        pulse={helpPulse}
         onBook={() => openBooking()}
         onEmergency={() => openEmergency()}
       />

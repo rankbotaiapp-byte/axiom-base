@@ -19,7 +19,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function OutreachDesk() {
+export function OutreachDesk({ attached = false }: { attached?: boolean }) {
   const [batches, setBatches] = useState<DatasetBatchRow[]>([]);
   const [batchId, setBatchId] = useState("");
   const [lead, setLead] = useState<DatasetLeadRecord | null>(null);
@@ -36,8 +36,8 @@ export function OutreachDesk() {
   const loadBatches = useCallback(async () => {
     const next = await fetchDatasetBatches();
     setBatches(next);
-    if (!batchId && next[0]) setBatchId(next[0].id);
-  }, [batchId]);
+    setBatchId((current) => current || next[0]?.id || "");
+  }, []);
 
   const loadLead = useCallback(
     async (nextIndex = index) => {
@@ -58,9 +58,9 @@ export function OutreachDesk() {
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!attached) return;
     void loadBatches().catch((err) => setNote(err instanceof Error ? err.message : "Inspector failed."));
-  }, [open, loadBatches]);
+  }, [attached, loadBatches]);
 
   useEffect(() => {
     if (!open || !batchId) return;

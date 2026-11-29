@@ -12,6 +12,9 @@ export type StorefrontHelpFabProps = {
   onBook?: () => void;
   onEmergency?: () => void;
   className?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  pulse?: boolean;
 };
 
 function telHref(phone: string): string | null {
@@ -29,10 +32,19 @@ export function StorefrontHelpFab({
   onBook,
   onEmergency,
   className = "",
+  open: openProp,
+  onOpenChange,
+  pulse = false,
 }: StorefrontHelpFabProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  function setOpen(next: boolean) {
+    onOpenChange?.(next);
+    if (openProp === undefined) setInternalOpen(next);
+  }
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState("empathy_triage");
   const [thread, setThread] = useState<Array<{ role: "you" | "desk"; text: string }>>([]);
   const titleId = useId();
   const call = telHref(phone);
@@ -47,9 +59,14 @@ export function StorefrontHelpFab({
       const response = await fetch("/api/storefront/helper", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, message }),
+        body: JSON.stringify({ slug, message, stage }),
       });
-      const json = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
+      const json = (await response.json().catch(() => ({}))) as {
+        reply?: string;
+        error?: string;
+        leadSalesStage?: string;
+      };
+      if (json.leadSalesStage) setStage(json.leadSalesStage);
       setThread((rows) => [...rows, { role: "desk", text: json.reply || json.error || "Dispatch could not answer." }]);
     } catch {
       setThread((rows) => [...rows, { role: "desk", text: "Check the connection and try again." }]);
@@ -71,9 +88,10 @@ export function StorefrontHelpFab({
     <>
       <button
         type="button"
-        className={`storefront-help-fab ${className}`.trim()}
+        className={`storefront-help-fab ${pulse ? "storefront-help-fab--pulse" : ""} ${className}`.trim()}
         aria-expanded={open}
         aria-haspopup="dialog"
+        data-testid="storefront-help-fab"
         onClick={() => setOpen(true)}
       >
         HELP
@@ -92,7 +110,9 @@ export function StorefrontHelpFab({
                 <h2 id={titleId} className="mt-1 text-xl font-semibold">
                   {shopName}
                 </h2>
-                <p className="mt-1 text-sm text-white/65">Ask hours, area, or book a visit. Name + mobile locks a desk request.</p>
+                <p className="mt-1 text-sm text-white/65">
+                  We start with safety steps, then a window. We will not ask for a mobile until those tips are on screen.
+                </p>
               </div>
               <button
                 type="button"
@@ -104,7 +124,7 @@ export function StorefrontHelpFab({
               </button>
             </div>
             {thread.length ? (
-              <div className="mt-3 grid max-h-40 gap-2 overflow-y-auto text-sm">
+              <div data-testid="storefront-help-thread" className="mt-3 grid max-h-40 gap-2 overflow-y-auto text-sm">
                 {thread.map((row, index) => (
                   <p key={`${row.role}-${index}`} className={row.role === "you" ? "text-white/80" : "text-[#00ffcc]"}>
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
@@ -130,11 +150,13 @@ export function StorefrontHelpFab({
                   id={`${titleId}-ask`}
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
-                  placeholder="Hours? Book Ada 541-555-0148"
+                  data-testid="storefront-help-input"
+                  placeholder="Leak in the kitchen — what should I do?"
                   className="min-h-11 rounded-xl border border-white/15 bg-[#050507] px-3 text-sm outline-none focus:border-[#00ffcc]"
                 />
                 <button
                   type="submit"
+                  data-testid="storefront-help-send"
                   disabled={busy}
                   className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#00ffcc] text-sm font-semibold text-[#00ffcc]"
                 >

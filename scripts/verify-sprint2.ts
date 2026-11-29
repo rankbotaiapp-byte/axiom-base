@@ -134,7 +134,7 @@ async function main() {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ From: CUSTOMER, To: LINE, Body: "hi" }),
     });
-    record("Unsigned Twilio SMS is 403", unsigned.status === 403, `status ${unsigned.status}`);
+    record("Unsigned Twilio SMS is 401", unsigned.status === 401, `status ${unsigned.status}`);
 
     const welcomePage = await fetch(`${base}/t/${SLUG}/welcome?setup=1&unlocked=1`);
     const welcomeHtml = await welcomePage.text();

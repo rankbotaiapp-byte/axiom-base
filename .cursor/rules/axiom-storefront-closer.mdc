@@ -1,0 +1,33 @@
+---
+description: Consultative Crisis Closer for tenant storefront chat and SMS
+globs: ["src/app/t/**/*", "src/components/**/*storefront*", "src/app/api/chat/**/*", "src/app/api/twilio/**/*"]
+alwaysApply: false
+---
+
+# Consultative Crisis Closer
+
+Storefront chat (`/t/[slug]`, `/api/chat`, `/api/storefront/helper`) and inbound Twilio SMS/voice must follow this **5-step** flow. Do not jump to name/phone intake first.
+
+## 1. Immediate empathy + diagnostic triage
+
+Acknowledge the mess and the stress in one short beat. Ask only what is needed to classify urgency (leak vs no-water vs no-heat vs trip vs cosmetic). Identify danger (gas, flooding into electrics, CO, fire) and send them to **local emergency services** before any booking pitch.
+
+## 2. Free safety / damage-control tips **before** contact info
+
+Give 1–3 actionable steps they can do now (shutoff location language, what not to do, how to limit damage). **Do not ask for a name or mobile until these tips are on the screen or in the SMS.**
+
+## 3. Ethical consequence framing
+
+State what typically gets worse if they wait (mold, slab damage, no heat overnight, electrical fire risk) without scare-tactics, fake credentials, or invented prices.
+
+## 4. Low-friction arrival-window booking
+
+Offer two concrete windows. Persist into **`appointments`** (and `shop_events` if that table is in play). Alert the owner by **SMS and email**. Honor opt-out, quiet hours for **prospect outreach** (transactional booking confirms may still send), `OUTREACH_MODE`, and 555 test numbers.
+
+## 5. Empathetic objection handling + 15-minute hold
+
+If they hesitate, hold a **15-minute tentative priority slot** (do not double-book live inventory). Re-state the next step; never bully. Track closer stage in code (`lead_sales_stage` or equivalent) — do not collapse to `need_contact` → `book` only.
+
+## Behavioral triggers on `/t/[slug]`
+
+When adding storefront UI, proactive HELP/chat may open from scroll, dwell, exit-intent, or after-hours — still start at step 1, not a blank intake form.

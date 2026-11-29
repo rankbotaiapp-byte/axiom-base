@@ -1,0 +1,35 @@
+---
+description: Webhook signatures, idempotent crons, content approval, and review holds
+globs: ["src/app/api/cron/**/*", "src/app/api/webhooks/**/*", "supabase/migrations/**/*"]
+alwaysApply: false
+---
+
+# Autopilot crons, webhooks, and content gates
+
+Also apply these rules when editing `src/routes/api/webhooks*.ts`, `src/app/api/outreach/cron/**`, `migrations/*.sql`, or `src/lib/axiom/*engagement*`.
+
+## Signatures (fail closed)
+
+- **Stripe**: verify signature; unsigned → 400. Claim event ids so retries are 200 with no duplicate side effects.
+- **Twilio**: HMAC before booking/MMS side effects; unsigned → 401/403. Deduplicate on `MessageSid` / `CallSid`.
+- **Meta**: `X-Hub-Signature-256` before comment/DM processing; unsigned → 401.
+- **GBP / Resend / Vapi**: same fail-closed pattern with their secrets. No “test-mode” header in production unless `is_simulated = true` on a gated verifier run.
+
+## Idempotent writes
+
+Every webhook and cron mutation needs a natural key (`stripe_events`, `external_id` on `shop_social_inbox`, Twilio SIDs, `test_run_id` on simulated rows). Duplicate deliveries return success without duplicating money, SMS, or posts.
+
+## Content queues
+
+- Deduplicate creative with **`source_video_hash`** (or the existing `shop_publish_assets.asset_key` / publish fingerprint) before enqueue.
+- Weekly seasonal / weather demand content stays **`pending_approval`**.
+- Owner release is a **1-tap SMS magic link** (or equivalent signed token). Silence never auto-approves. Do not auto-post Autopilot creatives.
+
+## Reviews
+
+- **1–3 star Google (and social) reviews: hold. Never auto-reply, never auto-post.**
+- Escalate to the owner (SMS/email). Auto-reply is only for clearly positive / booking / pricing intents after classification.
+
+## Live vs simulated
+
+Cron sweeps that send or bill must skip `is_simulated = true`. Dead-letter quiet-hours / signature failures to `axiom_dead_letters` (or the current error log surfaced on `/master`).

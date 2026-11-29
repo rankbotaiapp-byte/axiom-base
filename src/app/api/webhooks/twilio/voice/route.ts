@@ -20,7 +20,7 @@ function webhookUrl(request: Request): string {
 }
 
 /**
- * Twilio Voice webhook. Invalid signatures are 403 JSON before booking/DB loads.
+ * Twilio Voice webhook. Invalid signatures are 401 JSON before booking/DB loads.
  */
 export async function POST(request: Request) {
   try {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       params: paramsFromUrlSearch(form),
     });
     if (!ok) {
-      return jsonError("TWILIO_SIGNATURE", "Forbidden", 403);
+      return jsonError("TWILIO_SIGNATURE", "Unauthorized", 401);
     }
     const step = new URL(request.url).searchParams.get("step");
     const { handleTwilioVoice } = await import("@/lib/axiom/twilio-booking.server");

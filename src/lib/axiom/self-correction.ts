@@ -18,6 +18,7 @@ export const EMAIL_BOUNCE_MIN_SAMPLE = 10;
 export const ERROR_TICK_UP = 0.005;
 export const CONVERSION_DROP_RATIO = 0.85;
 export const TWILIO_CARRIER_FILTER_CODE = "30007";
+export const TWILIO_A2P_FILTER_CODE = "30034";
 export const THROTTLE_BUMP_SECONDS = 30;
 
 export type TelemetryProvider = "twilio" | "resend";
@@ -81,9 +82,9 @@ export function normalizeErrorCode(value: unknown): string {
 
 export function isTwilioCarrierViolation(event: Pick<TelemetryEvent, "eventType" | "errorCode">): boolean {
   const code = normalizeErrorCode(event.errorCode);
-  if (code === TWILIO_CARRIER_FILTER_CODE) return true;
+  if (code === TWILIO_CARRIER_FILTER_CODE || code === TWILIO_A2P_FILTER_CODE) return true;
   const status = event.eventType.trim().toLowerCase();
-  return SMS_FAIL.has(status) && code === TWILIO_CARRIER_FILTER_CODE;
+  return SMS_FAIL.has(status) && (code === TWILIO_CARRIER_FILTER_CODE || code === TWILIO_A2P_FILTER_CODE);
 }
 
 export function isEmailReputationHit(event: Pick<TelemetryEvent, "eventType">): boolean {

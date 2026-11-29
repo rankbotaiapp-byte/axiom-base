@@ -1,0 +1,27 @@
+# Build and deps — keep src/, supabase/migrations/, scripts/ indexed
+.next/
+node_modules/
+.npm-cache/
+.turbo/
+.output/
+dist/
+build/
+coverage/
+.cache/
+
+# Test / Playwright artifacts
+playwright-report/
+test-results/
+
+# Lead dumps and bulk exports
+*.csv
+*.jsonl
+
+# Binary media (index code and SQL, not heavy assets)
+*.mp4
+*.glb
+*.wav
+
+# Incoming mirrors and inspect dumps (optional noise)
+_incoming/
+inspect-dump/

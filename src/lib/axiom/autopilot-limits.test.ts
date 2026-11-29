@@ -45,6 +45,10 @@ test("operating window is weekdays 9:00 AM–4:00 PM local and weekends are bloc
   assert.equal(evaluateDispatchGate({ now: saturdayNoon }).reason, "weekend");
   assert.equal(evaluateDispatchGate({ now: sundayMorning }).reason, "weekend");
   assert.equal(canDispatchNow({ now: saturdayNoon }), false);
+  assert.equal(
+    evaluateDispatchGate({ now: sundayMorning, channel: "sms", purpose: "owner_ops" }).allowed,
+    true,
+  );
   assert.equal(nextAutopilotOpen(mondayEight).toISOString(), "2026-10-05T16:00:00.000Z");
   assert.equal(nextAutopilotOpen(saturdayNoon).toISOString(), "2026-10-12T16:00:00.000Z");
 });

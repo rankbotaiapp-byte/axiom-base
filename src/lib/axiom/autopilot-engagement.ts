@@ -23,6 +23,7 @@ export type SocialInboundEvent = {
   fromName: string;
   text: string;
   createdAt: string;
+  starRating?: number | null;
 };
 
 export type ClassifiedEngagement = {
@@ -44,6 +45,35 @@ const BOOKING_RE =
   /\b(book|booking|appoint|schedule|dispatch|come out|send (a |the )?tech|emergency|clogged|overflow|burst|leak(ing)?|no water|no heat|today|asap|right now|need (a )?plumber)\b/i;
 const PRICING_RE = /\b(how much|quote|cost|price|pricing|estimate|rate|what do you charge)\b/i;
 const REVIEW_RE = /\b(star|stars|review|recommend|great job|awesome|thank you|thanks|5\/5)\b/i;
+const NEGATIVE_REVIEW_RE =
+  /\b(worst|horrible|terrible|awful|scam|never again|ripped off|rude|no-?show|overcharg|unprofessional|one star|two stars|1 star|2 stars)\b/i;
+
+export function parseStarRating(raw: unknown): number | null {
+  if (typeof raw === "number" && raw >= 1 && raw <= 5) return Math.round(raw);
+  const token = String(raw ?? "").trim().toUpperCase().replace(/_/g, "");
+  const named: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+  if (named[token]) return named[token];
+  const digits = token.match(/([1-5])/);
+  return digits ? Number(digits[1]) : null;
+}
+
+export function isNegativeReviewHold(input: {
+  kind?: string;
+  text?: string;
+  starRating?: number | null;
+}): boolean {
+  const stars = typeof input.starRating === "number" ? input.starRating : null;
+  const negative = NEGATIVE_REVIEW_RE.test(input.text || "");
+  if (stars !== null && stars <= 2) return true;
+  if (input.kind === "review" && negative) return true;
+  if (input.kind === "review" && stars === 3 && negative) return true;
+  return false;
+}
+
+export function shouldHoldPublicSocialReply(event: Pick<SocialInboundEvent, "kind" | "text" | "starRating">): boolean {
+  if (event.kind !== "review") return false;
+  return isNegativeReviewHold({ kind: event.kind, text: event.text, starRating: event.starRating });
+}
 
 export function storefrontPath(slug: string): string {
   const clean = slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 64) || "shop";
@@ -256,6 +286,7 @@ export function parseGbpWebhookPayload(payload: unknown): SocialInboundEvent[] {
   const reviewText = String(review.comment ?? review.text ?? "").trim();
   if (reviewId && (reviewText || review.starRating)) {
     const reviewer = review.reviewer && typeof review.reviewer === "object" ? (review.reviewer as Record<string, unknown>) : {};
+    const starRating = parseStarRating(review.starRating);
     events.push({
       platform: "gbp",
       kind: "review",
@@ -266,6 +297,7 @@ export function parseGbpWebhookPayload(payload: unknown): SocialInboundEvent[] {
       fromName: String(reviewer.displayName ?? "").trim(),
       text: reviewText || `${String(review.starRating ?? "")} star review`,
       createdAt: String(review.createTime ?? new Date().toISOString()),
+      starRating,
     });
   }
   if (question) {

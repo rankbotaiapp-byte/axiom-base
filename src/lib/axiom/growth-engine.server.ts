@@ -249,6 +249,7 @@ export async function readTreasurySnapshot() {
   const sms = await sql<{ n: number }>`
     select count(*)::int as n from lead_funnel_events
     where event = 'sent' and created_at > date_trunc('day', now())
+      and coalesce(is_simulated, false) = false
   `.catch(() => [{ n: 0 }]);
   const voice = await sql<{ cents: number }>`
     select coalesce(sum(cents), 0)::int as cents from voice_spend_ledger
@@ -261,10 +262,12 @@ export async function readTreasurySnapshot() {
   const inflow = await sql<{ cents: number }>`
     select coalesce(sum(revenue_cents), 0)::int as cents from lead_funnel_events
     where event in ('dollar_unlocked', 'mrr_active') and created_at > date_trunc('day', now())
+      and coalesce(is_simulated, false) = false
   `.catch(() => [{ cents: 0 }]);
   const connect = await sql<{ cents: number }>`
     select coalesce(sum((deposit_cents * 15) / 1000), 0)::int as cents from shop_quotes
     where created_at > date_trunc('day', now())
+      and coalesce(is_simulated, false) = false
   `.catch(() => [{ cents: 0 }]);
   const twilioCents = Number(sms[0]?.n || 0) * TWILIO_SMS_CENTS + Number(voice[0]?.cents || 0);
   const resendCents = Number(emails[0]?.n || 0) * RESEND_EMAIL_CENTS;

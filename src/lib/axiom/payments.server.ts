@@ -1049,7 +1049,7 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   const payload = await request.text();
   const header = request.headers.get("stripe-signature") ?? "";
   if (!verifyStripeSignature(payload, header, secret)) {
-    return Response.json({ error: "Invalid signature" }, { status: 400 });
+    return Response.json({ error: "Invalid signature" }, { status: 401 });
   }
   let event: StripeEvent;
   try {

@@ -19,7 +19,9 @@ import {
   parseClassifiedJson,
   parseGbpWebhookPayload,
   parseMetaWebhookPayload,
+  parseStarRating,
   metaSignatureMatches,
+  shouldHoldPublicSocialReply,
   storefrontUrl,
   type ClassifiedEngagement,
   type SocialInboundEvent,
@@ -291,13 +293,15 @@ async function persistInbox(input: {
     await sql`
       insert into shop_social_inbox (
         id, shop_id, platform, kind, external_id, parent_id, from_id, from_name, body,
-        intent, reply, replied_at, lead_id, status, created_at
+        intent, reply, replied_at, lead_id, status, created_at, star_rating, escalated_at
       ) values (
         ${newId("sin")}, ${input.shopId}, ${input.event.platform}, ${input.event.kind},
         ${input.event.externalId}, ${input.event.parentId}, ${input.event.fromId}, ${input.event.fromName},
         ${input.event.text.slice(0, 4000)}, ${input.classified.intent}, ${input.classified.reply},
         ${input.status === "replied" ? new Date().toISOString() : null}, ${input.leadId || null},
-        ${input.status}, now()
+        ${input.status}, now(),
+        ${typeof input.event.starRating === "number" ? input.event.starRating : null},
+        ${input.status === "skipped" && (input.event.kind === "review") ? new Date().toISOString() : null}
       )
       on conflict (external_id) do nothing
     `;
@@ -340,14 +344,27 @@ export async function processSocialInbound(
 
   await persistInbox({ shopId: shop.id, event, classified, status: "skipped", leadId: "" });
 
+  const holdPublic = shouldHoldPublicSocialReply(event);
   let replied = false;
   let status: "replied" | "skipped" | "failed" = "skipped";
-  try {
-    const postId = await postSocialReply(account, event, classified.reply);
-    replied = Boolean(postId);
-    status = replied ? "replied" : "failed";
-  } catch {
-    status = "failed";
+  if (holdPublic) {
+    await notifyShop(shop.id, {
+      kind: "inquiry",
+      subject: "Negative review held — owner approval needed",
+      body: [
+        `A ${event.starRating ?? "low"}-star / negative ${event.platform} review was held. No public auto-reply was posted.`,
+        classified.summary || event.text.slice(0, 180),
+        `From ${event.fromName || event.fromId}. Approve a reply from /master before anything goes public.`,
+      ].join(" "),
+    }).catch(() => undefined);
+  } else {
+    try {
+      const postId = await postSocialReply(account, event, classified.reply);
+      replied = Boolean(postId);
+      status = replied ? "replied" : "failed";
+    } catch {
+      status = "failed";
+    }
   }
 
   let leadId = "";
@@ -377,7 +394,9 @@ export async function processSocialInbound(
         reply = ${classified.reply},
         intent = ${classified.intent},
         lead_id = ${leadId || null},
-        replied_at = ${status === "replied" ? new Date().toISOString() : null}
+        replied_at = ${status === "replied" ? new Date().toISOString() : null},
+        star_rating = ${typeof event.starRating === "number" ? event.starRating : null},
+        escalated_at = ${holdPublic ? new Date().toISOString() : null}
     where external_id = ${event.externalId}
   `.catch(() => undefined);
   return { handled: true, replied, lead: Boolean(leadId), intent: classified.intent };
@@ -468,6 +487,7 @@ async function pollGbpForAccount(account: SocialAccountRow, origin: string): Pro
       fromName: review.reviewer?.displayName ?? "",
       text: review.comment || `${review.starRating ?? ""} star review`,
       createdAt: new Date().toISOString(),
+      starRating: parseStarRating(review.starRating),
     };
     if (!event.parentId) continue;
     const result = await processSocialInbound(event, origin).catch(() => ({ handled: false, replied: false, lead: false }));

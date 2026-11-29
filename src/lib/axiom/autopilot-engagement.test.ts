@@ -14,6 +14,8 @@ import {
   parseGbpWebhookPayload,
   parseMetaWebhookPayload,
   metaSignatureMatches,
+  parseStarRating,
+  shouldHoldPublicSocialReply,
   storefrontPath,
   storefrontUrl,
 } from "./autopilot-engagement.ts";
@@ -94,7 +96,31 @@ test("Meta and GBP webhooks parse comments, DMs, reviews, and Q&A", () => {
     question: { name: "q_1", text: "Do you do water heaters?" },
   });
   assert.equal(gbp.some((row) => row.kind === "review"), true);
+  assert.equal(gbp.find((row) => row.kind === "review")?.starRating, 5);
   assert.equal(gbp.some((row) => row.kind === "question"), true);
+});
+
+test("1–2 star and negative-sentiment reviews are held for owner approval", () => {
+  assert.equal(parseStarRating("TWO"), 2);
+  assert.equal(
+    shouldHoldPublicSocialReply({ kind: "review", text: "Never again", starRating: 2 }),
+    true,
+  );
+  assert.equal(
+    shouldHoldPublicSocialReply({ kind: "review", text: "This was a scam", starRating: 4 }),
+    true,
+  );
+  assert.equal(
+    shouldHoldPublicSocialReply({ kind: "review", text: "Fixed our overflow fast", starRating: 5 }),
+    false,
+  );
+  const worker = readFileSync(join(root, "src/lib/axiom/autopilot-engagement.server.ts"), "utf8");
+  assert.match(worker, /shouldHoldPublicSocialReply/);
+  assert.match(worker, /Negative review held/);
+  const metaApp = readFileSync(join(root, "src/app/api/webhooks/meta/route.ts"), "utf8");
+  const gbpApp = readFileSync(join(root, "src/app/api/webhooks/gbp/route.ts"), "utf8");
+  assert.match(metaApp, /handleMetaWebhook/);
+  assert.match(gbpApp, /handleGbpWebhook/);
 });
 
 test("AI JSON merge keeps the storefront link and extracted contact", () => {

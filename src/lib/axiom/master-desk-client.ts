@@ -1,9 +1,9 @@
 "use client";
 
 import { authClient, getBearerToken } from "@/lib/auth/client";
-import { DESK_CHECK_BUDGET_MS } from "@/lib/auth/desk-budget";
 
 const MASTER_BYPASS_STORAGE = "axiom_master_bypass";
+const MASTER_DESK_REQUEST_TIMEOUT_MS = 60_000;
 
 export function rememberMasterBypassKey(key: string): void {
   const value = key.trim();
@@ -16,6 +16,34 @@ export function readMasterBypassKey(): string {
     return sessionStorage.getItem(MASTER_BYPASS_STORAGE)?.trim() ?? "";
   } catch {
     return "";
+  }
+}
+
+export async function fetchMasterDeskRequest(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutReason = "Master Desk request timed out after 60 seconds",
+): Promise<Response> {
+  if (init.signal) return fetch(input, init);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(timeoutReason),
+    MASTER_DESK_REQUEST_TIMEOUT_MS,
+  );
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        typeof controller.signal.reason === "string" && controller.signal.reason
+          ? controller.signal.reason
+          : timeoutReason,
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -33,11 +61,10 @@ export async function masterDeskFetch(input: string, init: RequestInit = {}): Pr
     }
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  return fetch(input, {
+  return fetchMasterDeskRequest(input, {
     ...init,
     credentials: "include",
     headers,
-    signal: init.signal ?? AbortSignal.timeout(DESK_CHECK_BUDGET_MS),
   });
 }
 

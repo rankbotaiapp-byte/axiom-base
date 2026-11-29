@@ -72,7 +72,7 @@ test("unsigned Stripe webhook is rejected; signed invoice.paid is replay-safe", 
       data: { object: { id: "cs_e2e", metadata: { kind: "storefront_unlock" } } },
     },
   });
-  expect(unsigned.status()).toBe(400);
+  expect(unsigned.status()).toBe(401);
 
   const secret = loadWebhookSecret();
   if (!secret) return;

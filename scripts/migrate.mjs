@@ -21,15 +21,31 @@ import pg from "pg";
 import { pendingMigrations } from "./migration-plan.mjs";
 import {
   collectDatabaseUrls,
+  isIpv6OrUnreachableNetworkError,
   pgPoolOptions,
   preferIpv4DatabaseUrl,
   PREVIEW_POOLER_HINT,
   shouldSkipUnreachablePreview,
 } from "./migrate-url.mjs";
 
+const BUILD_UNREACHABLE_HINT =
+  "[migrate] Build container cannot reach Postgres (ENETUNREACH / IPv6). Skipping so the Next.js build can finish. Apply schema with RUN_BUILD_MIGRATIONS=1 against an IPv4 pooler, or `npm run db:migrate` / the Supabase CLI.";
+
+function isUnreachableDuringBuild(err) {
+  return isIpv6OrUnreachableNetworkError(err);
+}
+
 if (process.env.VERCEL !== "1") {
   loadDotenv({ path: ".env.local" });
   loadDotenv({ path: ".env" });
+}
+
+const fromBuild = process.argv.includes("--from-build");
+if (fromBuild && process.env.RUN_BUILD_MIGRATIONS !== "1") {
+  console.log(
+    "[migrate] Skipping during `npm run build`. Set RUN_BUILD_MIGRATIONS=1 to apply SQL in-build, or use `npm run db:migrate` / the Supabase CLI.",
+  );
+  process.exit(0);
 }
 
 const databaseUrl = preferIpv4DatabaseUrl(collectDatabaseUrls());
@@ -58,6 +74,11 @@ async function main() {
   try {
     client = await pool.connect();
   } catch (err) {
+    if (fromBuild && isUnreachableDuringBuild(err)) {
+      console.warn(BUILD_UNREACHABLE_HINT);
+      await pool.end().catch(() => undefined);
+      process.exit(0);
+    }
     if (shouldSkipUnreachablePreview(err)) {
       console.warn(PREVIEW_POOLER_HINT);
       await pool.end().catch(() => undefined);
@@ -102,6 +123,10 @@ async function main() {
 }
 
 main().catch((err) => {
+  if (fromBuild && isUnreachableDuringBuild(err)) {
+    console.warn(BUILD_UNREACHABLE_HINT);
+    process.exit(0);
+  }
   if (shouldSkipUnreachablePreview(err)) {
     console.warn(PREVIEW_POOLER_HINT);
     process.exit(0);

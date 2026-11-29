@@ -29,11 +29,25 @@ test("helper answers hours and area without booking", () => {
 test("helper collects contact then books with designated-alert payload", () => {
   assert.equal(extractGuestPhone("Call me at 541-555-0199"), "+15415550199");
   assert.equal(extractGuestName("I'm Ada Lane"), "Ada Lane");
-  const need = handleStorefrontHelperTurn({ ...shop, message: "Book me for a panel upgrade" });
+  const safety = handleStorefrontHelperTurn({ ...shop, message: "Book me for a panel upgrade" });
+  assert.equal(safety.intent, "answer");
+  assert.equal(safety.leadSalesStage, "free_safety_steps");
+  assert.equal(safety.askedForContact, false);
+  const framed = handleStorefrontHelperTurn({
+    ...shop,
+    message: "ok",
+    stage: safety.leadSalesStage,
+  });
+  const need = handleStorefrontHelperTurn({
+    ...shop,
+    message: "ok",
+    stage: framed.leadSalesStage,
+  });
   assert.equal(need.intent, "need_contact");
   const book = handleStorefrontHelperTurn({
     ...shop,
     message: "Book Ada 541-555-0148 for a panel outage",
+    stage: "booking_window",
   });
   assert.equal(book.intent, "book");
   assert.equal(book.guestName, "Ada");

@@ -14,6 +14,8 @@ import { OutreachDesk } from "@/components/master/outreach-desk";
 import { PrimeLeadCommand } from "@/components/master/prime-lead-command";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
+import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
+import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 
 const CREDIT_CENTS = 4;
 
@@ -165,6 +167,7 @@ function MasterAdminDashboardInner() {
         return;
       }
       setPhase("attached");
+      setSection("leads");
       setNumbers(next);
     } catch (err) {
       const message = err instanceof Error ? err.message : "The desk is offline.";
@@ -250,6 +253,8 @@ function MasterAdminDashboardInner() {
             </form>
           ) : null}
 
+          {section === "command" ? <MasterCommandConsole attached={live} /> : null}
+
           {section === "command" || section === "queue" || section === "growth" ? (
             <AutopilotApprovalQueue attached={live} />
           ) : null}
@@ -265,6 +270,7 @@ function MasterAdminDashboardInner() {
               <MarginGuard margin={margin} blocked={blocked} />
               <MarginProtectionCard />
               <GrowthTreasuryCard attached={live} />
+              <MasterWatchdogCard attached={live} />
             </>
           ) : null}
 
@@ -333,7 +339,7 @@ function MasterAdminDashboardInner() {
           {section === "leads" ? (
             <>
               <PrimeLeadCommand sessionAttached={live} />
-              <OutreachDesk />
+              <OutreachDesk attached={live} />
               <Panel title="Autopilot leads">
                 {numbers.states.length === 0 ? (
                   <p className="text-sm text-white/60">No state breakdown yet. A dry sweep will not invent leads.</p>

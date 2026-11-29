@@ -58,6 +58,8 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export type AutopilotChannel = "sms" | "email";
 
+export type DispatchPurpose = "cold_outreach" | "owner_ops";
+
 export type DispatchGateInput = {
   now?: Date;
   timeZone?: string;
@@ -67,6 +69,8 @@ export type DispatchGateInput = {
   /** Emails already sent today from this inbox. */
   emailSentToday?: number;
   lastSentAt?: Date | string | null;
+  /** Owner-ops (Sunday approval magic links) bypass weekend / 9–4 cold-outreach holds. */
+  purpose?: DispatchPurpose;
 };
 
 export type DispatchHoldReason = "ok" | "weekend" | "outside_window" | "sms_cap" | "email_cap" | "trickle_gap";
@@ -203,10 +207,11 @@ export function evaluateDispatchGate(input: DispatchGateInput = {}): DispatchGat
   const timeZone = input.timeZone ?? AUTOPILOT_TIME_ZONE;
   const retryOpen = () => nextAutopilotOpen(now, timeZone);
 
-  if (isWeekendLocal(now, timeZone)) {
+  const ownerOps = input.purpose === "owner_ops";
+  if (!ownerOps && isWeekendLocal(now, timeZone)) {
     return { allowed: false, reason: "weekend", retryAt: retryOpen(), delayMs: 0 };
   }
-  if (!isInsideAutopilotHours(now, timeZone)) {
+  if (!ownerOps && !isInsideAutopilotHours(now, timeZone)) {
     return { allowed: false, reason: "outside_window", retryAt: retryOpen(), delayMs: 0 };
   }
 

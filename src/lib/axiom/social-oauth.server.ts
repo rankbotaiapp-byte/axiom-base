@@ -26,7 +26,7 @@ function signState(payload: string): string {
   return `${Buffer.from(payload).toString("base64url")}.${mac}`;
 }
 
-function readState(token: string): { shopId: string; platform: PublishPlatform; exp: number } | null {
+function readState(token: string): { shopId: string; platform: PublishPlatform; exp: number; kind?: string } | null {
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return null;
   const payload = token.slice(0, dot);
@@ -40,13 +40,36 @@ function readState(token: string): { shopId: string; platform: PublishPlatform; 
   const expected = createHmac("sha256", oauthSecret()).update(raw).digest("hex");
   if (expected.length !== mac.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(mac))) return null;
   try {
-    const parsed = JSON.parse(raw) as { shopId?: string; platform?: string; exp?: number };
+    const parsed = JSON.parse(raw) as { shopId?: string; platform?: string; exp?: number; kind?: string };
     if (!isPublishPlatform(parsed.platform)) return null;
     if (!parsed.shopId || Date.now() > Number(parsed.exp ?? 0)) return null;
-    return { shopId: parsed.shopId, platform: parsed.platform, exp: Number(parsed.exp) };
+    return { shopId: parsed.shopId, platform: parsed.platform, exp: Number(parsed.exp), kind: parsed.kind };
   } catch {
     return null;
   }
+}
+
+const OWNER_OPS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** 1-tap owner reconnect — no live session. Signed for the watchdog SMS. */
+export function ownerReconnectUrl(input: {
+  origin: string;
+  shopId: string;
+  platform: PublishPlatform;
+}): { url: string; token: string } {
+  const token = signState(
+    JSON.stringify({
+      shopId: input.shopId,
+      platform: input.platform,
+      exp: Date.now() + OWNER_OPS_TTL_MS,
+      kind: "owner_ops",
+    }),
+  );
+  const start = new URL("/api/social/oauth", input.origin.replace(/\/$/, ""));
+  start.searchParams.set("shop", input.shopId);
+  start.searchParams.set("platform", input.platform);
+  start.searchParams.set("owner_ops", token);
+  return { url: start.toString(), token };
 }
 
 async function resolveShopId(shopIdOrSlug: string, userId: string): Promise<string> {
@@ -71,11 +94,26 @@ export async function socialConnectUrl(input: {
   origin: string;
   platform: string;
   shop: string;
+  ownerOpsToken?: string;
 }): Promise<{ url: string }> {
-  const userId = await requireUserId();
   if (!isPublishPlatform(input.platform)) throw new Error("Unknown social network");
-  const shopId = await resolveShopId(input.shop, userId);
-  const state = signState(JSON.stringify({ shopId, platform: input.platform, exp: Date.now() + 15 * 60 * 1000 }));
+  let shopId: string;
+  if (input.ownerOpsToken) {
+    const parsed = readState(input.ownerOpsToken);
+    if (!parsed || parsed.kind !== "owner_ops") throw new Error("Reconnect link expired");
+    shopId = parsed.shopId;
+  } else {
+    const userId = await requireUserId();
+    shopId = await resolveShopId(input.shop, userId);
+  }
+  const state = signState(
+    JSON.stringify({
+      shopId,
+      platform: input.platform,
+      exp: Date.now() + (input.ownerOpsToken ? OWNER_OPS_TTL_MS : 15 * 60 * 1000),
+      kind: input.ownerOpsToken ? "owner_ops" : "session",
+    }),
+  );
   const redirect = callbackUrl(input.origin);
 
   if (input.platform === "gbp") {
@@ -169,8 +207,10 @@ export async function handleSocialOAuthCallback(request: Request): Promise<Respo
   }
   const platform = isPublishPlatform(platformHint) ? platformHint : state.platform;
   try {
-    const userId = await requireUserId();
-    await assertCanModifyShopById(state.shopId, userId);
+    if (state.kind !== "owner_ops") {
+      const userId = await requireUserId();
+      await assertCanModifyShopById(state.shopId, userId);
+    }
     if (platform === "gbp") {
       const tok = await exchangeGoogleCode(code, url.origin);
       const accountsRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {

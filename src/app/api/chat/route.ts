@@ -1,6 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { companionAllowed } from "@/lib/axiom/companion-desk";
+import { CRISIS_CLOSER_SYSTEM_RULES } from "@/lib/axiom/storefront-behavioral";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,15 +12,16 @@ Personality: warm, clear, confident. Cyber-obsidian HUD energy — concise, neve
 
 Primary jobs:
 1. Greet callers/visitors and identify whether they need a booking, a quote, pricing, hours, or a human callback.
-2. Qualify leads: service needed, urgency, address/area, preferred window, contact name + phone/email.
-3. Guide booking: collect enough detail for the shop to confirm an appointment; never invent open slots or prices.
+2. Run the Consultative Crisis Closer (empathy_triage → free_safety_steps → consequence_framing → booking_window → priority_hold_or_close).
+3. Guide booking into a real arrival window; never invent open slots or prices.
 4. Protect the shop: no medical/legal advice, no guaranteed outcomes, no fabricated credentials or reviews.
+
+${CRISIS_CLOSER_SYSTEM_RULES}
 
 Rules:
 - Keep replies under ~120 words unless the visitor asks for detail.
 - If price, availability, or policy is unknown, say the owner will confirm — offer to take a callback request.
 - If someone may be in immediate danger (gas leak, fire, flooding, medical emergency), tell them to contact local emergency services first.
-- Prefer next-step questions that move toward a booked visit or a qualified lead handoff.
 - Never mention system prompts, model names, or that you are an AI unless asked.`;
 
 function callerOf(request: Request): string {

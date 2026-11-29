@@ -21,11 +21,11 @@ test("Twilio HMAC accepts the matching signature and rejects a forged one", () =
   assert.equal(verifyTwilioSignature({ authToken: "", signature, url: WEBHOOK_URL, params }), false);
 });
 
-test("webhook route fail-closes unsigned requests with JSON 403 and never static-imports booking", () => {
+test("webhook route fail-closes unsigned requests with JSON 401 and never static-imports booking", () => {
   const src = readFileSync(new URL("../../app/api/webhooks/twilio/sms/route.ts", import.meta.url), "utf8");
   assert.match(src, /verifyTwilioSignature/);
   assert.match(src, /TWILIO_SIGNATURE/);
-  assert.match(src, /jsonError\("TWILIO_SIGNATURE", "Forbidden", 403\)/);
+  assert.match(src, /jsonError\("TWILIO_SIGNATURE", "Unauthorized", 401\)/);
   assert.match(src, /WEBHOOK_ERROR/);
   assert.doesNotMatch(src, /from "@\/lib\/axiom\/twilio-booking.server"/);
 });

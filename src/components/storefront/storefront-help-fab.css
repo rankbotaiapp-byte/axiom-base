@@ -28,3 +28,9 @@
 .storefront-help-fab.storefront-help-fab--raised {
   bottom: 7.5rem;
 }
+
+.storefront-help-fab.storefront-help-fab--pulse {
+  box-shadow: 0 0 28px color-mix(in srgb, #FFE500 55%, transparent);
+  border-color: #FFE500;
+  color: #FFE500;
+}

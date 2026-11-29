@@ -1,0 +1,47 @@
+---
+description: Axiom workspace, stack, aesthetic, billing, and typecheck guardrails
+alwaysApply: true
+---
+
+# Axiom core
+
+You are working in **Axiom Shop** on this machine only.
+
+## Workspace
+
+- Root is always `C:\Users\eric\axiom-shop`.
+- Never read, write, compare, or cite `H:\axiom-shop` (or any other drive clone).
+- Stay on the branch the user named. Do not commit unless asked.
+
+## Stack
+
+- **Next.js App Router** (`src/app/**`). Prefer App Router routes over leftover TanStack `src/routes` unless the existing webhook/cron already lives there.
+- **Strict TypeScript**. No `any` on new code; no `@ts-ignore` to ship.
+- **Tailwind CSS** v4 with existing tokens. Do not invent a second theme.
+- **Supabase** via `@supabase/ssr` / `@supabase/supabase-js` for auth-adjacent client work. Canonical SQL is `migrations/*.sql` (keep `supabase/migrations/` in sync when adding schema).
+- **Stripe**: Checkout, Connect **150 bps (1.5%)** application fee, signature-verified and idempotent webhooks (`checkout.session.completed`, `invoice.paid`, `customer.subscription.updated`).
+- **Twilio**: SMS / Voice / MMS. Honor `OUTREACH_MODE`, quiet hours, opt-out/`STOP`, and **555 test-number** safeguards. Never send live outreach to `555` numbers.
+- **Resend** for email. Signature-verify inbound webhooks.
+- **Replicate** only behind existing generation/credit gates — never from public chat.
+
+## Aesthetic and UX
+
+- Dark-mode obsidian **`#050507`**, electric-cyan **`#00ffcc`**, solar-gold **`#FFE500`**. HUD cyan `#00f2fe` from `AxiomVisualDesignSystem.md` is allowed on media stamps; do not ship purple/gold “AI chrome”.
+- Pre-made **editable niche templates**: plumbing, electrical, HVAC, barbers, auto repair.
+- Hero media: **niche-specific hero loops only**. Never animal loops on trade storefronts.
+- Assistant customization is restricted to: **male human**, **female human**, **animal**, or **colored orb**.
+
+## Pricing and billing
+
+- **$1 / 14-day unlock** → **$150/mo** flat, or **$1,500 lifetime**.
+- Conversion fires **idempotently on the first verified real lead** (`is_simulated = false`). Simulated / `test_run_id` rows must never trigger billing or live ROI.
+- Stripe Connect application fee is **1.5% (150 bps)**. Do not change the rate in copy or code without an explicit product ask.
+- Live Growth / Treasury / Cha-Ching filters **`coalesce(is_simulated, false) = false`**.
+
+## Secrets and env
+
+- Never print secrets. Never rewrite `.env.local`. Never `vercel env pull`. Never commit `.env*`.
+
+## Mandatory completion check
+
+After any code change, run **`npx tsc --noEmit`** (or `npm run typecheck`) and **fix every type error before finishing**. A feature is not done with red `tsc`.

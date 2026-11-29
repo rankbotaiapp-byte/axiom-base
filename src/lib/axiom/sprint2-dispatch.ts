@@ -3,6 +3,7 @@
 import { nationalDigits } from "./axiom-business-number.ts";
 import { toE164 } from "./notify-target.ts";
 import { sanitizeGoogleReviewUrl } from "./google-review-request.ts";
+import { isInsidePlatformSendWindow } from "./platform-guards.ts";
 
 export const OMW_DEFAULT_ETA_MINUTES = 25;
 export const QUOTE_NUDGE_WINDOW_START_MIN = 8 * 60;
@@ -184,8 +185,7 @@ function zonedMinutes(now: Date, timeZone: string): number {
 
 /** Quote nudges: 08:00–20:00 shop-local. Outside that window, leave nudge_sent_at null. */
 export function isQuoteNudgeSendWindow(now = new Date(), timeZone = DEFAULT_SHOP_TIMEZONE): boolean {
-  const minutes = zonedMinutes(now, timeZone);
-  return minutes >= QUOTE_NUDGE_WINDOW_START_MIN && minutes <= QUOTE_NUDGE_WINDOW_END_MIN;
+  return isInsidePlatformSendWindow(now, timeZone);
 }
 
 export function quoteIsNudgeEligible(input: {

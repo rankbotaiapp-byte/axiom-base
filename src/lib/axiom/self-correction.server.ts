@@ -59,6 +59,30 @@ export async function handleTelemetryWebhook(request: Request): Promise<Response
   if (!source) {
     return Response.json({ ok: false, error: "Unrecognized telemetry payload" }, { status: 400 });
   }
+  if (source === "twilio") {
+    const { verifyTwilioSignature, paramsFromUrlSearch } = await import("./twilio-signature.ts");
+    const { resolvePublicAppOrigin } = await import("./public-app-url.ts");
+    const form = new URLSearchParams(bodyText);
+    let url = request.url;
+    try {
+      const incoming = new URL(request.url);
+      url = `${resolvePublicAppOrigin(incoming.origin).replace(/\/$/, "")}${incoming.pathname}${incoming.search}`;
+    } catch {
+      /* keep request.url */
+    }
+    const ok = verifyTwilioSignature({
+      authToken: env("TWILIO_AUTH_TOKEN") || "",
+      signature: request.headers.get("x-twilio-signature") || "",
+      url,
+      params: paramsFromUrlSearch(form),
+    });
+    if (!ok) {
+      await import("./platform-guards.server").then((mod) =>
+        mod.recordDeadLetter({ source: "telemetry-twilio", reason: "TWILIO_SIGNATURE" }),
+      );
+      return Response.json({ ok: false, error: "Forbidden", code: "TWILIO_SIGNATURE" }, { status: 403 });
+    }
+  }
   let event: TelemetryEvent | null = null;
   if (source === "twilio") {
     event = parseTwilioStatusCallback(formBodyToRecord(bodyText));

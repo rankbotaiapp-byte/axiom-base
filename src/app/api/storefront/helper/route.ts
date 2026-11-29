@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleStorefrontHelperTurn } from "@/lib/axiom/storefront-helper";
+import { newId } from "@/lib/utils";
 import { persistThenNotify, EMPTY_NOTIFY_RESULT } from "@/lib/axiom/notify-dispatch";
 import { cleanShopSlug } from "@/lib/axiom/hydrate-storefront";
 import { loadTenantStorefrontConfig } from "@/lib/storefront/load-tenant-config";
@@ -13,6 +14,7 @@ const BodySchema = z.object({
   message: z.string().min(1).max(500),
   guestName: z.string().max(80).optional(),
   guestPhone: z.string().max(28).optional(),
+  stage: z.string().max(40).optional(),
 });
 
 export async function POST(request: Request) {
@@ -34,12 +36,17 @@ export async function POST(request: Request) {
     shopName,
     phone,
     cities,
+    niche: slug,
     message: parsed.data.message,
     guestName: parsed.data.guestName,
     guestPhone: parsed.data.guestPhone,
+    stage: parsed.data.stage,
   });
 
-  if (turn.intent !== "book") {
+  if (turn.intent !== "book" && turn.intent !== "hold") {
+    return NextResponse.json({ ok: true, ...turn, stored: false });
+  }
+  if (turn.intent === "hold" && (!turn.guestPhone || turn.guestName.length < 2)) {
     return NextResponse.json({ ok: true, ...turn, stored: false });
   }
 
@@ -57,7 +64,13 @@ export async function POST(request: Request) {
           name: turn.guestName,
           phone: turn.guestPhone,
           mode: "hybrid-dispatch",
-          answers: { service: turn.service, source: "storefront-helper" },
+          answers: {
+            service: turn.service,
+            source: "storefront-helper",
+            lead_sales_stage: turn.leadSalesStage,
+            hold_until: turn.holdUntilIso || "",
+            mode: turn.intent === "hold" ? "priority-hold" : "hybrid-dispatch",
+          },
           sourceRoute: `/t/${slug}`,
           isSimulated: false,
           idempotencyKey,
@@ -74,9 +87,27 @@ export async function POST(request: Request) {
       },
     );
     if (shop && !stored.duplicate) {
-      await activateAfterFirstRealLead(shop.id, { isSimulated: false }).catch((err) => {
-        console.error("[helper] first-lead billing", err instanceof Error ? err.message : err);
-      });
+      if (turn.intent === "book") {
+        await activateAfterFirstRealLead(shop.id, { isSimulated: false }).catch((err) => {
+          console.error("[helper] first-lead billing", err instanceof Error ? err.message : err);
+        });
+      }
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into shop_events (id, shop_id, type, payload)
+        values (
+          ${newId("sev")},
+          ${shop.id},
+          ${turn.intent === "hold" ? "priority_hold" : "booking_request"},
+          ${JSON.stringify({
+            service: turn.service,
+            guestName: turn.guestName,
+            leadSalesStage: turn.leadSalesStage,
+            holdUntilIso: turn.holdUntilIso,
+          })}
+        )
+      `.catch(() => undefined);
     }
     return NextResponse.json({
       ok: true,

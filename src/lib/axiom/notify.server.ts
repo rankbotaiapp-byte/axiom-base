@@ -551,6 +551,13 @@ export async function retryFailedShopNotifications(limit = FAILED_NOTIFY_RETRY_C
   failed: number;
 }> {
   const cap = Math.min(Math.max(1, limit), FAILED_NOTIFY_RETRY_CAP);
+  const { isInsidePlatformSendWindow } = await import("./platform-guards.ts");
+  if (!isInsidePlatformSendWindow()) {
+    await import("./platform-guards.server").then((mod) =>
+      mod.recordDeadLetter({ source: "notify-retry", reason: "quiet_hours" }),
+    );
+    return { scanned: 0, sent: 0, failed: 0 };
+  }
   const sql = await getSql();
   type FailedRow = {
     id: string;

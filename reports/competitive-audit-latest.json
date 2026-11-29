@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-11-28T17:10:26.024Z",
+  "score": 89,
+  "max": 100,
+  "slug": "cascade-electric",
+  "base": "http://127.0.0.1:3000",
+  "competitors": [
+    "ServiceTitan",
+    "Jobber",
+    "Housecall Pro",
+    "Podium",
+    "GoHighLevel"
+  ],
+  "pillars": [
+    {
+      "id": "looks",
+      "label": "Looks & Mobile Polish",
+      "weight": 20,
+      "score": 16,
+      "notes": [
+        "Cyber-obsidian HUD tokens on storefront + /master.",
+        "Jobber/HCP win on native-app chrome; Axiom wins cinematic trade loops."
+      ]
+    },
+    {
+      "id": "ads",
+      "label": "Ad Effect & Storefront Conversion Psychology",
+      "weight": 20,
+      "score": 20,
+      "notes": [
+        "Consultative Crisis Closer gives shutoff steps before the phone ask.",
+        "Podium is inbox-first; Axiom is crisis-first on the ad landing URL."
+      ]
+    },
+    {
+      "id": "traffic",
+      "label": "Autonomous Traffic & Reputation Engine",
+      "weight": 20,
+      "score": 17,
+      "notes": [
+        "Sunday demand radar + GBP 1–2★ hold + watchdog OAuth repair.",
+        "GHL has more ad-network plugs; Axiom owns the trade weekly pack."
+      ]
+    },
+    {
+      "id": "field",
+      "label": "Field Dispatch & Pocket-First Simplicity",
+      "weight": 15,
+      "score": 11,
+      "notes": [
+        "SMS 1/2 lock, OMW ETA, QUOTE MMS — no truck-roll app required.",
+        "ServiceTitan still owns multi-crew dispatch boards."
+      ]
+    },
+    {
+      "id": "architecture",
+      "label": "Webhook/Security/Self-Healing Architecture",
+      "weight": 15,
+      "score": 15,
+      "notes": [
+        "Invalid Stripe/Twilio/Meta/GBP signatures 401; build skips ENETUNREACH.",
+        "Hobby-safe crons 0 2 * * 0, 0 18 * * 0, 0 13 * * *."
+      ]
+    },
+    {
+      "id": "pricing",
+      "label": "Pricing & Structural Moat",
+      "weight": 10,
+      "score": 10,
+      "notes": [
+        "$1 / 14-day unlock → $150/mo or $1,500 lifetime; Connect 1.5%.",
+        "Simulated / 555 rows never bill — structural vs GHL’s messy test data."
+      ]
+    }
+  ],
+  "gaps": {
+    "ServiceTitan": "Heavier office OS. Axiom wins pocket SMS dispatch; loses multi-board scheduling depth.",
+    "Jobber": "Cleaner SMB invoicing UI. Axiom wins cinematic storefront + crisis closer.",
+    "Housecall Pro": "Stronger native tech app. Axiom wins 1-tap owner approve + watchdog self-heal.",
+    "Podium": "Inbox/reviews network. Axiom wins 1–2★ hold + NOAA weekly packs on the same tenant.",
+    "GoHighLevel": "Broader funnels. Axiom wins $1→$150 trade billing moat and 1.5% Connect."
+  },
+  "upgrades": [
+    "Raise Field Dispatch & Pocket-First Simplicity: ServiceTitan still owns multi-crew dispatch boards.",
+    "Ship a native OMW map pin for techs still on SMS.",
+    "Record Lighthouse CI on Vercel so LCP stays under 2.5s on trade 4G.",
+    "Add GBP reply templates the owner can edit from the Sunday SMS."
+  ],
+  "shots": []
+}

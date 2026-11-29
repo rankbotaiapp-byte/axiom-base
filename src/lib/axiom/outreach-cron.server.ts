@@ -1,6 +1,8 @@
 import { getSql } from "@/lib/db";
 import { requireCronSecret } from "./cron-auth.server";
 import { drainNurtureTouches, drainOutreachQueue } from "./outreach-queue.server";
+import { isInsidePlatformSendWindow } from "./platform-guards.ts";
+import { recordDeadLetter } from "./platform-guards.server";
 
 /** External scheduler. Requires CRON_SECRET / OUTREACH_CRON_SECRET (401 otherwise). */
 export async function handleOutreachCron(request: Request): Promise<Response> {
@@ -17,6 +19,14 @@ export async function handleOutreachCron(request: Request): Promise<Response> {
       quoteNudgesSkipped: quoteNudges.skipped,
       quoteNudgesQuiet: quoteNudges.quiet,
     });
+  }
+  if (!isInsidePlatformSendWindow()) {
+    await recordDeadLetter({ source: "outreach-cron", reason: "quiet_hours" });
+    const sqlQuiet = await getSql();
+    const trustClosed = await import("./lifecycle.server")
+      .then((mod) => mod.sweepExpiredTrustWindows(sqlQuiet))
+      .catch(() => 0);
+    return Response.json({ quiet: true, trustWindowsClosed: trustClosed, cronEnabled: false });
   }
   const sql = await getSql();
   const { resolvePublicAppOrigin } = await import("./public-app-url");

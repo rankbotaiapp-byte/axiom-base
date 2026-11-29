@@ -128,7 +128,7 @@ export function companionMessages(ask: CompanionAsk): { role: "system" | "user" 
   const instructions = ask.desk.instructions || "None.";
   const audience =
     ask.mode === "storefront"
-      ? "You are speaking to a potential customer. Help them understand the service and take one booking step: name, address, or a time window."
+      ? "You are speaking to a potential customer. Follow the Consultative Crisis Closer: empathy and triage, then free safety steps, then ethical delay risks, then two arrival windows. Do not ask for name, phone, or address until those safety steps are in the reply. On price objections, hold a 15-minute tentative priority slot."
       : "You are speaking privately to the business owner. Be calm and specific. Do not promise income, wealth, or medical outcomes.";
   const system = [
     `You are ${ask.profile.name}, ${ask.profile.category}, the holographic partner for ${business}.`,

@@ -49,7 +49,7 @@ function webhookUrl(request: Request): string {
 
 /**
  * Twilio SMS webhook. Signature is checked before any DB/Twilio booking import
- * so a missing token or unsigned POST is always 403 JSON, never an HTML 500.
+ * so a missing token or unsigned POST is always 401 JSON, never an HTML 500.
  */
 export async function POST(request: Request) {
   try {
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       params: paramsFromUrlSearch(form),
     });
     if (!ok) {
-      return jsonError("TWILIO_SIGNATURE", "Forbidden", 403);
+      return jsonError("TWILIO_SIGNATURE", "Unauthorized", 401);
     }
 
     const { handleTwilioInboundSms, handleTwilioSmsStatus } = await import("@/lib/axiom/twilio-booking.server");

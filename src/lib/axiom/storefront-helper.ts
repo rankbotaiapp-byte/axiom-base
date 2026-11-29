@@ -1,6 +1,11 @@
 import { toE164 } from "./notify-target";
+import {
+  handleCrisisCloserTurn,
+  parseLeadSalesStage,
+  type LeadSalesStage,
+} from "./storefront-behavioral.ts";
 
-export type HelperIntent = "answer" | "need_contact" | "book";
+export type HelperIntent = "answer" | "need_contact" | "book" | "hold";
 
 export type HelperShopContext = {
   shopName: string;
@@ -13,6 +18,7 @@ export type HelperTurnInput = HelperShopContext & {
   message: string;
   guestName?: string;
   guestPhone?: string;
+  stage?: string;
 };
 
 export type HelperTurn = {
@@ -21,6 +27,9 @@ export type HelperTurn = {
   guestName: string;
   guestPhone: string;
   service: string;
+  leadSalesStage: LeadSalesStage;
+  holdUntilIso: string | null;
+  askedForContact: boolean;
 };
 
 function clean(value: string | undefined, max: number): string {
@@ -85,39 +94,44 @@ export function answerStorefrontQuestion(input: HelperShopContext, message: stri
 
 export function handleStorefrontHelperTurn(input: HelperTurnInput): HelperTurn {
   const message = clean(input.message, 500);
-  const guestName = clean(input.guestName, 80) || extractGuestName(message);
-  const guestPhone = clean(input.guestPhone, 28) || extractGuestPhone(message);
-  const service = extractServiceHint(message);
-  const faq = answerStorefrontQuestion(input, message);
-
-  if (wantsBooking(message) || (guestPhone && /\b(need|help|come|fix|leak|outage)\b/i.test(message))) {
-    if (!guestPhone || guestName.length < 2) {
+  const faqOnly =
+    parseLeadSalesStage(input.stage) === "empathy_triage" &&
+    !wantsBooking(message) &&
+    !/\b(leak|heat|breaker|fix|help|emergency|outage|clog)\b/i.test(message);
+  if (faqOnly) {
+    const faq = answerStorefrontQuestion(input, message);
+    if (faq) {
       return {
-        intent: "need_contact",
-        reply: `I can lock a visit for ${service.toLowerCase()}. Reply with your name and a mobile number (example: Ada 541-555-0148).`,
-        guestName,
-        guestPhone,
-        service,
+        intent: "answer",
+        reply: faq,
+        guestName: clean(input.guestName, 80) || extractGuestName(message),
+        guestPhone: clean(input.guestPhone, 28) || extractGuestPhone(message),
+        service: extractServiceHint(message),
+        leadSalesStage: "empathy_triage",
+        holdUntilIso: null,
+        askedForContact: false,
       };
     }
-    return {
-      intent: "book",
-      reply: `Locked a request for ${guestName} — ${service}. ${input.shopName || "The shop"} will text and email the owner desk now.`,
-      guestName,
-      guestPhone,
-      service,
-    };
   }
 
-  if (faq) {
-    return { intent: "answer", reply: faq, guestName, guestPhone, service };
-  }
-
+  const turn = handleCrisisCloserTurn({
+    shopName: input.shopName,
+    niche: input.niche,
+    phone: input.phone,
+    cities: input.cities,
+    message: input.message,
+    guestName: input.guestName,
+    guestPhone: input.guestPhone,
+    stage: input.stage,
+  });
   return {
-    intent: "answer",
-    reply: `${input.shopName || "Dispatch"} can book a visit or answer hours, service area, and emergency questions. Tell me the job, or share a name and mobile to hold a window.`,
-    guestName,
-    guestPhone,
-    service,
+    intent: turn.intent,
+    reply: turn.reply,
+    guestName: turn.guestName,
+    guestPhone: turn.guestPhone,
+    service: turn.service,
+    leadSalesStage: turn.leadSalesStage,
+    holdUntilIso: turn.holdUntilIso,
+    askedForContact: turn.askedForContact,
   };
 }
