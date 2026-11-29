@@ -27,6 +27,30 @@ export type LandingPreviewInput = {
   trade?: string;
 };
 
+export type LandingLeadRecord = {
+  id: string;
+  slug: string;
+  businessName: string;
+  phone: string;
+  email: string;
+  city: string;
+  trade: string;
+  licenseVerified: boolean;
+};
+
+export function defaultPlumbingLandingLead(slug: string): LandingLeadRecord {
+  return {
+    id: "",
+    slug,
+    businessName: "",
+    phone: "",
+    email: "",
+    city: "",
+    trade: "plumbing",
+    licenseVerified: false,
+  };
+}
+
 /** Personalized plumber storefront on the production landing carousel. */
 export function landingPreviewPath(lead: LandingPreviewInput): string {
   const params = new URLSearchParams();

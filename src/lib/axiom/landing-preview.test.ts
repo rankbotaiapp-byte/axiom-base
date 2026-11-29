@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import {
+  defaultPlumbingLandingLead,
   LANDING_NEUTRAL_BADGE,
   landingPreviewPath,
   landingPreviewUrl,
@@ -45,4 +48,25 @@ test("landing lead lookup accepts lead_id or slug", () => {
   assert.deepEqual(parseLandingLeadQuery({ lead_id: "lead_abc123" }), { leadId: "lead_abc123", slug: "" });
   assert.deepEqual(parseLandingLeadQuery({ slug: "miller-plumbing" }), { leadId: "", slug: "miller-plumbing" });
   assert.deepEqual(parseLandingLeadQuery({ slug: "Miller Plumbing" }), { leadId: "", slug: "" });
+});
+
+test("unknown landing slugs use an unverified plumbing preview", () => {
+  assert.deepEqual(defaultPlumbingLandingLead("test-plumbing"), {
+    id: "",
+    slug: "test-plumbing",
+    businessName: "",
+    phone: "",
+    email: "",
+    city: "",
+    trade: "plumbing",
+    licenseVerified: false,
+  });
+});
+
+test("compare-card plumbing media points to assets in public/media", () => {
+  const html = readFileSync(join(process.cwd(), "public", "landing-v2.html"), "utf8");
+  assert.match(html, /poster="\/media\/plumbing-emergency-hero\.jpg"/);
+  assert.match(html, /<source src="\/media\/plumbing-emergency-hero\.mp4"/);
+  assert.ok(existsSync(join(process.cwd(), "public", "media", "plumbing-emergency-hero.jpg")));
+  assert.ok(existsSync(join(process.cwd(), "public", "media", "plumbing-emergency-hero.mp4")));
 });

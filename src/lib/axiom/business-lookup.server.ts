@@ -16,6 +16,7 @@ import {
   type TemplateBrandProps,
 } from "./business-brand.ts";
 import { previewNicheSlug } from "./preview-link.ts";
+import type { LandingLeadRecord } from "./landing-preview.ts";
 import { sanitizeContactLine } from "./prospect-brand.ts";
 
 /**
@@ -132,17 +133,6 @@ export async function readBusinessBrand(ref: BusinessRef): Promise<BusinessBrand
     lookupFailed(err);
   }
 }
-
-export type LandingLeadRecord = {
-  id: string;
-  slug: string;
-  businessName: string;
-  phone: string;
-  email: string;
-  city: string;
-  trade: string;
-  licenseVerified: boolean;
-};
 
 function landingFromBrand(
   record: BusinessBrandRecord,
