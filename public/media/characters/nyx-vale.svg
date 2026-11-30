@@ -1,0 +1,8 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="320" height="400">
+  <rect width="320" height="400" fill="#030712"/>
+  <rect x="8" y="8" width="304" height="384" fill="none" stroke="#00f2fe" stroke-width="2" opacity="0.85"/>
+  <path d="M16 16h24M16 16v24M304 16h-24M304 16v24M16 384h24M16 384v-24M304 384h-24M304 384v-24" stroke="#00f2fe" stroke-width="2" fill="none"/>
+  <circle cx="160" cy="148" r="52" fill="#0b1220" stroke="#00f2fe" stroke-width="2"/>
+  <rect x="108" y="214" width="104" height="120" rx="52" fill="#0b1220" stroke="#00f2fe" stroke-width="2"/>
+  <text x="160" y="360" text-anchor="middle" fill="#00f2fe" font-family="ui-monospace,monospace" font-size="14" letter-spacing="2">NYX-VALE</text>
+</svg>

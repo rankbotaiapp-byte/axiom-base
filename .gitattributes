@@ -3,10 +3,15 @@
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 
-# Vercel copies Git blobs into /media. LFS pointers are text and play as a black box.
-# Last matching pattern wins — keep storefront media as raw binaries.
+# Vercel serves Git blobs from public/ as-is and does not resolve LFS. An LFS pointer
+# (~131 bytes of text) ships instead of the file and plays as a black box.
+# Last matching pattern wins — every runtime media file under public/ is a raw binary.
 public/media/** filter= diff= merge= binary
 public/assets/** filter= diff= merge= binary
-# Plumbing hero film + poster ship as real binaries (an LFS pointer plays as a black box).
-public/demos/plumbing-night/hero-lights-on.mp4 filter= diff= merge= binary
-public/demos/plumbing-night/poster-lights-on.jpg filter= diff= merge= binary
+public/**/*.mp4 filter= diff= merge= binary
+public/**/*.webm filter= diff= merge= binary
+public/**/*.mov filter= diff= merge= binary
+public/**/*.jpg filter= diff= merge= binary
+public/**/*.jpeg filter= diff= merge= binary
+public/**/*.png filter= diff= merge= binary
+public/**/*.webp filter= diff= merge= binary
