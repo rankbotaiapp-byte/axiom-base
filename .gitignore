@@ -24,3 +24,7 @@ public/media/*.mp4
 public/media/*
 !public/media/sheets/
 !public/media/sheets/**
+# Landing comparison card ("Your live storefront") — must ship as real binaries,
+# otherwise the slot 404s in production and renders as a black box.
+!public/media/otter-wrenches-rain.mp4
+!public/media/otter-wrenches-rain-poster.jpg

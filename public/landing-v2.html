@@ -603,7 +603,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
     <div class="side ax rim" aria-label="AXIOM 24/7 machine">
       <div class="lbl">AXIOM 24/7 MACHINE</div><h3>Your live storefront</h3>
       <div class="scr">
-        <video id="cmpVid" muted loop playsinline preload="none" poster="/media/plumbing-emergency-hero.jpg" aria-hidden="true"><source src="/media/plumbing-emergency-hero.mp4" type="video/mp4"></video>
+        <video id="cmpVid" muted playsinline preload="metadata" poster="/media/otter-wrenches-rain-poster.jpg" aria-hidden="true"><source src="/media/otter-wrenches-rain.mp4" type="video/mp4"></video>
         <div class="fast">⚡ Instant Mobile Load</div>
         <div class="ping">📲 New booked job · 9:04 PM</div>
         <div class="ov"><b>Burst pipe? We're on the way.</b><span>BOOK</span></div>
@@ -1435,10 +1435,29 @@ $$('.cmp-toggle button').forEach(b => b.addEventListener('click', () => {
   $$('.cmp-toggle button').forEach(x => x.setAttribute('aria-selected', x === b));
 }));
 $('#cmpClaim').addEventListener('click', () => openFunnel());
+/* The otter film plays exactly once, from 0s, when the card's media slot reaches the
+   middle band of the viewport, then holds its final frame (the otter with both wrenches
+   in the rain — the same frame as the poster). Reduced motion keeps the poster only. */
 const cmpVid = $('#cmpVid');
-new IntersectionObserver(es => es.forEach(e => {
-  if (e.isIntersecting && !reduce) { cmpVid.preload = 'auto'; cmpVid.play().catch(() => {}); } else cmpVid.pause();
-}), {threshold:.3}).observe(cmpVid);
+if (cmpVid) {
+  cmpVid.loop = false;
+  let cmpPlayCount = 0;
+  const cmpIO = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(es => es.forEach(e => {
+    if (cmpPlayCount >= 1 || !e.isIntersecting) return;
+    const tallerThanBand = e.rootBounds && e.intersectionRect.height >= e.rootBounds.height * .9;
+    if (e.intersectionRatio < .5 && !tallerThanBand) return;
+    cmpPlayCount = 1;
+    cmpVid.preload = 'auto';
+    try { cmpVid.currentTime = 0; } catch (_) {}
+    const p = cmpVid.play();
+    if (p && p.catch) p.catch(() => { cmpPlayCount = 0; }); // autoplay refused: poster stays, retry on next pass
+  }), {rootMargin:'-30% 0px -30% 0px', threshold:[0, .25, .5, .75, 1]}) : null;
+  cmpVid.addEventListener('ended', () => {
+    cmpVid.pause();
+    if (cmpIO) cmpIO.disconnect();
+  }, {once:true});
+  if (cmpIO) cmpIO.observe(cmpVid);
+}
 
 /* ---------------- scroll reveal ---------------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.12});
