@@ -946,6 +946,28 @@ const NEUTRAL_BADGE = 'Fast Local Dispatch · Upfront Pricing';
 const NEUTRAL_TRUST = ['Fast Local Dispatch', 'Upfront Pricing'];
 /* the visitor's name goes on the one trade they picked; every other phone keeps its own name */
 const orig = {};
+/* Approved /master custom hero replaces the stock plumbing film for this lead only.
+   Sheet-tile fallbacks (256px) stay off the full-bleed hero; the stock film plays instead. */
+const heroUrlOk = u => typeof u === 'string' && u.length < 2000 && !/\s|\.\./.test(u) && (/^https:\/\//i.test(u) || /^\/(media|api\/shop-media|api\/hero|api\/hero-video)\//.test(u));
+function applyLeadHero(doc) {
+  const h = lead.hero;
+  if (!h || h.source !== 'custom' || !heroUrlOk(h.stillUrl)) return;
+  const media = doc.querySelector('.hl-media');
+  if (!media || media.dataset.leadHero === h.stillUrl) return;
+  media.dataset.leadHero = h.stillUrl;
+  media.querySelectorAll(':scope > .scene, :scope > video').forEach(s => {
+    s.style.display = 'none';
+    (s.tagName === 'VIDEO' ? [s] : [...s.querySelectorAll('video')]).forEach(v => { try { v.pause(); } catch (e) {} });
+  });
+  const motion = heroUrlOk(h.videoUrl) && /\.(mp4|webm)(\?|$)/i.test(h.videoUrl);
+  const el = doc.createElement(motion ? 'video' : 'img');
+  if (motion) { el.src = h.videoUrl; el.poster = h.stillUrl; el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', ''); }
+  else { el.src = h.stillUrl; el.alt = ''; el.decoding = 'async'; }
+  el.className = 'lead-hero';
+  el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
+  media.appendChild(el);
+  if (motion) el.play && el.play().catch(() => {});
+}
 function hydratePlumbing(doc, mine) {
   if (!doc) return;
   if (mine && lead.city) doc.querySelectorAll('[data-area]').forEach(el => { el.textContent = lead.city; });
@@ -959,6 +981,7 @@ function hydratePlumbing(doc, mine) {
     if (ph) ph.setAttribute('aria-label', 'Call ' + (lead.name || 'shop') + ' at ' + lead.cell);
   }
   if (!mine) return;
+  applyLeadHero(doc);
   const verified = lead.licenseVerified === true;
   const badge = doc.getElementById('badge');
   if (badge) badge.textContent = verified ? '24/7 Emergency · Instant dispatch' : NEUTRAL_BADGE;
@@ -1372,6 +1395,7 @@ async function hydrateFromDataset() {
     if (L.email) lead.email = L.email;
     if (L.city) lead.city = L.city;
     lead.licenseVerified = L.licenseVerified === true;
+    lead.hero = L.hero && typeof L.hero === 'object' ? L.hero : null;
     const plumbingIdx = DEMOS.findIndex(d => d.slug === 'plumbing-night');
     if (plumbingIdx >= 0) {
       lead.idx = plumbingIdx;
