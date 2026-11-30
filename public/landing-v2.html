@@ -53,12 +53,13 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .pbar:focus-within{border-color:rgba(0,255,204,.5);box-shadow:0 0 30px rgba(0,255,204,.12)}
 .pbar input{flex:1;min-width:0;background:none;border:0;color:#fff;font:inherit;font-size:15.5px;font-weight:500;padding:10px 0}
 .pbar input::placeholder{color:#7d8792}
+.pbar #pbPhone{flex:0 1 158px;padding-left:12px;border-left:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .pbar input:focus{outline:none}
 .pbar select{background:#111318;border:1px solid rgba(255,255,255,.1);color:#dfe4e8;font:inherit;font-size:14px;font-weight:600;padding:10px 12px;border-radius:999px;cursor:pointer}
 .pbar .btn{padding:11px 20px;font-size:14.5px;background:var(--cyan);color:#00221b;box-shadow:0 0 24px rgba(0,255,204,.3)}
 .pbar.shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-@media(max-width:600px){.pbar{flex-wrap:wrap;border-radius:22px;padding:10px}.pbar input{flex:1 1 100%;padding:8px 8px}.pbar select{flex:1}.pbar .btn{flex:1}}
+@media(max-width:600px){.pbar{flex-wrap:wrap;border-radius:22px;padding:10px}.pbar input,.pbar #pbPhone{flex:1 1 100%;padding:8px 8px;border-left:0}.pbar #pbPhone{border-top:1px solid rgba(255,255,255,.08)}.pbar select{flex:1}.pbar .btn{flex:1}}
 .proof{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:22px;color:var(--mut);font-size:13.5px}
 .proof span::before{content:"✓ ";color:var(--cyan);font-weight:800}
 
@@ -314,6 +315,18 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .post b{display:block;font-size:13px}.post span{color:var(--mut);font-size:12px}
 .post .st{margin-left:auto;font-size:11px;font-weight:800;color:var(--cyan);letter-spacing:.08em;white-space:nowrap}
 @media(max-width:900px){.steps3,.stack{grid-template-columns:minmax(0,1fr)}}
+#heroH1{font-size:clamp(30px,4.4vw,56px);line-height:1.06}
+.hero-price{color:var(--mut);font-size:13.5px;margin-top:14px;max-width:620px;margin-left:auto;margin-right:auto}
+.demo-frame{text-align:center;margin:8px auto 4px;max-width:760px}
+.demo-frame p{color:#aab3bc;font-size:15.5px;line-height:1.6;margin-top:10px}
+.demo-frame b{color:#fff}
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
+.pillar{padding:26px 22px}
+.pillar .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#00221b;background:var(--cyan);box-shadow:0 0 18px rgba(0,255,204,.35)}
+.pillar h3{margin-top:14px;font-size:18px;letter-spacing:-.01em}
+.pillar p{color:#aab3bc;font-size:15px;line-height:1.6;margin-top:8px}
+@media(max-width:1100px){.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.pillars{grid-template-columns:minmax(0,1fr)}}
 
 /* pricing */
 .prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;align-items:stretch}
@@ -463,19 +476,20 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
 
 <nav class="top"><div class="wrap">
   <a class="brand" href="#top" aria-label="Axiom home"><i>A</i>AXIOM</a>
-  <div class="links"><a href="#live-apps">Live apps</a><a href="#how">How it works</a><a href="#lost-job-calculator">Lost-job calculator</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#why-axiom">Why Axiom</a><a href="#live-apps">Live apps</a><a href="#how">How it works</a><a href="#lost-job-calculator">Lost-job calculator</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
   <button class="btn gold sm" data-unlock>$1 Unlock</button>
 </div></nav>
 
 <main id="top">
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow reveal"><i></i>BUILT FOR TRADES &amp; LOCAL PROS • READY IN 60 SECONDS</div>
-    <h1 class="reveal" id="heroH1">Stop Losing <em>$450 Jobs</em> to Voicemail While You're Under a Sink.</h1>
-    <p class="lede reveal" id="heroLede">Your plumbing booking page is already built. It texts back every missed call in seconds and books the job. Test it in 30 seconds. $1.00 today unlocks 14 days, then $150/mo flat for the whole crew (no per-user fees) or $1,500 lifetime. 1.5% on online card bookings.</p>
+    <div class="eyebrow reveal"><i></i>NOT ANOTHER WEBSITE BUILDER • 24/7 AUTONOMOUS JOB ENGINE</div>
+    <h1 class="reveal" id="heroH1">You Show Up and Do the Work. <em>Axiom Finds the Job, Prices It, and Puts It on Your Calendar.</em></h1>
+    <p class="lede reveal" id="heroLede">Stop wasting your nights fighting social media, websites, and tech headaches. Axiom runs your entire local web presence on autopilot—creating and posting fresh content daily, watching visitors live on your site before they click away, stepping in with real trade tips to lock in the booking, and texting you the exact job details, address, date, and price ahead of time.</p>
     <div class="cta-row reveal">
       <button class="btn gold" id="heroClaim" data-unlock>Stop Missing Calls — Claim for $1</button>
     </div>
+    <p class="hero-price reveal">$1 today unlocks 14 days, then $150/mo flat for the whole crew or $1,500 lifetime. 1.5% on online card bookings. No contracts.</p>
     <button type="button" class="edit-details" id="editDetails">Edit details</button>
     <section class="help-sim" id="helpSim" aria-label="Missed-call booking simulator">
       <div class="help-sim-label">HELP · missed-call booking</div>
@@ -483,7 +497,8 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
       <div id="helpHost"></div>
     </section>
     <form class="pbar reveal" id="pbar" novalidate>
-      <input id="pbName" maxlength="60" autocomplete="organization" placeholder="Enter your business name to preview live…" aria-label="Your business name">
+      <input id="pbName" maxlength="60" autocomplete="organization" placeholder="Business name…" aria-label="Your business name">
+      <input id="pbPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="Business phone" aria-label="Your business phone number">
       <select id="pbTrade" aria-label="Your trade"></select>
       <button class="btn">Preview Mine</button>
     </form>
@@ -492,6 +507,10 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
 
   <!-- ===== 7-phone 3D stage: each phone runs a real storefront demo ===== -->
   <div id="live-apps">
+    <div class="wrap demo-frame reveal">
+      <div class="kicker">See it for your trade</div>
+      <p>Every storefront below is <b>fully customizable</b> and pre-built for its trade, and every one runs on the <b>same 24/7 Autopilot engine</b>: content, live visitor rescue, and booked-job packets texted to your phone. Flip through to see how yours could look.</p>
+    </div>
     <div class="stage" id="stage" tabindex="0" aria-roledescription="carousel" aria-label="Live storefront demos. Use left and right arrow keys to switch.">
       <div class="spot" aria-hidden="true"><i class="c"></i><i class="a"></i></div>
       <div class="floor" aria-hidden="true"></div>
@@ -502,7 +521,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
     </div>
     <div class="wrap">
       <div class="pills" id="pills" role="tablist" aria-label="Jump to a trade"></div>
-      <p class="hint">Swipe, scroll sideways, or tap any phone. Tap the front phone to open it full-size.</p>
+      <p class="hint">Swipe, scroll sideways, or tap any phone. Tap the front phone to open it full-size. Colors, photos, services and prices are all yours to change.</p>
       <button type="button" class="trade-switch" id="tradeSwitch">Show other trades</button>
       <div class="cbar" id="cbar">
         <span class="dot"></span>
@@ -512,6 +531,22 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
     </div>
   </div>
 </header>
+
+<!-- ===== why axiom beats a regular website ===== -->
+<section class="sec" id="why-axiom"><div class="wrap">
+  <div class="center reveal"><div class="kicker">Not a website builder</div><h2>Why Axiom Beats a Regular Website</h2>
+    <p class="sub">A website sits there and waits. Axiom works the job from first click to booked appointment while you're on the clock.</p></div>
+  <div class="pillars">
+    <div class="card pillar reveal"><div class="n">1</div><h3>Content that posts itself</h3>
+      <p>Axiom creates and posts fresh content to your site and social accounts every day. You never write a post, fix a page, or touch a login again.</p></div>
+    <div class="card pillar reveal"><div class="n">2</div><h3>Live visitor rescue</h3>
+      <p>Axiom watches visitors live on your site. When a homeowner hesitates, hovers, or heads for the back button, it steps in with a real trade tip before they bounce to a competitor.</p></div>
+    <div class="card pillar reveal"><div class="n">3</div><h3>The full job packet, upfront</h3>
+      <p>Before the customer leaves the page you get the service needed, the address, the date and time, and the upfront price or deposit, texted straight to your phone.</p></div>
+    <div class="card pillar reveal"><div class="n">4</div><h3>Built for your exact trade</h3>
+      <p>Your storefront comes pre-built for plumbing, electrical, painting, construction and more, and every color, photo, service and price is yours to customize.</p></div>
+  </div>
+</div></section>
 
 <!-- ===== lost-job calculator ===== -->
 <section class="sec" id="lost-job-calculator"><div class="wrap">
@@ -759,7 +794,13 @@ const QS = new URLSearchParams(location.search);
 const clean = (v, max) => (v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 let qName = clean(QS.get('b') || QS.get('name') || QS.get('business') || QS.get('biz'), 60);
 let qCity = clean(QS.get('city'), 40);
-const qPhone = clean(QS.get('phone'), 40);
+const qPhone = clean(QS.get('phone') || QS.get('tel') || QS.get('cell'), 40);
+/* phone display + tel: links: (541) 555-0123 / tel:+15415550123 */
+const phoneDigits = s => String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+const fmtPhone = s => { const d = phoneDigits(s); return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : String(s || '').trim(); };
+const telHref = s => { const d = phoneDigits(s); return d.length === 10 ? 'tel:+1' + d : 'tel:' + String(s || '').replace(/[^\d+]/g, ''); };
+/* as-you-type: (541) 555-0123 */
+const typePhone = s => { const v = phoneDigits(s).slice(0, 10); return v.length > 6 ? `(${v.slice(0,3)}) ${v.slice(3,6)}-${v.slice(6)}` : v.length > 3 ? `(${v.slice(0,3)}) ${v.slice(3)}` : v; };
 const qEmail = clean(QS.get('email'), 120);
 const qLeadId = clean(QS.get('lead_id') || QS.get('lead'), 80);
 const qSlug = clean(QS.get('slug'), 64);
@@ -784,7 +825,7 @@ track.innerHTML = DEMOS.map((d, i) => `
     <div class="frame rim"><div class="load">LOADING</div><iframe title="${esc(d.trade)} live storefront demo" loading="lazy" tabindex="-1"></iframe><div class="isl"></div><div class="shine"></div></div>
     <div class="refl"></div>
     <button class="catch" aria-label="Show the ${esc(d.trade)} demo"></button>
-    <button class="open" tabindex="-1">⤢ TAP TO OPEN FULL-SIZE</button>
+    <button class="open" tabindex="-1">⤢ OPEN FULL STOREFRONT</button>
   </div>`).join('');
 const phones = $$('.ph');
 $('#pills').innerHTML = DEMOS.map((d, i) => `<button class="pill" role="tab" data-i="${i}" style="--pc:${d.pc}"><i></i>${esc(d.trade)}</button>`).join('');
@@ -932,7 +973,7 @@ function applyHero() {
   const h = $('#heroH1'), lede = $('#heroLede');
   if (lead.name && lead.city) {
     h.innerHTML = `${esc(lead.name)}: Never Lose Another Emergency Plumbing Call in <em>${esc(lead.city)}</em>`;
-    lede.textContent = `Your ${lead.city} plumbing page is already built. Every missed call gets a text back in seconds. $1.00 unlocks it for 14 days, then $150/mo or $1,500 lifetime. 1.5% on online card bookings.`;
+    lede.textContent = `Your ${lead.city} plumbing storefront is already built and running on autopilot: fresh posts daily, live visitor rescue, and every booked job texted to you with the address, date and price.`;
   } else if (lead.name) {
     h.innerHTML = `${esc(lead.name)}: Never Lose Another Emergency Plumbing Call`;
   } else if (leadFocus) {
@@ -946,6 +987,13 @@ const NEUTRAL_BADGE = 'Fast Local Dispatch · Upfront Pricing';
 const NEUTRAL_TRUST = ['Fast Local Dispatch', 'Upfront Pricing'];
 /* the visitor's name goes on the one trade they picked; every other phone keeps its own name */
 const orig = {};
+/* name + phone onto the plumbing hero scene (fascia sign, van panel, top bar). quietly = no power-on pulse */
+function sceneSet(doc, mine, quietly) {
+  try {
+    const sc = doc && doc.defaultView && doc.defaultView.AXIOM_SCENE;
+    if (sc) sc.set({ name: mine && lead.name ? lead.name : '', phone: mine && lead.cell ? lead.cell : '' }, { quietly });
+  } catch (e) {}
+}
 /* Approved /master custom hero replaces the stock plumbing film for this lead only.
    Sheet-tile fallbacks (256px) stay off the full-bleed hero; the stock film plays instead. */
 const heroUrlOk = u => typeof u === 'string' && u.length < 2000 && !/\s|\.\./.test(u) && (/^https:\/\//i.test(u) || /^\/(media|api\/shop-media|api\/hero|api\/hero-video)\//.test(u));
@@ -968,18 +1016,19 @@ function applyLeadHero(doc) {
   media.appendChild(el);
   if (motion) el.play && el.play().catch(() => {});
 }
-function hydratePlumbing(doc, mine) {
+function hydratePlumbing(doc, mine, quietly) {
   if (!doc) return;
   if (mine && lead.city) doc.querySelectorAll('[data-area]').forEach(el => { el.textContent = lead.city; });
   if (mine && lead.cell) {
-    const tel = 'tel:' + String(lead.cell).replace(/[^\d+]/g, '');
-    for (const id of ['phIcon', 'ctaCall', 'dockCall', 'fCall']) {
+    const tel = telHref(lead.cell), shown = fmtPhone(lead.cell);
+    for (const id of ['phIcon', 'ctaCall', 'dockCall', 'fCall', 'brandPh']) {
       const el = doc.getElementById(id);
-      if (el) { el.href = tel; if (id === 'fCall') el.textContent = lead.cell; }
+      if (el) { el.href = tel; if (id === 'fCall' || id === 'brandPh') el.textContent = shown; }
     }
     const ph = doc.getElementById('phIcon');
-    if (ph) ph.setAttribute('aria-label', 'Call ' + (lead.name || 'shop') + ' at ' + lead.cell);
+    if (ph) ph.setAttribute('aria-label', 'Call ' + (lead.name || 'shop') + ' at ' + shown);
   }
+  sceneSet(doc, mine, quietly);
   if (!mine) return;
   applyLeadHero(doc);
   const verified = lead.licenseVerified === true;
@@ -997,8 +1046,8 @@ function applyName(i) {
   try { const doc = phones[i].querySelector('iframe').contentDocument, el = doc && doc.querySelector(DEMOS[i].title);
     if (!el) return;
     if (!(i in orig)) orig[i] = [el.textContent, doc.title];
-    const mine = !!(lead.name && i === lead.idx);
-    el.textContent = mine ? lead.name : orig[i][0]; doc.title = mine ? lead.name : orig[i][1];
+    const mine = !!((lead.name || lead.cell) && i === lead.idx);
+    el.textContent = mine && lead.name ? lead.name : orig[i][0]; doc.title = mine && lead.name ? lead.name : orig[i][1];
     if (DEMOS[i].slug === 'plumbing-night') {
       hydratePlumbing(doc, mine);
       if (i === active) installHelp(doc, DEMOS[i], mine ? lead.name : null);
@@ -1199,7 +1248,13 @@ function fillViewer(i) {
   viewer.style.setProperty('--vc', d.pc);
   $('#vTier').textContent = d.tier.toUpperCase(); $('#vTrade').textContent = lead.name && i === lead.idx ? lead.name : d.trade;
   $('#vClaim').textContent = claimLabel();
-  vFrame.onload = () => { try { const doc = vFrame.contentDocument, mine = !!(lead.name && vIdx === lead.idx), el = mine && doc.querySelector(d.title); if (el) el.textContent = lead.name; if (d.slug === 'plumbing-night') hydratePlumbing(doc, mine); installHelp(doc, d, mine ? lead.name : null); } catch (e) { console.warn('help', e); } };
+  vFrame.onload = () => { try { const doc = vFrame.contentDocument, mine = !!((lead.name || lead.cell) && vIdx === lead.idx), el = mine && lead.name && doc.querySelector(d.title); if (el) el.textContent = lead.name;
+    if (d.slug === 'plumbing-night') {
+      hydratePlumbing(doc, mine, true);
+      /* full view: rewind the hero to 0.0s and replay lights-off -> power-on with their name + number */
+      const sc = doc.defaultView && doc.defaultView.AXIOM_SCENE; if (sc) sc.ignite();
+    }
+    installHelp(doc, d, mine ? lead.name : null); } catch (e) { console.warn('help', e); } };
   vFrame.src = demoSrc(d.slug, true);
 }
 function openViewer(i) {
@@ -1232,10 +1287,16 @@ $('#vClaim').onclick = vClaim; $('#vClaimM').onclick = vClaim;
 addEventListener('resize', () => vOpen && fitViewer());
 const openPreview = $('#openPreview');
 if (openPreview) openPreview.onclick = () => { const f = $('#pbar'); f.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'center'}); setTimeout(() => $('#pbName').focus({preventScroll:true}), reduce ? 0 : 450); };
-function personalize(name, i, {scroll = true, quiet = false} = {}) {
-  lead.name = name; lead.idx = i; applyAll(); load(i); go(i);
-  try { const u = new URL(location.href); u.searchParams.set('b', name); u.searchParams.set('trade', TRADE_PARAM[DEMOS[i].slug]);
-    ['name','business'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u); } catch (e) {}
+function syncUrl() {
+  try { const u = new URL(location.href);
+    if (lead.name) u.searchParams.set('b', lead.name); else u.searchParams.delete('b');
+    if (phoneDigits(lead.cell).length === 10) u.searchParams.set('phone', phoneDigits(lead.cell)); else u.searchParams.delete('phone');
+    if (lead.idx >= 0) u.searchParams.set('trade', TRADE_PARAM[DEMOS[lead.idx].slug]);
+    ['name','business','biz','tel','cell'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u); } catch (e) {}
+}
+function personalize(name, i, {scroll = true, quiet = false, cell} = {}) {
+  lead.name = name; lead.idx = i; if (cell != null) lead.cell = cell; applyAll(); load(i); go(i);
+  syncUrl();
   if (scroll) stage.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'center'});
   if (!quiet) toast(`${name} is live in the ${DEMOS[i].trade} app. Tap the phone to try it.`);
   applyHero();
@@ -1243,7 +1304,26 @@ function personalize(name, i, {scroll = true, quiet = false} = {}) {
 $('#pbar').addEventListener('submit', e => { e.preventDefault();
   const name = clean($('#pbName').value, 60), f = $('#pbar');
   if (!name) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); $('#pbName').focus(); return; }
-  personalize(name, +$('#pbTrade').value);
+  clearTimeout(liveT);
+  personalize(name, +$('#pbTrade').value, { cell: clean($('#pbPhone').value, 20) });
+});
+/* real time: CTA labels, top bar, fascia sign and van number follow the inputs as they type
+   (debounced so each settled edit fires one crisp power-on pulse in the phone) */
+let liveT = 0;
+function liveUpdate() {
+  const name = clean($('#pbName').value, 60), cell = clean($('#pbPhone').value, 20);
+  if (name === lead.name && cell === (lead.cell || '')) return;
+  lead.name = name; lead.cell = cell;
+  if (name || cell) lead.idx = +$('#pbTrade').value;
+  load(lead.idx >= 0 ? lead.idx : active); applyAll(); applyHero(); syncUrl();
+  const d = DEMOS[active];
+  $('#cbarTitle').textContent = lead.name && active === lead.idx ? `${lead.name} · ${d.trade}` : `${d.tier} · ${d.trade}`;
+}
+$('#pbName').addEventListener('input', () => { clearTimeout(liveT); liveT = setTimeout(liveUpdate, 320); });
+$('#pbPhone').addEventListener('input', e => {
+  const raw = e.target.value;
+  if (!/[a-z]/i.test(raw) && !raw.trim().startsWith('+')) e.target.value = typePhone(raw);
+  clearTimeout(liveT); liveT = setTimeout(liveUpdate, 320);
 });
 
 /* ---------------- 3-step $1 funnel ---------------- */
@@ -1370,8 +1450,9 @@ $$('.reveal').forEach(el => {
 /* ---------------- start ---------------- */
 fitFrames(); layout();
 applyHero();
-if (qName) lead.idx = active;
-if (qName) { $('#pbName').value = qName; setActive(active); applyHero(); }
+if (qName || qPhone) lead.idx = active;
+if (qPhone) $('#pbPhone').value = phoneDigits(qPhone).length === 10 ? fmtPhone(qPhone) : qPhone;
+if (qName || qPhone) { $('#pbName').value = qName; setActive(active); applyHero(); }
 if (leadFocus) {
   const d = DEMOS[Math.max(0, active)] || DEMOS.find(x => x.slug === 'plumbing-night');
   const host = $('#helpHost');
@@ -1400,6 +1481,7 @@ async function hydrateFromDataset() {
     if (plumbingIdx >= 0) {
       lead.idx = plumbingIdx;
       $('#pbName').value = lead.name;
+      if (lead.cell) $('#pbPhone').value = fmtPhone(lead.cell);
       personalize(lead.name, plumbingIdx, { scroll: false, quiet: true });
     }
     applyAll();
