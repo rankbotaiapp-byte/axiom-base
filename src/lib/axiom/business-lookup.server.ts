@@ -17,6 +17,7 @@ import {
 } from "./business-brand.ts";
 import { previewNicheSlug } from "./preview-link.ts";
 import type { LandingLeadRecord } from "./landing-preview.ts";
+import { resolveLeadHero } from "./lead-hero.ts";
 import { sanitizeContactLine } from "./prospect-brand.ts";
 
 /**
@@ -154,15 +155,42 @@ function landingFromBrand(
 export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadRecord | null> {
   const record = await readBusinessBrand(ref);
   if (!record) return null;
+  const fallbackHero = () =>
+    resolveLeadHero({ leadSlug: record.slug, niche: record.category || "plumbing" });
   try {
     const sql = await getSql();
     const id = record.id;
     const rows = await sql<{ qa_approved: boolean }>`
       select qa_approved from preloaded_leads where id = ${id} limit 1
     `;
-    return landingFromBrand(record, Boolean(rows[0]?.qa_approved));
+    let hero = fallbackHero();
+    try {
+      const visual = await sql<{
+        hero_image_url: string | null;
+        hero_video_url: string | null;
+        visual_mode: string | null;
+        visual_status: string | null;
+      }>`
+        select hero_image_url, hero_video_url, visual_mode, visual_status
+        from preloaded_leads where id = ${id} limit 1
+      `;
+      const row = visual[0];
+      if (row) {
+        hero = resolveLeadHero({
+          leadSlug: record.slug,
+          niche: record.category || "plumbing",
+          visualMode: row.visual_mode,
+          visualStatus: row.visual_status,
+          heroImageUrl: row.hero_image_url,
+          heroVideoUrl: row.hero_video_url,
+        });
+      }
+    } catch {
+      /* visual columns arrive with migration 0103; keep the sheet-tile fallback */
+    }
+    return { ...landingFromBrand(record, Boolean(rows[0]?.qa_approved)), hero };
   } catch {
-    return landingFromBrand(record, false);
+    return { ...landingFromBrand(record, false), hero: fallbackHero() };
   }
 }
 

@@ -228,6 +228,30 @@ async function uploadToMedia(slug: string, fileName: string, bytes: Uint8Array, 
   return `${supabase.url}/storage/v1/object/public/media/${objectPath}`;
 }
 
+const LEAD_UPLOAD_MAX_BYTES = 12 * 1024 * 1024;
+const LEAD_UPLOAD_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/**
+ * Host a /master desk photo (base64 data URL) in Supabase `media` storage and return its
+ * public https URL, so the hero can be graded/recreated and rendered on the lead preview.
+ */
+export async function hostLeadPhotoDataUrl(leadSlug: string, dataUrl: string): Promise<string> {
+  const match = /^data:(image\/[a-z+.-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl.trim());
+  if (!match) throw new Error("Upload a JPG, PNG or WebP photograph.");
+  const mime = match[1]!.toLowerCase();
+  const ext = LEAD_UPLOAD_TYPES[mime];
+  if (!ext) throw new Error("Upload a JPG, PNG or WebP photograph.");
+  const bytes = new Uint8Array(Buffer.from(match[2]!.replace(/\s+/g, ""), "base64"));
+  if (!bytes.byteLength) throw new Error("That photograph is empty.");
+  if (bytes.byteLength > LEAD_UPLOAD_MAX_BYTES) throw new Error("Photograph is over 12 MB.");
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  return uploadToMedia(`leads-${leadSlug}`, `upload-${digest}.${ext}`, bytes, mime);
+}
+
 async function linkStorefront(input: {
   shopSlug: string;
   imageUrl: string;

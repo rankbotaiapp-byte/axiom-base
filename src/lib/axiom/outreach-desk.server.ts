@@ -1,7 +1,7 @@
 import "server-only";
 import { getSql } from "@/lib/db";
 import { AutopilotError, assertAutopilotDesk } from "./autopilot.server";
-import { generateBackgroundMotion, generateProofTouchupSlot } from "./ai-client";
+import { generateBackgroundMotion, generateProofTouchupSlot, hostLeadPhotoDataUrl } from "./ai-client";
 import { assertValidBranding } from "./studio-visual-blueprint";
 import { founderOfferPitchUrl } from "@/lib/stripe/commercial";
 import { resolvePublicAppOrigin } from "./public-app-url";
@@ -177,11 +177,23 @@ export async function saveLeadPhone(request: Request, leadId: string, phone: str
 
 export async function attachLeadDatasetImage(request: Request, leadId: string, imageUrl: string): Promise<DatasetLeadRecord> {
   await assertAutopilotDesk(request);
-  const url = imageUrl.trim();
-  if (!url || url.length > 4000) throw new AutopilotError(400, "Upload a shop or truck photograph.");
+  const raw = imageUrl.trim();
+  if (!raw) throw new AutopilotError(400, "Upload a shop or truck photograph.");
   const sql = await getSql();
   const current = await inspectDatasetLead(request, { leadId });
   if (!current.lead) throw new AutopilotError(404, "Lead not found");
+  let url = raw;
+  if (/^data:/i.test(raw)) {
+    // Desk uploads arrive as base64; host them so the hero can be graded and rendered on the preview.
+    const slug = current.lead.leadSlug || current.lead.id;
+    try {
+      url = await hostLeadPhotoDataUrl(slug, raw);
+    } catch (err) {
+      throw new AutopilotError(400, err instanceof Error ? err.message : "Photograph upload failed.");
+    }
+  } else if (url.length > 2000 || !(/^https:\/\//i.test(url) || /^\/(media|api\/shop-media)\//.test(url))) {
+    throw new AutopilotError(400, "Use an https photo link or upload the file.");
+  }
   const images = [...current.lead.datasetImages, url].slice(-12);
   try {
     await sql`

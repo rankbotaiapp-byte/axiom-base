@@ -36,6 +36,13 @@ export type LandingLeadRecord = {
   city: string;
   trade: string;
   licenseVerified: boolean;
+  /** Approved custom hero from /master (`source: "custom"`), else the lead's stable plumbing sheet tile. */
+  hero?: {
+    source: "custom" | "sheet_tile" | "default";
+    stillUrl: string;
+    videoUrl: string;
+    tileId?: string;
+  };
 };
 
 export function defaultPlumbingLandingLead(slug: string): LandingLeadRecord {

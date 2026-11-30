@@ -19,6 +19,28 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+/** Keep uploads under serverless body limits: longest edge 2048px, JPEG 0.86. */
+async function readPhotoForUpload(file: File, maxEdge = 2048): Promise<string> {
+  const original = await readFileAsDataUrl(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = original;
+    await img.decode();
+    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+    if (scale === 1 && file.size < 1_500_000 && /^image\/(jpeg|png|webp)$/.test(file.type)) return original;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return original;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.86);
+  } catch {
+    return original;
+  }
+}
+
 export function OutreachDesk({ attached = false }: { attached?: boolean }) {
   const [batches, setBatches] = useState<DatasetBatchRow[]>([]);
   const [batchId, setBatchId] = useState("");
@@ -214,7 +236,7 @@ export function OutreachDesk({ attached = false }: { attached?: boolean }) {
                         const file = event.target.files?.[0];
                         if (!file) return;
                         setBusy("upload");
-                        void readFileAsDataUrl(file)
+                        void readPhotoForUpload(file)
                           .then((url) => uploadInspectorImage(lead.id, url))
                           .then((next) => {
                             setLead(next);
