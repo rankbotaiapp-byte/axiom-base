@@ -1,3 +1,4 @@
+import { PRIMARY_NICHE } from "@/config/niche-sheets";
 import { NextResponse } from "next/server";
 import { AutopilotError } from "@/lib/axiom/autopilot.server";
 import {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
         | "prime_candidates"
         | "needs_hero"
         | "needs_phone";
-      const niche = (url.searchParams.get("niche") || "plumbing") as "plumbing" | "electrical" | "hvac" | "all";
+      const niche = (url.searchParams.get("niche") || PRIMARY_NICHE) as "plumbing" | "electrical" | "hvac" | "all";
       const leads = await listCommandLeads(request, {
         filter,
         niche,

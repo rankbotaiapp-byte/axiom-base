@@ -36,6 +36,8 @@ export type SocialAccountRow = {
   token_refreshed_at: string | Date | null;
   status: "active" | "needs_reauth" | "revoked";
   scopes: string;
+  /** Owner consent flags live here: { owner_granted, autopilot_enabled }. Absent = blocked for Autopilot. */
+  meta?: unknown;
 };
 
 type PostRow = {
@@ -162,6 +164,7 @@ function asAccountRow(row: Record<string, unknown>, shopId: string): SocialAccou
     token_refreshed_at: (row.token_refreshed_at as string | null) ?? null,
     status: row.status === "needs_reauth" || row.status === "revoked" ? row.status : "active",
     scopes: String(row.scopes ?? ""),
+    meta: row.meta ?? {},
   };
 }
 
@@ -248,7 +251,7 @@ export async function loadShopSocialAccounts(shopId: string): Promise<SocialAcco
     const sql = await getSql();
     rows = await sql<SocialAccountRow>`
       select id, shop_id, platform, page_id, ig_user_id, gbp_account_id, gbp_location_id,
-             access_token, refresh_token, token_expires_at, token_refreshed_at, status, scopes
+             access_token, refresh_token, token_expires_at, token_refreshed_at, status, scopes, meta
       from shop_social_accounts
       where shop_id = ${shopId} and status <> 'revoked'
     `;

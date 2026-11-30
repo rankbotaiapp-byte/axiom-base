@@ -9,6 +9,15 @@ import {
 } from "./autopilot-caption.ts";
 import { generateProofCaption } from "./autopilot-caption.server.ts";
 import {
+  gateAutopilotChannels,
+  recentTileIdsFromUrls,
+  selectAutopilotStill,
+  socialPermissionsFromAccounts,
+  webPermissionFromProfile,
+  type ChannelPermission,
+} from "./sheet-tiles.ts";
+import { SOCIAL_PUBLISH_TARGETS } from "./autopilot-publish.ts";
+import {
   applyWebPresencePreview,
   buildTenantPublishBundle,
   createLiveSocialAdapter,
@@ -127,6 +136,22 @@ async function loadCandidateStills(shop: PublishShop): Promise<string[]> {
   return [...new Set(urls)];
 }
 
+/** Sheet tiles this shop posted, most-recent-first (drives anti-repeat rotation). */
+async function loadRecentTileIds(shopId: string): Promise<string[]> {
+  try {
+    const sql = await getSql();
+    const rows = await sql<{ still_url: string }>`
+      select still_url from shop_publish_assets
+      where shop_id = ${shopId} and still_url like ${"/media/sheets/%"}
+      order by last_posted_at desc
+      limit 64
+    `;
+    return recentTileIdsFromUrls(rows.map((row) => row.still_url));
+  } catch {
+    return [];
+  }
+}
+
 async function loadRecentCaptions(shopId: string): Promise<string[]> {
   try {
     const sql = await getSql();
@@ -184,11 +209,14 @@ async function persistPublish(shop: PublishShop, bundle: TenantPublishBundle, re
     branding: { shopName: shop.name },
     bundle,
   });
-  Object.assign(profile, mergeAutopilotWebPreview(profile, web.preview));
-  try {
-    await sql`update shops set trade_profile = ${JSON.stringify(profile)} where id = ${shop.id}`;
-  } catch {
-    /* trade_profile may be missing on older snapshots */
+  // Web presence is only touched when the owner granted web_storefront to Autopilot.
+  if (bundle.targets.includes("web_storefront")) {
+    Object.assign(profile, mergeAutopilotWebPreview(profile, web.preview));
+    try {
+      await sql`update shops set trade_profile = ${JSON.stringify(profile)} where id = ${shop.id}`;
+    } catch {
+      /* trade_profile may be missing on older snapshots */
+    }
   }
   try {
     await sql`
@@ -216,9 +244,35 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
 }> {
   const city = shopCity(shop.address);
   const profile = parseProfile(shop.trade_profile);
+
+  // Strict owner-permission gate runs before any content is generated.
+  const { loadShopSocialAccounts } = await import("./social-publish.server");
+  const accounts = await loadShopSocialAccounts(shop.id).catch(() => []);
+  const permissions: ChannelPermission[] = [
+    ...[webPermissionFromProfile(profile)].filter((row): row is ChannelPermission => Boolean(row)),
+    ...socialPermissionsFromAccounts(accounts),
+  ];
+  const gate = gateAutopilotChannels(SOCIAL_PUBLISH_TARGETS, permissions);
+  if (!gate.allowed.length) {
+    return {
+      applied: false,
+      receipts: [],
+      detail: `blocked_no_owner_permission: ${gate.blocked.map((row) => `${row.target}=${row.reason}`).join(", ")}`,
+    };
+  }
+
   const used = await loadUsedAssetKeys(shop.id);
   const candidates = await loadCandidateStills(shop);
-  const stillUrl = pickUnusedAssetUrl(candidates, used, shop.id) || (isPublishStillUrl(shop.hero_image_url) ? shop.hero_image_url.trim() : "");
+  const still = selectAutopilotStill({
+    shopId: shop.id,
+    niche: shop.niche,
+    ownerPhotos: candidates,
+    usedKeys: used,
+    recentTileIds: await loadRecentTileIds(shop.id),
+    daySeed: Math.floor(Date.now() / 86_400_000),
+  });
+  const stillUrl =
+    still.url || pickUnusedAssetUrl(candidates, used, shop.id) || (isPublishStillUrl(shop.hero_image_url) ? shop.hero_image_url.trim() : "");
   const recent = await loadRecentCaptions(shop.id);
   let extras: string[] = [];
   try {
@@ -231,7 +285,7 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
     extras = [];
   }
   const atoms = extractProofAtoms(profile, extras);
-  const proofAtom = atoms[0] ?? "";
+  const proofAtom = atoms[0] ?? (still.source === "sheet_tile" ? still.tile.defaultHeadline : "");
   const { tradeCopyForNiche } = await import("../../config/AutopilotContentEngine.ts");
   const { tradeLabel } = tradeCopyForNiche(shop.niche);
   const bookUrl = `/${shop.slug}/book`;
@@ -249,6 +303,7 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
     motionUrl: shop.hero_video_url,
     proofAtom,
     recentCaptions: recent,
+    targets: gate.allowed,
   });
   if (!generated.ok || bundle.rejectReason === "queued_needs_copy") {
     await persistNeedsCopy(shop, stillUrl, generated.ok ? generated.caption : "");
@@ -263,10 +318,13 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
   const live = parseOutreachMode(env("OUTREACH_MODE")) === "live";
   let adapter: SocialChannelAdapter = createSimulationSocialAdapter();
   if (live) {
-    const { loadShopSocialAccounts, publishSocialPostForShop, persistSocialDelivery } = await import("./social-publish.server");
-    const accounts = await loadShopSocialAccounts(shop.id);
+    const { publishSocialPostForShop, persistSocialDelivery } = await import("./social-publish.server");
+    const allowed = new Set<string>(gate.allowed);
     const active = new Set(
-      accounts.filter((row) => row.status === "active").map((row) => (row.platform === "gbp" ? "google_business" : row.platform)),
+      accounts
+        .filter((row) => row.status === "active")
+        .map((row) => (row.platform === "gbp" ? "google_business" : row.platform))
+        .filter((target) => allowed.has(target)),
     );
     adapter = createLiveSocialAdapter({
       activeTargets: active,
@@ -324,14 +382,15 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
   });
   await persistPublish(shop, bundle, plan.receipts, plan.ledger).catch(() => undefined);
   const publishedLive = livePublishCounted(plan.receipts, adapter.mode);
-  const applied = plan.web.preview.applied || publishedLive;
+  const webApplied = plan.web.preview.applied && bundle.targets.includes("web_storefront");
+  const applied = webApplied || publishedLive;
   return {
     applied,
     receipts: plan.receipts,
     detail: publishedLive
-      ? `Published live to Graph/GBP. Web preview ${plan.web.preview.applied ? "updated" : "held"}.`
+      ? `Published live to Graph/GBP. Web preview ${webApplied ? "updated" : "held"}.`
       : adapter.mode === "simulation"
-        ? `Simulation only — no Graph/GBP call. Web preview ${plan.web.preview.applied ? "updated" : "held"}.`
+        ? `Simulation only — no Graph/GBP call. Web preview ${webApplied ? "updated" : "held"}.`
         : bundle.rejectReason || plan.web.preview.skippedReason || "Publish skipped.",
   };
 }

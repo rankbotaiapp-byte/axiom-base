@@ -1,3 +1,4 @@
+import { PRIMARY_NICHE } from "@/config/niche-sheets";
 import { NextResponse } from "next/server";
 import { renderAndSyncStudioHero } from "@/lib/axiom/ai-client";
 import {
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   try {
     const result = await renderAndSyncStudioHero({
       shopSlug,
-      niche: String(body.niche ?? "plumbing"),
+      niche: String(body.niche ?? PRIMARY_NICHE),
       shopName: String(body.shopName ?? ""),
       tagline: String(body.tagline ?? ""),
       prompt: String(body.prompt ?? ""),
