@@ -21,5 +21,6 @@ test-results/
 public/media/*.mp4
 public/media/*.mp4
 public/media/*.mp4
-public/media/
-public/media/
+public/media/*
+!public/media/sheets/
+!public/media/sheets/**
