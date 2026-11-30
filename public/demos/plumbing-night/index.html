@@ -11,7 +11,7 @@
 /*
 VOICE: emergency trade service, night-shift confidence; client brand overrides via CONFIG.
 IDEA: unbranded shop + van at night (blank sign, blank van panel), wet lot running down under the call buttons.
-PICTURE: hero-phone.mp4 (9:16, pre-rendered stretched ground) under 900px; hero-loop.mp4 (16:9) on desktop.
+PICTURE: hero-lights-on.mp4 (16:9 lights-off -> lights-on film): cropped window under 900px, cover on desktop. Sign/van/door sample branding is masked; name + phone are inlaid.
 COLOUR and TYPE: #050507 ground, orange #ff7a00 = call, cyan #00f0e8 = book; Montserrat + Inter.
 LAYOUT: header, scene, copy + CTAs, trust tiles, fixed Call/Book dock (mobile); left copy, scene right (desktop).
 */
@@ -24,56 +24,43 @@ a{color:inherit}
 .hl-media{position:absolute;inset:0;z-index:0;pointer-events:none;container-type:size}
 .hl-media video{width:100%;height:100%;object-fit:fill;display:block}
 
-/* ===== aspect-locked scene stages: overlays live in the video's own pixel space ===== */
+/* ===== aspect-locked scene stages: overlays live in the video's own pixel space =====
+   One 1280x720 lights-on film. The phone shows a cropped window (x 250..1100) so the
+   roof sign and the whole van stay in frame; desktop cover-fits the full frame. */
 .scene{position:relative;overflow:hidden;container-type:inline-size}
-.sc-phone{width:100%;aspect-ratio:9/16;-webkit-mask-image:linear-gradient(#000 62%,#0000 98%);mask-image:linear-gradient(#000 62%,#0000 98%)}
+.sc-phone-crop{position:relative;width:100%;aspect-ratio:850/720;overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 70%,#0000 99%);mask-image:linear-gradient(#000 70%,#0000 99%)}
+.sc-phone{position:absolute;top:0;left:-29.4118%;width:150.5882%;aspect-ratio:16/9}
 .sc-desk{display:none;position:absolute;aspect-ratio:16/9;width:max(100cqw,177.778cqh);
   left:calc((100cqw - max(100cqw,177.778cqh)) * .42);top:calc((100cqh - max(100cqh,56.25cqw)) * .5)}
 .scene>video{position:absolute;inset:0}
-.glow{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;overflow:visible}
-.glow .w{stroke:#FFE500}.glow .c{stroke:#00ffcc}
-.glow path,.glow line{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.glow circle,.glow rect{fill:#FFE500;stroke:none}
 .plane{position:absolute;left:0;top:0;transform-origin:0 0;container-type:size;display:grid;place-items:center;visibility:hidden}
 .plane.ready{visibility:visible}
 .plane b{display:block;max-width:94%;text-align:center;overflow-wrap:anywhere;font-size:var(--fs,50cqh);line-height:1.02}
-.ov-sign b{font-family:Montserrat,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#fff7dc;
+
+/* The film has a sample business painted on the sign, van panel and rear door. These
+   patches blank all three; their color follows the film's own lighting via --lit
+   (0 = lights off, 1 = sign lit), which the script drives from video.currentTime. */
+.mask{filter:blur(1.4px)}
+.mask-sign{background:color-mix(in srgb,rgb(33 38 42) calc(var(--lit,0) * 100%),rgb(8 16 20))}
+.mask-van{background:linear-gradient(180deg,color-mix(in srgb,rgb(26 40 52) calc(var(--lit,0) * 100%),rgb(19 32 41)),
+  color-mix(in srgb,rgb(22 34 43) calc(var(--lit,0) * 100%),rgb(16 27 34)))}
+.mask-door{filter:blur(2.4px);background:linear-gradient(180deg,color-mix(in srgb,rgb(20 34 46) calc(var(--lit,0) * 100%),rgb(16 28 37)),
+  color-mix(in srgb,rgb(13 18 24) calc(var(--lit,0) * 100%),rgb(9 15 20)))}
+
+.ov-sign b{font-family:Montserrat,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#fff7dc;opacity:var(--sign,0);text-wrap:balance;
   text-shadow:0 0 .06em #fff,0 0 .22em #FFE500,0 0 .6em rgb(255 229 0/.75),0 0 1.2em rgb(255 170 0/.45)}
-.ov-van{grid-template-rows:auto auto;align-content:center;gap:4cqh}
+.ov-van{grid-template-rows:auto auto;align-content:center;gap:4cqh;opacity:calc(.62 + .38 * var(--lit,0))}
+.ov-van.empty{display:none}
 .ov-van small{font:800 17cqh/1 Inter,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#FFE500;text-shadow:0 0 .5em rgb(255 229 0/.6)}
-/* Phone number only: lifted inside the van plane (cqh of the panel, so it tracks perspective at every size)
-   to clear the lower pipe/wrench graphics; the dark halo keeps it legible over the wrap. Roof sign is untouched. */
 .ov-van b{font-family:Montserrat,sans-serif;font-weight:800;color:#e9fffb;letter-spacing:.02em;white-space:nowrap;
-  transform:translateY(var(--van-lift,-9cqh));
   text-shadow:0 0 .08em rgb(5 5 7/.95),0 .04em .14em rgb(5 5 7/.85),0 0 .05em #fff,0 0 .25em #00ffcc,0 0 .7em rgb(0 255 204/.6)}
 
-/* ===== lights-off -> power-on ignition ===== */
-.scene>video{transition:filter .25s}
-.hl[data-power=off] .scene>video{filter:brightness(.13) saturate(.25) contrast(1.15)}
-.hl[data-power=off] .glow,.hl[data-power=off] .plane b,.hl[data-power=off] .ov-van small{opacity:0}
-/* Lights come on one by one: roofline, building edges, sign frame, the sign itself,
-   then each window and lamp, and last the van's number panel. */
-.hl[data-power=on] .scene>video{animation:vidOn 3.2s cubic-bezier(.3,.6,.2,1) both}
-.hl[data-power=on] .glow{opacity:1;animation:settle 1.6s ease-out 3.4s forwards}
-.glow g>*{--n:0}
-.glow g>:nth-child(2){--n:1}.glow g>:nth-child(3){--n:2}.glow g>:nth-child(4){--n:4}.glow g>:nth-child(5){--n:5}
-.glow g>:nth-child(6){--n:6}.glow g>:nth-child(7){--n:7}.glow g>:nth-child(8){--n:8}.glow g>:nth-child(9){--n:9}
-.hl[data-power=on] .glow g>*{animation:flick 1.1s linear both;animation-delay:calc(var(--n) * .3s)}
-.hl[data-power=on] .ov-sign b{animation:flick 1.3s linear .9s both}
-.hl[data-power=on] .ov-van small{animation:flick 1.2s linear 2.9s both}
-.hl[data-power=on] .ov-van b{animation:flick 1.3s linear 3.1s both}
+/* ===== the film does its own lights-off -> lights-on; a name/phone change flashes once ===== */
 .hl[data-power=pulse] .scene>video{animation:vidPulse .7s ease-out both}
-.hl[data-power=pulse] .glow{animation:pulse .7s ease-out both}
-.hl[data-power=pulse] .plane b,.hl[data-power=pulse] .ov-van small{animation:pulse .7s ease-out both}
-.hl[data-power=pulse] .glow{opacity:.55}
-@keyframes vidOn{0%,18%{filter:brightness(.13) saturate(.25) contrast(1.15)}24%{filter:brightness(.5) saturate(.6)}28%{filter:brightness(.2) saturate(.35)}
-  40%{filter:brightness(.85) saturate(.9)}46%{filter:brightness(.45)}100%{filter:none}}
-@keyframes flick{0%{opacity:0}10%{opacity:.95}13%{opacity:.08}21%{opacity:1}25%{opacity:.25}33%{opacity:1}38%{opacity:.6}46%,100%{opacity:1}}
-@keyframes settle{to{opacity:.55}}
+.hl[data-power=pulse] .plane:not(.mask) b,.hl[data-power=pulse] .ov-van small{animation:textPulse .7s ease-out both}
 @keyframes vidPulse{0%{filter:brightness(.35) saturate(.5)}35%{filter:brightness(1.35) saturate(1.2)}100%{filter:none}}
-@keyframes pulse{0%{opacity:.15}35%{opacity:1;filter:brightness(1.6)}100%{opacity:1;filter:none}}
-.hl[data-power=pulse] .glow{animation-name:pulseGlow}
-@keyframes pulseGlow{0%{opacity:.1}35%{opacity:1}100%{opacity:.55}}
+@keyframes textPulse{0%{filter:brightness(.4)}35%{filter:brightness(1.8)}100%{filter:none}}
 .hl-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0000 0,#0000 40%,rgb(5 5 7/.35) 56%,rgb(5 5 7/.55) 100%)}
 
 .hdr{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:14px 16px}
@@ -103,7 +90,7 @@ a:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 
 /* ===== scrollable body below the cover ===== */
 .hdr{padding-top:50px}
-.hl-media .sc-phone{margin-top:44px}
+.hl-media .sc-phone-crop{margin-top:44px}
 .sec{padding:44px 18px;max-width:640px;margin:0 auto}
 .sec h2{font:800 28px/1.1 Inter,sans-serif;margin:0 0 8px;color:#fff;text-wrap:balance}
 .sec .lead{color:#b9c8ca;margin:0 0 22px}
@@ -132,7 +119,7 @@ footer a{color:var(--cy);text-decoration:none;font-weight:700;font-size:16px}
 .demo-note{font-size:12px;color:#6f8486;margin-top:10px}
 
 @media (min-width:900px){
-  .hl-media .sc-phone{display:none}.hl-media .sc-desk{display:block}
+  .hl-media .sc-phone-crop{display:none}.hl-media .sc-desk{display:block}
   .hl-media{left:34%;
     -webkit-mask-image:linear-gradient(90deg,#0000 0,#000 24%,#000 96%,#0000 100%),linear-gradient(180deg,#0000 0,#000 8%,#000 88%,#0000 100%);-webkit-mask-composite:source-in;
     mask-image:linear-gradient(90deg,#0000 0,#000 24%,#000 96%,#0000 100%),linear-gradient(180deg,#0000 0,#000 8%,#000 88%,#0000 100%);mask-composite:intersect}
@@ -147,50 +134,37 @@ footer a{color:var(--cy);text-decoration:none;font-weight:700;font-size:16px}
   .dock{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tile{backdrop-filter:none}
-  .hl[data-power] .scene>video{filter:none!important;animation:none!important}
-  .hl[data-power] .glow{opacity:.55!important;animation:none!important}
-  .hl[data-power] .glow g>*{animation:none!important}
-  .hl[data-power] .plane b,.hl[data-power] .ov-van small{opacity:1!important;animation:none!important}}
+  .hl[data-power] .scene>video,.hl[data-power] .plane b,.hl[data-power] .ov-van small{animation:none!important}}
 </style>
 </head>
 <body>
 <section class="hl" data-power="off">
   <div class="hl-media" aria-hidden="true">
-    <!-- 9:16 stage (source 720x1280). Overlay coordinates are measured in source pixels. -->
-    <div class="scene sc-phone" data-w="720" data-h="1280"
-         data-sign="127,237.5 321.25,206.25 321.25,262.5 127,282.5"
-         data-van="362,343 500,341 500,392 362,395">
-      <video class="v-phone" src="hero-phone.mp4" poster="poster-phone.jpg" loop muted playsinline preload="none" disablepictureinpicture></video>
-      <svg class="glow" viewBox="0 0 720 1280" preserveAspectRatio="none">
-        <defs><filter id="gp" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <g filter="url(#gp)" stroke-width="2.6">
-          <path class="c" d="M45 238 L217 186 L451 174"/>
-          <path class="w" d="M457.5 174 L457.5 294 M467 178 L677.5 290.6 L679 406 M45 239 L45 406"/>
-          <path class="w" stroke-width="2" d="M124 234 L324 203 L324 265 L124 286 Z"/>
-          <circle cx="129" cy="328" r="2.4"/><circle cx="204" cy="324" r="2.4"/><circle cx="286" cy="319" r="2.4"/><circle cx="594" cy="264" r="3"/>
-          <rect x="136" y="349" width="16" height="54" opacity=".28"/><rect x="211" y="347" width="21" height="59" opacity=".28"/>
-        </g>
-      </svg>
+    <!-- Lights-off -> lights-on film (source 1280x720). Overlay coordinates are source pixels.
+         Sign and van stay blank until a business name / phone is inlaid. -->
+    <div class="sc-phone-crop">
+    <div class="scene sc-phone" data-w="1280" data-h="720"
+         data-sign="331,208 606,167 607,240 331,266"
+         data-van="662,346 882,340 882,402 662,408"
+         data-mask-sign="331,208 606,167 607,240 331,266"
+         data-mask-van="659,345 885,339 885,403 659,409"
+         data-mask-door="1007,349 1069,351 1069,393 1007,393">
+      <video class="v-phone" src="hero-lights-on.mp4" poster="poster-lights-on.jpg" loop muted playsinline preload="none" disablepictureinpicture></video>
+      <div class="plane mask mask-sign"></div><div class="plane mask mask-van"></div><div class="plane mask mask-door"></div>
       <div class="plane ov-sign"><b data-sign></b></div>
-      <div class="plane ov-van"><small>24/7 Emergency</small><b data-van></b></div>
+      <div class="plane ov-van empty"><small>24/7 Emergency</small><b data-van></b></div>
     </div>
-    <!-- 16:9 stage (source 1280x720), cover-fitted at 42% 50% like the old object-position. -->
+    </div>
     <div class="scene sc-desk" data-w="1280" data-h="720"
-         data-sign="325,206 610,162 610,241 325,271"
-         data-van="662,356 832,354 832,410 662,413">
-      <video class="v-desk" src="hero-loop.mp4" poster="poster.jpg" loop muted playsinline preload="none" disablepictureinpicture></video>
-      <svg class="glow" viewBox="0 0 1280 720" preserveAspectRatio="none">
-        <defs><filter id="gd" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <g filter="url(#gd)" stroke-width="3.6">
-          <path class="c" d="M205 207 L451 134 L801 113"/>
-          <path class="w" d="M809 113 L809 288 M822 117 L1128 284 L1130 447 M205 209 L205 451"/>
-          <path class="w" stroke-width="2.8" d="M321 202 L615 157 L615 246 L321 277 Z"/>
-          <circle cx="328" cy="340" r="3.4"/><circle cx="437" cy="330" r="3.4"/><circle cx="557" cy="326" r="3.4"/><circle cx="1005" cy="244" r="4"/>
-          <rect x="338" y="367" width="25" height="80" opacity=".28"/><rect x="447" y="363" width="31" height="105" opacity=".28"/>
-        </g>
-      </svg>
+         data-sign="331,208 606,167 607,240 331,266"
+         data-van="662,346 882,340 882,402 662,408"
+         data-mask-sign="331,208 606,167 607,240 331,266"
+         data-mask-van="659,345 885,339 885,403 659,409"
+         data-mask-door="1007,349 1069,351 1069,393 1007,393">
+      <video class="v-desk" src="hero-lights-on.mp4" poster="poster-lights-on.jpg" loop muted playsinline preload="none" disablepictureinpicture></video>
+      <div class="plane mask mask-sign"></div><div class="plane mask mask-van"></div><div class="plane mask mask-door"></div>
       <div class="plane ov-sign"><b data-sign></b></div>
-      <div class="plane ov-van"><small>24/7 Emergency</small><b data-van></b></div>
+      <div class="plane ov-van empty"><small>24/7 Emergency</small><b data-van></b></div>
     </div>
   </div>
   <div class="hl-shade"></div>
@@ -372,6 +346,9 @@ const scenes = [...document.querySelectorAll(".scene")].map(el => {
   const W = +el.dataset.w, H = +el.dataset.h;
   const quad = k => el.dataset[k].trim().split(/[\s,]+/).map(Number);
   return { el, W, H, planes: [
+    { node: el.querySelector(".mask-sign"), q: quad("maskSign") },
+    { node: el.querySelector(".mask-van"), q: quad("maskVan") },
+    { node: el.querySelector(".mask-door"), q: quad("maskDoor") },
     { node: el.querySelector(".ov-sign"), q: quad("sign"), fit: "sign" },
     { node: el.querySelector(".ov-van"), q: quad("van"), fit: "van" },
   ] };
@@ -400,25 +377,41 @@ function placeScene(s) {
 /* Shrink-to-fit in cqh units. Text metrics scale linearly with the plane, so one fit
    per text change holds at every size. Long names may wrap to two lines on the sign. */
 function fitText(p) {
+  if (!p.fit) return true;
   const node = p.node, b = node.querySelector("b");
-  if (!node.clientWidth) return false;
-  const tries = p.fit === "sign" ? [[62, 30, "nowrap"], [40, 12, "normal"]] : [[44, 14, "nowrap"]];
+  if (!node.clientWidth || !b.textContent) return false;
+  /* height cap: one line on the van; on the sign 2 lines x 1.02 x 42cqh fits in 86cqh, 3 never do */
+  const cap = node.clientHeight * (p.fit === "sign" ? .86 : .62);
+  const tries = p.fit === "sign" ? [[62, 12, "nowrap"], [42, 12, "normal"]] : [[44, 14, "nowrap"]];
+  /* Largest size per layout, then keep whichever reads bigger: a long name on two
+     lines beats the same name squeezed onto one. */
+  let best = null;
   for (const [max, min, ws] of tries) {
     b.style.whiteSpace = ws;
     for (let fs = max; fs >= min; fs -= 1) {
       b.style.setProperty("--fs", fs + "cqh");
-      /* height cap: one line on the van; on the sign 2 lines x 1.02 x 40cqh fits in 86cqh, 3 never do */
-      if (b.scrollWidth <= node.clientWidth * .94 && b.offsetHeight <= node.clientHeight * (p.fit === "sign" ? .86 : .62)) return true;
+      /* +1px: wrapped text fills the 94% max-width exactly, and rounding must not reject it */
+      if (b.scrollWidth <= node.clientWidth * .94 + 1 && b.offsetHeight <= cap) {
+        if (!best || fs > best.fs) best = { fs, ws };
+        break;
+      }
     }
   }
+  const pick = best || { fs: tries[tries.length - 1][1], ws: tries[tries.length - 1][2] };
+  b.style.whiteSpace = pick.ws;
+  b.style.setProperty("--fs", pick.fs + "cqh");
   return true;
 }
+/* Inlay state. Blank until a lead / business / visitor supplies it: generic visitors
+   see an unbranded sign and van, never the film's sample business or a placeholder. */
 let sceneName = "", scenePhone = "";
+const BASE_NAME = { ...DEFAULTS, ...(window.HERO_CONFIG || {}) }.businessName;
 function renderScene() {
-  const sign = sceneName && sceneName !== DEFAULTS.businessName ? sceneName : (C.signPlaceholder || "Your Name Here");
+  const sign = sceneName && sceneName !== BASE_NAME ? sceneName : "";
   for (const s of scenes) {
     s.el.querySelectorAll("[data-sign]").forEach(n => { n.textContent = sign; });
     s.el.querySelectorAll("[data-van]").forEach(n => { n.textContent = scenePhone; });
+    s.el.querySelector(".ov-van").classList.toggle("empty", !scenePhone);
     if (!placeScene(s)) continue;
     for (const p of s.planes) { fitText(p); p.node.classList.add("ready"); }
   }
@@ -427,7 +420,21 @@ const ro = new ResizeObserver(() => scenes.forEach(s => placeScene(s) && s.plane
 scenes.forEach(s => ro.observe(s.el));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderScene);
 
-/* ignite(): lights-off at 0.0s, then video + CSS illumination start on the same frame. */
+/* --lit follows the film: dark until the sign's neon strikes at ~2.35s, lit by ~3.2s.
+   --sign flickers with the strike so the inlaid name comes on with the real sign. */
+const SIGN_FLICKER = [[2.35, 0], [2.42, .85], [2.5, .1], [2.62, 1], [2.7, .35], [2.8, 1]];
+function litAt(t) { return Math.min(1, Math.max(0, (t - 2.3) / .9)); }
+function signAt(t) { let v = 0; for (const [at, o] of SIGN_FLICKER) if (t >= at) v = o; return v; }
+function setLight(t) { hl.style.setProperty("--lit", litAt(t).toFixed(3)); hl.style.setProperty("--sign", signAt(t).toFixed(2)); }
+let lightRaf = 0;
+function lightLoop() { lightRaf = 0; const v = active(); setLight(v.currentTime || 0); if (!v.paused) lightRaf = requestAnimationFrame(lightLoop); }
+for (const v of Object.values(vids)) {
+  v.addEventListener("playing", () => { if (!lightRaf) lightRaf = requestAnimationFrame(lightLoop); });
+  v.addEventListener("seeked", () => { if (v === active()) setLight(v.currentTime || 0); });
+}
+setLight(0);
+
+/* ignite(): lights-off at 0.0s, then the film plays its own power-on. */
 let igniteToken = 0;
 function setPower(state) { hl.removeAttribute("data-power"); void hl.offsetWidth; hl.setAttribute("data-power", state); }
 function ignite() {
@@ -435,8 +442,15 @@ function ignite() {
   const token = ++igniteToken, v = active();
   hl.setAttribute("data-power", "off");
   for (const x of Object.values(vids)) { x.pause(); try { x.currentTime = 0; } catch (e) {} }
-  if (reduce) { setPower("on"); return; }
-  v.preload = "auto";
+  setLight(0);
+  if (reduce) {
+    /* no motion: hold the lit frame */
+    v.preload = "auto";
+    const hold = () => { try { v.currentTime = 5; } catch (e) {} setLight(5); setPower("on"); };
+    if (v.readyState >= 1) hold(); else { v.addEventListener("loadedmetadata", hold, { once: true }); v.load(); }
+    return;
+  }
+  v.preload = "auto"; v.autoplay = true;
   const go = () => {
     if (token !== igniteToken) return;
     try { v.currentTime = 0; } catch (e) {}
@@ -454,18 +468,19 @@ function ignite() {
 function pulse() { if (!ignited) return ignite(); if (!reduce) setPower("pulse"); }
 function applyScene({ name, phone } = {}, { quietly = false } = {}) {
   const nextName = name == null ? sceneName : qClean(name, 60);
-  const nextPhone = phone == null ? scenePhone : fmtPhone(phone) || C.phone;
+  const nextPhone = phone == null ? scenePhone : fmtPhone(phone);
   const changed = nextName !== sceneName || nextPhone !== scenePhone;
   sceneName = nextName; scenePhone = nextPhone;
   if (phone != null) {
-    const t = telHref(scenePhone), shown = scenePhone;
+    /* page links fall back to the demo line; the van inlay stays blank */
+    const shown = scenePhone || C.phone, t = telHref(shown);
     for (const id of ["phIcon", "ctaCall", "dockCall", "fCall", "brandPh"]) $(id).href = t;
     $("fCall").textContent = shown; $("brandPh").textContent = shown;
   }
   renderScene();
   if (changed && !quietly && ignited) pulse();
 }
-sceneName = C.businessName; scenePhone = C.phone;
+sceneName = qName; scenePhone = qPhone ? C.phone : "";
 /* The landing page rewrites #brand directly; keep the sign in step with it. */
 new MutationObserver(() => applyScene({ name: $("brand").textContent })).observe($("brand"), { childList: true, characterData: true, subtree: true });
 window.AXIOM_SCENE = { set: applyScene, ignite, pulse, format: fmtPhone, tel: telHref };
@@ -477,7 +492,7 @@ new IntersectionObserver(([e]) => {
   if (onScreen && !ignited) ignite(); else sync();
 }).observe(hl);
 addEventListener("touchstart", sync, { once: true, passive: true });
-if (reduce) vids.phone.removeAttribute("autoplay");
+if (reduce) for (const v of Object.values(vids)) v.removeAttribute("autoplay");
 }
 </script>
 </body>

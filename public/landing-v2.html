@@ -1003,7 +1003,7 @@ function applyLeadHero(doc) {
   const media = doc.querySelector('.hl-media');
   if (!media || media.dataset.leadHero === h.stillUrl) return;
   media.dataset.leadHero = h.stillUrl;
-  media.querySelectorAll(':scope > .scene, :scope > video').forEach(s => {
+  media.querySelectorAll(':scope > .scene, :scope > .sc-phone-crop, :scope > video').forEach(s => {
     s.style.display = 'none';
     (s.tagName === 'VIDEO' ? [s] : [...s.querySelectorAll('video')]).forEach(v => { try { v.pause(); } catch (e) {} });
   });

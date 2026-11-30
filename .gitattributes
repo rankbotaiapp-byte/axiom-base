@@ -7,3 +7,6 @@
 # Last matching pattern wins — keep storefront media as raw binaries.
 public/media/** filter= diff= merge= binary
 public/assets/** filter= diff= merge= binary
+# Plumbing hero film + poster ship as real binaries (an LFS pointer plays as a black box).
+public/demos/plumbing-night/hero-lights-on.mp4 filter= diff= merge= binary
+public/demos/plumbing-night/poster-lights-on.jpg filter= diff= merge= binary
