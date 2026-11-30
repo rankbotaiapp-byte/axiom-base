@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Pool, types as pgTypes } from "pg";
 import { isDatabaseUnavailable } from "../../scripts/db-availability.mjs";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
-import { DatabaseConfigError, inspectDatabaseUrl } from "./db-url";
+import { DatabaseConfigError, inspectDatabaseUrl, pgConnectionOptions } from "./db-url";
 
 export { isDatabaseUnavailable };
 export { DatabaseConfigError, inspectDatabaseUrl, databaseUrlUsable } from "./db-url";
@@ -242,10 +242,13 @@ async function migratePostgres(): Promise<void> {
 async function migratePostgresConnected(): Promise<void> {
   if (!databaseUrl) return;
   const { Pool } = await import("pg");
+  const { connectionString, ssl } = pgConnectionOptions(databaseUrl);
   const pool = new Pool({
-    connectionString: databaseUrl,
+    connectionString,
+    ssl,
     max: 1,
-    connectionTimeoutMillis: localDevelopment() ? 4_000 : 15_000,
+    keepAlive: true,
+    connectionTimeoutMillis: localDevelopment() ? 4_000 : 10_000,
   });
   pool.on("error", (err) => {
     console.error("[db] connection dropped", err instanceof Error ? err.message : err);
@@ -348,14 +351,24 @@ export function getHostedPgPool(): Pool {
   const local = localDevelopment();
   let pool: Pool;
   try {
+    const { connectionString, ssl, poolerMode } = pgConnectionOptions(databaseUrl);
+    // Each Vercel function instance owns its own pool. Against the Supabase
+    // session pooler (:5432) every pooled client pins a server slot, so a few
+    // warm instances x 10 exhaust the pooler and new connects queue until they
+    // time out. Keep serverless pools small; transaction mode (:6543) can go wider.
+    const serverless = Boolean(process.env.VERCEL);
+    const max = local ? 2 : serverless ? (poolerMode === "transaction" ? 5 : 3) : 10;
     pool = new Pool({
-    connectionString: databaseUrl,
-    // Local E2E + Vite SSR share one process — keep this well under the
-    // typical Supabase pooler budget (~15). Production stays at 10.
-    max: local ? 2 : 10,
-    idleTimeoutMillis: local ? 5_000 : 30_000,
-    connectionTimeoutMillis: local ? 4_000 : 15_000,
-    allowExitOnIdle: local,
+    connectionString,
+    ssl,
+    max,
+    keepAlive: true,
+    idleTimeoutMillis: local ? 5_000 : serverless ? 10_000 : 30_000,
+    connectionTimeoutMillis: local ? 4_000 : 8_000,
+    // A wedged pooler socket must fail, not hang forever. Just above the
+    // 120s statement_timeout that withTransaction grants bulk imports.
+    query_timeout: 125_000,
+    allowExitOnIdle: local || serverless,
   });
   } catch (err) {
     throw err instanceof DatabaseConfigError

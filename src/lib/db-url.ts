@@ -70,3 +70,39 @@ export function databaseUrlUsable(raw: string | undefined | null): boolean {
 export function isDatabaseConfigFailure(err: unknown): boolean {
   return err instanceof DatabaseConfigError;
 }
+
+export type PgConnectionOptions = {
+  connectionString: string;
+  ssl?: { rejectUnauthorized: false };
+  /** Supabase pooler transaction mode (port 6543) vs session mode (5432). */
+  poolerMode: "transaction" | "session" | "direct";
+};
+
+/**
+ * Normalize a Supabase/Neon URL for node-postgres.
+ *
+ * pg 8.x treats `sslmode=require` as `verify-full` unless `uselibpqcompat=true`
+ * is present. Supabase's pooler chain is not in Node's trust store, so a plain
+ * `?sslmode=require` URL fails every connect (SELF_SIGNED_CERT_IN_CHAIN) and the
+ * desk returns 503. Give `require`/`prefer`/`no-verify` their libpq meaning:
+ * encrypted, not CA-verified. `verify-ca`/`verify-full` are left untouched.
+ */
+export function pgConnectionOptions(raw: string): PgConnectionOptions {
+  const value = String(raw ?? "").trim();
+  let url: URL;
+  try {
+    url = new URL(value.replace(/^postgres:\/\//i, "postgresql://"));
+  } catch {
+    return { connectionString: value, poolerMode: "direct" };
+  }
+  const host = url.hostname.toLowerCase();
+  const pooler = host.includes("pooler.supabase.com") || host.includes("pooler.");
+  const poolerMode = pooler ? (url.port === "6543" ? "transaction" : "session") : "direct";
+  const sslmode = (url.searchParams.get("sslmode") ?? "").toLowerCase();
+  const compat = (url.searchParams.get("uselibpqcompat") ?? "").toLowerCase() === "true";
+  if (compat || !["require", "prefer", "no-verify"].includes(sslmode)) {
+    return { connectionString: value, poolerMode };
+  }
+  url.searchParams.delete("sslmode");
+  return { connectionString: url.toString(), ssl: { rejectUnauthorized: false }, poolerMode };
+}

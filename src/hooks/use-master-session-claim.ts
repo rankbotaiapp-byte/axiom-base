@@ -4,13 +4,16 @@ import { useEffect, useRef } from "react";
 import {
   beginMasterSessionClaimOnce,
   captureMasterUrlKeyOnce,
+  capturedMasterUrlKeySource,
 } from "@/lib/axiom/master-session-url";
 
 /**
- * Copy `?key=` into a ref on the first client render, strip it from the
- * address bar before paint/POST, then claim at most once (Strict Mode safe).
+ * Copy `?unlock=` / `#unlock=` / `?key=` into a ref on the first client
+ * render, strip it from the address bar before paint/POST, then claim at most
+ * once (Strict Mode safe). With no key, loadDesk probes the existing session
+ * (and on localhost dev the server attaches it with zero clicks).
  */
-export function useMasterSessionClaim(loadDesk: (key?: string) => Promise<void>): void {
+export function useMasterSessionClaim(loadDesk: (key?: string, unlock?: boolean) => Promise<void>): void {
   const capturedKeyRef = useRef<string | null>(null);
   const postedRef = useRef(false);
 
@@ -23,6 +26,7 @@ export function useMasterSessionClaim(loadDesk: (key?: string) => Promise<void>)
     if (!beginMasterSessionClaimOnce()) return;
     postedRef.current = true;
     const key = (capturedKeyRef.current ?? "").trim();
-    void loadDesk(key.length >= 16 ? key : undefined);
+    const unlock = capturedMasterUrlKeySource() === "unlock";
+    void loadDesk(key.length >= 16 ? key : undefined, unlock);
   }, [loadDesk]);
 }

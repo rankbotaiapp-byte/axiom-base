@@ -27,6 +27,64 @@ function readCookie(request: Request): string {
   }
 }
 
+/** Signed cookie check straight off the request. Pure crypto, never touches the DB. */
+export function requestHasMasterCookie(request: Request, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
+  const secret = bypassSecret();
+  if (!secret) return false;
+  try {
+    return verifyMasterPass(secret, readCookie(request), nowSeconds);
+  } catch {
+    return false;
+  }
+}
+
+/** Cookie pass, or the raw key sent as `Authorization: Bearer`. No DB. */
+export function requestHasMasterBypass(request: Request): boolean {
+  if (requestHasMasterCookie(request)) return true;
+  const header = request.headers.get("authorization") ?? "";
+  const bearer = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1] ?? "";
+  return Boolean(bearer && acceptMasterKey(bearer));
+}
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "::ffff:127.0.0.1"]);
+
+function hostnameOf(raw: string): string {
+  const value = raw.split(",")[0]?.trim() ?? "";
+  if (!value) return "";
+  try {
+    return new URL(`http://${value}`).hostname.toLowerCase();
+  } catch {
+    return value.toLowerCase();
+  }
+}
+
+/** Host (and any proxy-forwarded host/client) are all this machine. */
+function loopbackRequest(request: Request): boolean {
+  const host = hostnameOf(request.headers.get("host") ?? "");
+  if (!LOOPBACK.has(host)) return false;
+  const fwdHost = request.headers.get("x-forwarded-host");
+  if (fwdHost && !LOOPBACK.has(hostnameOf(fwdHost))) return false;
+  // Next's dev server sets x-forwarded-for to the socket peer, so a LAN client
+  // spoofing `Host: localhost` still shows its real address here.
+  const fwdFor = request.headers.get("x-forwarded-for");
+  if (fwdFor && !fwdFor.split(",").every((part) => LOOPBACK.has(part.trim().toLowerCase()))) return false;
+  return true;
+}
+
+/**
+ * Zero-click desk on `npm run dev` at localhost / 127.0.0.1.
+ * Hard-off on any production signal (NODE_ENV, VERCEL, VERCEL_ENV) and when
+ * the request came from another machine. Opt out with MASTER_LOCAL_AUTO_ATTACH=0.
+ */
+export function localAutoAttachAllowed(request: Request): boolean {
+  if (process.env.NODE_ENV === "production") return false;
+  if (process.env.VERCEL || process.env.VERCEL_ENV) return false;
+  const flag = env("MASTER_LOCAL_AUTO_ATTACH")?.toLowerCase();
+  if (flag === "0" || flag === "false" || flag === "off") return false;
+  if (!bypassConfigured()) return false;
+  return loopbackRequest(request);
+}
+
 export function hasValidMasterCookie(nowSeconds = Math.floor(Date.now() / 1000)): boolean {
   const secret = bypassSecret();
   if (!secret) return false;

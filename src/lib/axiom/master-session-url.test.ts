@@ -21,3 +21,30 @@ test("strips a lone key query", () => {
   assert.equal(key, "aaaaaaaaaaaaaaaa");
   assert.equal(next, "/master");
 });
+
+test("?unlock= bookmark is captured as an unlock and stripped", () => {
+  const { key, next, source } = stripMasterKeyFromHref(
+    "https://rankbotapp.com/master?unlock=aaaaaaaaaaaaaaaa&tab=leads#pulse",
+  );
+  assert.equal(key, "aaaaaaaaaaaaaaaa");
+  assert.equal(source, "unlock");
+  assert.equal(next, "/master?tab=leads#pulse");
+});
+
+test("#unlock= fragment is captured and stripped, other fragment params stay", () => {
+  const { key, next, source } = stripMasterKeyFromHref("https://rankbotapp.com/master#unlock=bbbbbbbbbbbbbbbb");
+  assert.equal(key, "bbbbbbbbbbbbbbbb");
+  assert.equal(source, "unlock");
+  assert.equal(next, "/master");
+  const keep = stripMasterKeyFromHref("https://rankbotapp.com/master?x=1#unlock=bbbbbbbbbbbbbbbb&view=q");
+  assert.equal(keep.next, "/master?x=1#view=q");
+});
+
+test("legacy ?key= still works and reports its source", () => {
+  const { source } = stripMasterKeyFromHref("https://axiom.local/master?key=aaaaaaaaaaaaaaaa");
+  assert.equal(source, "key");
+});
+
+test("plain #pulse fragments are untouched", () => {
+  assert.equal(stripMasterKeyFromHref("https://axiom.local/master#pulse").next, "/master#pulse");
+});

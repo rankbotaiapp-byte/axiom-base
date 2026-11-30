@@ -17,6 +17,7 @@ import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQue
 import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
+import { MasterKeyInput } from "@/components/master/MasterKeyInput";
 
 const CREDIT_CENTS = 4;
 
@@ -52,7 +53,7 @@ type DeskNumbers = {
   sessionError: string;
 };
 
-type DeskPhase = "loading" | "need-key" | "attached" | "denied" | "offline";
+type DeskPhase = "loading" | "need-key" | "attached" | "denied";
 
 const EMPTY: DeskNumbers = {
   trials: 0,
@@ -90,7 +91,7 @@ function MasterAdminDashboardInner() {
   const router = useRouter();
   const telemetry = useAxiomTelemetry();
   const [section, setSection] = useState<SectionId>("command");
-  const [phase, setPhase] = useState<DeskPhase>("need-key");
+  const [phase, setPhase] = useState<DeskPhase>("loading");
   const [numbers, setNumbers] = useState<DeskNumbers>(EMPTY);
   const [configured, setConfigured] = useState(false);
   const [keyDraft, setKeyDraft] = useState("");
@@ -99,12 +100,65 @@ function MasterAdminDashboardInner() {
   const [pulsing, setPulsing] = useState<"good" | "warning" | "alert" | null>(null);
   const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
 
-  const loadDesk = useCallback(async (claimKey?: string) => {
+  /**
+   * Telemetry is secondary: the desk is already attached when this runs, so a
+   * slow pooler only leaves the counts blank — it never re-locks the session.
+   */
+  const loadTelemetry = useCallback(async () => {
+    const timeout = { ms: 15_000, reason: "Telemetry timed out after 15 seconds" };
+    const [telemetryRes, tenantsRes] = await Promise.allSettled([
+      masterDeskFetch("/api/master/telemetry", {}, timeout),
+      masterDeskFetch("/api/master/tenants", {}, timeout),
+    ]);
+    const ok = (r: PromiseSettledResult<Response>) => (r.status === "fulfilled" ? r.value : null);
+    const telemetry = ok(telemetryRes);
+    const tenants = ok(tenantsRes);
+    const denied = [telemetry, tenants].find((res) => res && (res.status === 401 || res.status === 403));
+    if (denied) {
+      const message = await masterDeskError(denied);
+      setPhase(denied.status === 401 ? "need-key" : "denied");
+      setNumbers({ ...EMPTY, note: message, sessionError: message });
+      return;
+    }
+    const next = { ...EMPTY, note: "" };
+    if (telemetry?.ok) {
+      const body = (await telemetry.json().catch(() => ({}))) as {
+        leadsLast24h?: number;
+        leadsByState?: { state: string; count: number }[];
+        trials?: number;
+        creditSpend?: number;
+      };
+      next.leads = Number(body.leadsLast24h ?? 0);
+      next.states = Array.isArray(body.leadsByState) ? body.leadsByState : [];
+      if (typeof body.trials === "number") next.trials = body.trials;
+      if (typeof body.creditSpend === "number") {
+        next.creditCents = Math.round(body.creditSpend * 100);
+        next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
+      }
+    }
+    if (tenants?.ok) {
+      const body = (await tenants.json().catch(() => ({}))) as { tenants?: TenantRow[]; creditSpendCents?: number };
+      const rows = Array.isArray(body.tenants) ? body.tenants : [];
+      next.tenants = rows;
+      if (!telemetry?.ok) {
+        next.trials = rows.filter((row) => row.subscriptionStatus === "trialing").length;
+        next.creditCents = Number(body.creditSpendCents ?? 0);
+        next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
+      }
+    }
+    if (!telemetry?.ok && !tenants?.ok) {
+      next.note = "Session attached. Telemetry is slow or offline, so counts stay blank (a $1 trial never shows a fake profit). Refresh to retry.";
+      next.sessionError = "Telemetry unavailable";
+    }
+    setNumbers(next);
+  }, []);
+
+  const loadDesk = useCallback(async (claimKey?: string, unlock = false) => {
     const urlKey = claimKey?.trim() ?? "";
-    if (urlKey.length >= 16) setPhase("loading");
+    setPhase("loading");
     try {
       if (urlKey.length >= 16) {
-        const claimed = await claimMasterSession(urlKey);
+        const claimed = await claimMasterSession(urlKey, { unlock });
         setConfigured(claimed.configured);
       } else {
         const session = await fetchMasterSession();
@@ -114,62 +168,19 @@ function MasterAdminDashboardInner() {
           setNumbers({
             ...EMPTY,
             note: session.configured
-              ? "Attach MASTER_ADMIN_BYPASS_KEY (or ?key=) so the desk can load live counts."
+              ? "Paste MASTER_ADMIN_BYPASS_KEY, or bookmark /master?unlock=<key> for one-click access."
               : "No bypass key in env yet. Sign in as a platform owner, or set MASTER_ADMIN_BYPASS_KEY.",
           });
           return;
         }
       }
-
-      const [telemetryRes, tenantsRes] = await Promise.all([
-        masterDeskFetch("/api/master/telemetry"),
-        masterDeskFetch("/api/master/tenants"),
-      ]);
-      const denied = [telemetryRes, tenantsRes].find((res) => res.status === 401 || res.status === 403);
-      if (denied) {
-        const message = await masterDeskError(denied);
-        setPhase(denied.status === 401 ? "need-key" : "denied");
-        setNumbers({ ...EMPTY, note: message, sessionError: message });
-        return;
-      }
-      const next = { ...EMPTY, note: "" };
-      if (telemetryRes.ok) {
-        const body = (await telemetryRes.json()) as {
-          leadsLast24h?: number;
-          leadsByState?: { state: string; count: number }[];
-          trials?: number;
-          creditSpend?: number;
-        };
-        next.leads = Number(body.leadsLast24h ?? 0);
-        next.states = Array.isArray(body.leadsByState) ? body.leadsByState : [];
-        if (typeof body.trials === "number") next.trials = body.trials;
-        if (typeof body.creditSpend === "number") {
-          next.creditCents = Math.round(body.creditSpend * 100);
-          next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
-        }
-      }
-      if (tenantsRes.ok) {
-        const body = (await tenantsRes.json()) as { tenants?: TenantRow[]; creditSpendCents?: number };
-        const tenants = Array.isArray(body.tenants) ? body.tenants : [];
-        next.tenants = tenants;
-        if (!telemetryRes.ok) {
-          next.trials = tenants.filter((row) => row.subscriptionStatus === "trialing").length;
-          next.creditCents = Number(body.creditSpendCents ?? 0);
-          next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
-        }
-      }
-      if (!telemetryRes.ok && !tenantsRes.ok) {
-        setPhase("offline");
-        setNumbers({
-          ...EMPTY,
-          note: "The desk session did not return telemetry. Counts stay blank so a $1 trial cannot show a fake profit.",
-          sessionError: "Telemetry unavailable",
-        });
-        return;
-      }
+      // Attach first. Telemetry fills in behind it and can't hang the session.
       setPhase("attached");
       setSection("leads");
-      setNumbers(next);
+      setNumbers({ ...EMPTY, note: "Session attached. Loading live counts…" });
+      void loadTelemetry().catch(() =>
+        setNumbers({ ...EMPTY, note: "Session attached. Telemetry failed to load; refresh to retry.", sessionError: "Telemetry unavailable" }),
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : "The desk is offline.";
       setPhase("need-key");
@@ -179,7 +190,7 @@ function MasterAdminDashboardInner() {
         sessionError: message,
       });
     }
-  }, []);
+  }, [loadTelemetry]);
 
   useMasterSessionClaim(loadDesk);
 
@@ -217,8 +228,9 @@ function MasterAdminDashboardInner() {
             {numbers.note ? <p className="mt-2 max-w-xl text-sm text-white/55">{numbers.note}</p> : null}
           </header>
 
-          {phase !== "attached" ? (
+          {phase === "need-key" || phase === "denied" ? (
             <form
+              autoComplete="off"
               className="mb-6 grid gap-3 rounded-2xl border border-[#FFE500]/30 bg-white/[0.04] p-4 sm:grid-cols-[1fr_auto]"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -235,13 +247,10 @@ function MasterAdminDashboardInner() {
             >
               <label className="grid gap-1">
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">Master session</span>
-                <input
-                  type="password"
-                  minLength={16}
+                <MasterKeyInput
                   value={keyDraft}
-                  onChange={(event) => setKeyDraft(event.target.value)}
+                  onChange={setKeyDraft}
                   placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : "Owner key (16+ characters)"}
-                  className="min-h-11 rounded-md border border-white/15 bg-[#050507] px-3 text-sm text-white"
                 />
               </label>
               <button

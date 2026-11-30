@@ -20,7 +20,7 @@ export async function fetchMasterSession(): Promise<MasterSessionState> {
   const res = await fetchMasterDeskRequest("/api/master/session", {
     credentials: "include",
     headers,
-  }, "Master session check timed out after 60 seconds");
+  }, "Master session check timed out after 15 seconds", 15_000);
   const body = (await res.json().catch(() => ({}))) as Partial<MasterSessionState> & { error?: string };
   return {
     attached: body.attached === true,
@@ -29,13 +29,14 @@ export async function fetchMasterSession(): Promise<MasterSessionState> {
   };
 }
 
-export async function claimMasterSession(key: string): Promise<MasterSessionState> {
+/** `unlock` = the `/master?unlock=` bookmark: server sets a 30-day HttpOnly pass. */
+export async function claimMasterSession(key: string, opts: { unlock?: boolean } = {}): Promise<MasterSessionState> {
   const res = await fetchMasterDeskRequest("/api/master/session", {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ key }),
-  }, "Master session attach timed out after 60 seconds");
+    body: JSON.stringify({ key, unlock: opts.unlock === true }),
+  }, "Master session attach timed out after 15 seconds", 15_000);
   if (!res.ok) throw new Error(await masterDeskError(res));
   rememberMasterBypassKey(key);
   return {

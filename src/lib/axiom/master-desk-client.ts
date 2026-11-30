@@ -23,13 +23,14 @@ export async function fetchMasterDeskRequest(
   input: RequestInfo | URL,
   init: RequestInit = {},
   timeoutReason = "Master Desk request timed out after 60 seconds",
+  timeoutMs = MASTER_DESK_REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   if (init.signal) return fetch(input, init);
 
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(timeoutReason),
-    MASTER_DESK_REQUEST_TIMEOUT_MS,
+    timeoutMs,
   );
   try {
     return await fetch(input, { ...init, signal: controller.signal });
@@ -48,7 +49,11 @@ export async function fetchMasterDeskRequest(
 }
 
 /** Same-origin desk calls. Cookies ride along; master bypass key or Better Auth token is sent as Bearer. */
-export async function masterDeskFetch(input: string, init: RequestInit = {}): Promise<Response> {
+export async function masterDeskFetch(
+  input: string,
+  init: RequestInit = {},
+  timeout?: { ms: number; reason: string },
+): Promise<Response> {
   const headers = new Headers(init.headers);
   const bypass = readMasterBypassKey();
   let token = bypass || getBearerToken();
@@ -61,11 +66,16 @@ export async function masterDeskFetch(input: string, init: RequestInit = {}): Pr
     }
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  return fetchMasterDeskRequest(input, {
-    ...init,
-    credentials: "include",
-    headers,
-  });
+  return fetchMasterDeskRequest(
+    input,
+    {
+      ...init,
+      credentials: "include",
+      headers,
+    },
+    timeout?.reason,
+    timeout?.ms,
+  );
 }
 
 export async function masterDeskError(res: Response): Promise<string> {

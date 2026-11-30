@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { COMMAND_NICHES, type CommandLeadFilter, type CommandLeadNiche } from "@/lib/axiom/lead-verification";
 import type { DatasetLeadRecord } from "@/lib/axiom/outreach-desk";
 import { claimMasterSession, fetchMasterSession } from "@/lib/axiom/master-session-client";
-import { beginMasterSessionClaimOnce, captureMasterUrlKeyOnce } from "@/lib/axiom/master-session-url";
+import {
+  beginMasterSessionClaimOnce,
+  captureMasterUrlKeyOnce,
+  capturedMasterUrlKeySource,
+} from "@/lib/axiom/master-session-url";
 import {
   compileMasterHero,
   fetchCommandLeads,
@@ -15,6 +19,7 @@ import {
   verifyMasterLeadBatch,
 } from "@/lib/axiom/outreach-desk-api";
 import { PRIME_BATCH_PULL_DEFAULT } from "@/lib/axiom/prime-conversion";
+import { MasterKeyInput } from "@/components/master/MasterKeyInput";
 
 const FILTERS: { id: CommandLeadFilter; label: string }[] = [
   { id: "prime_candidates", label: "Prime Candidates" },
@@ -71,7 +76,7 @@ export function PrimeLeadCommand({ sessionAttached }: { sessionAttached?: boolea
       try {
         const urlKey = captureMasterUrlKeyOnce();
         if (urlKey.length >= 16 && beginMasterSessionClaimOnce()) {
-          await claimMasterSession(urlKey);
+          await claimMasterSession(urlKey, { unlock: capturedMasterUrlKeySource() === "unlock" });
         }
         const session = await fetchMasterSession();
         setConfigured(session.configured);
@@ -131,6 +136,7 @@ export function PrimeLeadCommand({ sessionAttached }: { sessionAttached?: boolea
 
       {!attached && sessionAttached === undefined ? (
         <form
+          autoComplete="off"
           className="mt-4 grid gap-3 rounded-xl border border-[#FFE500]/30 bg-[#050507] p-4 sm:grid-cols-[1fr_auto]"
           onSubmit={(event) => {
             event.preventDefault();
@@ -145,13 +151,10 @@ export function PrimeLeadCommand({ sessionAttached }: { sessionAttached?: boolea
         >
           <label className="grid gap-1">
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">Master session</span>
-            <input
-              type="password"
-              minLength={16}
+            <MasterKeyInput
               value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
+              onChange={setKeyDraft}
               placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : "Owner key (16+ characters)"}
-              className="min-h-11 rounded-md border border-white/15 bg-[#050507] px-3 text-sm text-white"
             />
           </label>
           <button
