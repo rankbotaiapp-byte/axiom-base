@@ -6,6 +6,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { leadSlugFrom, rememberLandingPlan } from "@/lib/axiom/funnel";
 import { readInboundPending, writeInboundPending } from "@/lib/axiom/inbound-signup";
 import { createShopFromNiche } from "@/lib/axiom/server";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 
 interface Props {
   plan: PlanId;
@@ -30,6 +31,7 @@ export function StartForm({ plan, niches }: Props) {
     website: "",
     notes: "",
   });
+  const [smsConsent, setSmsConsent] = useState(false);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -149,6 +151,7 @@ export function StartForm({ plan, niches }: Props) {
             <span className="mb-1.5 block text-sm text-white/70">Current website (optional)</span>
             <input className="field" type="url" inputMode="url" value={form.website} onChange={set("website")} placeholder="https://" />
           </label>
+          <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />
           {error ? <p className="text-sm text-[#ff9b8a]">{error}</p> : null}
           <div className="flex gap-3">
             <button type="button" onClick={() => setStep(0)} className="tb tb-ghost">

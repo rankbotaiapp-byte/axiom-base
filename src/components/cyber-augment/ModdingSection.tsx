@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BuildYoursSectionCta } from "@/components/showcase/ShowcaseDemoChrome";
 import { UPGRADE_PACKAGES, type UpgradePackageId } from "./data";
 import { SectionHeading } from "./SectionHeading";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 
 interface ModdingSectionProps {
   selectedPackage: UpgradePackageId;
@@ -61,6 +62,7 @@ export function ModdingSection({ selectedPackage, onSelectPackage }: ModdingSect
   const uid = useId();
   const [state, setState] = useState<SubmitState>({ status: "idle" });
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [smsConsent, setSmsConsent] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -75,6 +77,7 @@ export function ModdingSection({ selectedPackage, onSelectPackage }: ModdingSect
       preferredDate: String(data.get("preferredDate") ?? ""),
       notes: String(data.get("notes") ?? ""),
       consent: data.get("consent") === "on",
+      smsConsent,
       company: String(data.get("company") ?? ""),
       source: "cyber-augment-landing",
     };
@@ -334,7 +337,7 @@ export function ModdingSection({ selectedPackage, onSelectPackage }: ModdingSect
                         aria-describedby={describedBy("consent")}
                         className="mt-0.5 h-4 w-4 shrink-0 accent-[#22e6ff]"
                       />
-                      <span>I agree to be contacted by Cyber-Augment Labs about my consultation by email, phone or text.</span>
+                      <span>I agree to be contacted by Cyber-Augment Labs about my consultation by email or phone call.</span>
                     </label>
                     {errors.consent && (
                       <p id={`${id("consent")}-error`} className="mt-1 text-xs text-neon-red">
@@ -342,6 +345,12 @@ export function ModdingSection({ selectedPackage, onSelectPackage }: ModdingSect
                       </p>
                     )}
                   </div>
+
+                  <SmsConsentField
+                    checked={smsConsent}
+                    onChange={setSmsConsent}
+                    className="text-slate-400 sm:col-span-2"
+                  />
 
                   {state.status === "error" && (
                     <p role="alert" className="rounded-sm border border-neon-red/40 bg-neon-red/10 px-3 py-2 text-sm text-neon-red sm:col-span-2">

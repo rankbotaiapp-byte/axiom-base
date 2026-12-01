@@ -1,5 +1,7 @@
 /** Pure inbound SMS qualify/book helpers. No DB, no Grok. */
 
+import { ensureSmsOptOut } from "./legal-notices";
+
 export const SMS_INBOUND_INTENTS = ["booking", "qualify", "question", "other"] as const;
 export type SmsInboundIntent = (typeof SMS_INBOUND_INTENTS)[number];
 
@@ -132,7 +134,7 @@ export function escapeTwiml(text: string): string {
 }
 
 export function twimlResponse(message = ""): Response {
-  const inner = message.trim() ? `<Message>${escapeTwiml(message.trim())}</Message>` : "";
+  const inner = message.trim() ? `<Message>${escapeTwiml(ensureSmsOptOut(message, 1500))}</Message>` : "";
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`, {
     headers: { "content-type": "text/xml" },
   });

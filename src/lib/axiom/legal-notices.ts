@@ -1,5 +1,36 @@
 /** Shared compliance copy. Keep these short enough for SMS and checkout chrome. */
 
+/** Business identity used on /privacy, /terms, footers, and HELP replies (A2P 10DLC brand match). */
+export const LEGAL_BUSINESS = {
+  entity: "Gear Guardian LLC",
+  entityLong: "Gear Guardian LLC, an Oregon limited liability company doing business as Axiom",
+  dba: "Axiom",
+  website: "https://rankbotapp.com",
+  websiteLabel: "rankbotapp.com",
+  email: "rankbotaiapp@gmail.com",
+  phone: "(541) 890-8126",
+  phoneHref: "tel:+15418908126",
+  addressLine1: "8777 West Evans Creek Rd",
+  addressLine2: "Rogue River, OR 97537",
+  effectiveDate: "December 1, 2026",
+} as const;
+
+export const SMS_PROGRAM_NAME = "Axiom Alerts & Booking Notifications";
+
+/** Every keyword we honor as an opt-out. STOP is the designated exclusive reply method. */
+export const SMS_OPT_OUT_KEYWORDS = ["STOP", "QUIT", "END", "REVOKE", "OPT OUT", "CANCEL", "UNSUBSCRIBE"] as const;
+
+/**
+ * Exact consent label beside the unchecked SMS checkbox on every phone form.
+ * UI renders this, then "View our Privacy Policy and Terms & Conditions." with links.
+ */
+export const SMS_CONSENT_LABEL =
+  "I agree to receive automated SMS notifications, booking updates, and demo previews from Gear Guardian LLC (Axiom) at the phone number provided. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.";
+
+/** Required verbatim mobile-privacy clause (carrier vetting). */
+export const PRIVACY_MOBILE_SHARING_CLAUSE =
+  "No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.";
+
 export const SUBSCRIPTION_NOTICE =
   "Payment is due at checkout. Recurring plans renew until cancelled from the shop desk or Stripe. Axiom supplies software and booking tools only — it is not a party to shop work, and is not liable for services, delays, or outcomes. Platform and processor fees are non-refundable except as required by law.";
 
@@ -21,7 +52,7 @@ export const TERMS_AUTOPILOT_LIABILITY_CLAUSE =
   "Autopilot can publish to Google Business Profile, Facebook, and Instagram. Those platforms control their own algorithms and local search ranking. Gear Guardian LLC is not liable for third-party algorithm updates, distribution changes, or fluctuations in local search ranking on Google Business, Facebook, or Instagram.";
 
 export const LEGAL_ENTITY_LINE =
-  "Axiom is a product of Gear Guardian LLC, doing business as New Era Apps / Axiom.";
+  "Axiom is operated by Gear Guardian LLC, an Oregon limited liability company doing business as Axiom.";
 
 export const TERMS_SMS_PROGRAM_CLAUSE =
   "By providing a mobile number you agree to receive automated booking, dispatch, quote, payment, and service texts from Axiom and the shop using Axiom. Message frequency varies. Message and data rates may apply. Consent is not a condition of purchase. Reply STOP to opt out, HELP for help, or START to resume. We process opt-outs promptly and do not send further marketing or outreach texts to that number.";
@@ -42,7 +73,7 @@ export const SMS_TCPA_FOOTER =
   "Reply STOP to opt out. Msg frequency varies. Msg & data rates may apply. B2B informational messages from Axiom.";
 
 export const EMAIL_TCPA_FOOTER =
-  "This is a business-to-business message about a listing prepared for your company. Reply STOP or write unsubscribe to halt further notes. Axiom is a software platform, not a party to any services you offer.";
+  "This is a business-to-business message about a listing prepared for your company. Reply STOP or write unsubscribe to halt further notes. Axiom is a software platform, not a party to any services you offer. Gear Guardian LLC (DBA Axiom), 8777 West Evans Creek Rd, Rogue River, OR 97537.";
 
 /** Short chrome for preview and send screens. Send path still appends the channel footer. */
 export const MESSAGING_UI_NOTICE =
@@ -63,6 +94,22 @@ export function appendMessagingNotice(body: string, channel: "sms" | "email"): s
   if (hasMessagingNotice(trimmed, channel)) return trimmed;
   const footer = channel === "sms" ? SMS_TCPA_FOOTER : EMAIL_TCPA_FOOTER;
   return `${trimmed}\n\n${footer}`;
+}
+
+export const SMS_OPT_OUT_LINE = "Reply STOP to opt out.";
+
+/**
+ * Last-mile guard applied by every Twilio sender: each outbound text carries
+ * "Reply STOP to opt out" (FCC revocation rule, eff. 2026) and keeps it inside `limit`.
+ * The one-time opt-out confirmation is exempt.
+ */
+export function ensureSmsOptOut(body: string, limit = 640): string {
+  const trimmed = body.trim();
+  if (/\bunsubscribed\b/i.test(trimmed)) return trimmed.slice(0, limit);
+  if (/reply stop to opt out/i.test(trimmed) && trimmed.length <= limit) return trimmed;
+  const room = limit - SMS_OPT_OUT_LINE.length - 1;
+  const head = trimmed.length > room ? trimmed.slice(0, Math.max(0, room)).trimEnd() : trimmed;
+  return head ? `${head} ${SMS_OPT_OUT_LINE}` : SMS_OPT_OUT_LINE;
 }
 
 /** Keep the opt-out line even when the body is clipped to the carrier cap. */
@@ -86,9 +133,17 @@ function firstMessagingToken(body: string): string {
     .split(/\s+/)[0] || "";
 }
 
+const OPT_OUT_FIRST_TOKENS = new Set(["stop", "stopall", "unsubscribe", "end", "quit", "cancel", "revoke", "optout"]);
+
 export function isMessagingOptOut(body: string): boolean {
   const first = firstMessagingToken(body);
-  return first === "stop" || first === "stopall" || first === "unsubscribe" || first === "end" || first === "quit" || first === "cancel";
+  if (OPT_OUT_FIRST_TOKENS.has(first)) return true;
+  // "OPT OUT" / "opt-out" tokenize to "opt" + "out".
+  if (first === "opt") {
+    const words = body.trim().toLowerCase().replace(/[^\w\s]/g, " ").split(/\s+/);
+    return words[1] === "out";
+  }
+  return false;
 }
 
 export function isMessagingHelp(body: string): boolean {
@@ -102,5 +157,5 @@ export const OPT_OUT_CONFIRMATION =
 export function smsHelpReply(origin?: string): string {
   const base = (origin || "").replace(/\/$/, "");
   const privacy = base ? `${base}/privacy` : "rankbotapp.com/privacy";
-  return `Axiom (Gear Guardian LLC / New Era Apps): booking and dispatch texts. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, START to resume. We do not sell or share mobile numbers for third-party marketing. Privacy: ${privacy}`;
+  return `${SMS_PROGRAM_NAME} by Gear Guardian LLC (Axiom). Help: ${LEGAL_BUSINESS.email} or ${LEGAL_BUSINESS.phone}. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Privacy: ${privacy}`;
 }

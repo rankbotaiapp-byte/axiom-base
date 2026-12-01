@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell, LoaderCircle, Mail, MessageSquare, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, LoaderCircle, Mail, ShieldCheck, Smartphone } from "lucide-react";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import { PwaInstallButton } from "@/components/onboard/pwa-install-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -32,7 +33,8 @@ function OnboardSuccess() {
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [sms, setSms] = useState(true);
+  // SMS consent is opt-in: never pre-checked.
+  const [sms, setSms] = useState(false);
   const [emailChannel, setEmailChannel] = useState(true);
   const [push, setPush] = useState(true);
   const [fieldError, setFieldError] = useState("");
@@ -182,10 +184,6 @@ function OnboardSuccess() {
           <fieldset className="grid gap-2">
             <legend className="mb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Channels</legend>
             <label className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} className="size-4 accent-accent" />
-              <MessageSquare size={16} className="text-accent" aria-hidden /> Twilio SMS dispatch
-            </label>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" checked={emailChannel} onChange={(e) => setEmailChannel(e.target.checked)} className="size-4 accent-accent" />
               <Mail size={16} className="text-accent" aria-hidden /> Resend email alerts
             </label>
@@ -205,6 +203,8 @@ function OnboardSuccess() {
               Saves to your shop, arms SMS and email in the background, then opens the live desk.
             </p>
           )}
+
+          <SmsConsentField checked={sms} onChange={setSms} className="text-muted" />
 
           <Button type="submit" variant="accent" size="lg" className="w-full min-h-12" disabled={launching}>
             {launching ? (

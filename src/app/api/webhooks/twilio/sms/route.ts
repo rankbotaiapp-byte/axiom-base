@@ -1,6 +1,7 @@
 import { env } from "@/lib/env.server";
 import { paramsFromUrlSearch, verifyTwilioSignature } from "@/lib/axiom/twilio-signature";
 import { resolvePublicAppOrigin } from "@/lib/axiom/public-app-url";
+import { ensureSmsOptOut } from "@/lib/axiom/legal-notices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ function twiml(message?: string): Response {
   if (!message) {
     return new Response(EMPTY_TWIML, { status: 200, headers: { "Content-Type": "text/xml" } });
   }
-  const escaped = message
+  const escaped = ensureSmsOptOut(message, 1500)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");

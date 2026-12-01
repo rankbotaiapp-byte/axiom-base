@@ -261,13 +261,14 @@ async function sendFromNumber(
   const dest = toE164(to);
   const origin = toE164(from);
   if (!dest || !origin) return { ok: false, detail: "Invalid destination phone" };
+  const { ensureSmsOptOut } = await import("./legal-notices");
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${creds.sid}/Messages.json`, {
     method: "POST",
     headers: {
       Authorization: `Basic ${Buffer.from(`${creds.sid}:${creds.token}`).toString("base64")}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({ To: dest, From: origin, Body: body.slice(0, 1500) }),
+    body: new URLSearchParams({ To: dest, From: origin, Body: ensureSmsOptOut(body, 1500) }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
   const json = (res ? await res.json().catch(() => ({})) : {}) as {

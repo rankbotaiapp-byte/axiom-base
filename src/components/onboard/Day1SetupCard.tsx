@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 
 export function Day1SetupCard({
   slug,
@@ -26,6 +27,7 @@ export function Day1SetupCard({
   const [phone, setPhone] = useState(initialPhone || "");
   const [reviewUrl, setReviewUrl] = useState(initialReviewUrl || "");
   const [skipReview, setSkipReview] = useState(false);
+  const [smsConsent, setSmsConsent] = useState(false);
   const [start, setStart] = useState(hoursStart);
   const [end, setEnd] = useState(hoursEnd);
   const [error, setError] = useState("");
@@ -43,6 +45,7 @@ export function Day1SetupCard({
         body: JSON.stringify({
           slug,
           ownerPhone: phone,
+          smsConsent,
           googleReviewUrl: skipReview ? "" : reviewUrl,
           skipReview,
           hoursStart: start,
@@ -124,6 +127,8 @@ export function Day1SetupCard({
         </label>
       </div>
       <p className="mt-2 font-mono text-[10px] text-white/40">Default 07:00–19:00 local. Missed-call windows and review texts use this.</p>
+
+      <SmsConsentField checked={smsConsent} onChange={setSmsConsent} className="mt-4" />
 
       {error ? <p className="mt-3 text-sm text-[#ff6b7a]">{error}</p> : null}
 

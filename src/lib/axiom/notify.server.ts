@@ -235,7 +235,8 @@ async function sendSms(to: string, body: string): Promise<SendResult> {
   if (!dest || dest.length < 8) return { status: "failed", detail: "Invalid destination phone number" };
   try {
     const auth = Buffer.from(`${sid}:${token}`).toString("base64");
-    const params = new URLSearchParams({ To: dest, From: from, Body: body.slice(0, 640) });
+    const { ensureSmsOptOut } = await import("./legal-notices");
+    const params = new URLSearchParams({ To: dest, From: from, Body: ensureSmsOptOut(body, 640) });
     const callback = telemetryCallbackUrl();
     if (callback) params.set("StatusCallback", callback);
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {

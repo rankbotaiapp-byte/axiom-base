@@ -6,6 +6,7 @@ import { CheckCircle2, Clock, Crosshair, Loader2, Mail, MapPin, Phone, Send, X }
 import { estimator, site, type ServiceKey } from './config/site';
 import { useEstimate } from './EstimateContext';
 import { Reveal, SectionHeading } from './ui';
+import { SmsConsentField } from '@/components/legal/SmsConsentField';
 
 type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'done'; ref: string } | { kind: 'error'; message: string };
 
@@ -14,6 +15,7 @@ export default function Contact() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [service, setService] = useState<ServiceKey>('mulching');
   const [acres, setAcres] = useState('');
+  const [smsConsent, setSmsConsent] = useState(false);
 
   useEffect(() => {
     if (!locked) return;
@@ -32,12 +34,13 @@ export default function Contact() {
       const res = await fetch('/api/deploy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, estimate: locked?.summary ?? '' }),
+        body: JSON.stringify({ ...data, smsConsent, estimate: locked?.summary ?? '' }),
       });
       const json = (await res.json()) as { ok: boolean; ref?: string; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || 'Request failed');
       setStatus({ kind: 'done', ref: json.ref ?? '' });
       form.reset();
+      setSmsConsent(false);
       setAcres('');
       clear();
     } catch (err) {
@@ -160,6 +163,8 @@ export default function Contact() {
                   </label>
                   {/* Honeypot: hidden from people, filled by bots */}
                   <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+
+                  <SmsConsentField checked={smsConsent} onChange={setSmsConsent} className="sm:col-span-2" />
 
                   <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="font-mono text-[11px] text-steel-500">* Required. We never share your info.</p>
