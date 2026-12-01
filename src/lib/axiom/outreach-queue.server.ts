@@ -5,6 +5,8 @@ import { isDueNurtureStep, nurtureReleasePlan, splitOutreachEmail } from "./funn
 import { finalizeOutreachBody } from "./legal-notices";
 import { isLeadSlug } from "./funnel";
 import { appendPreviewLink, shouldSendUnactivatedFollowUp, tenantPreviewUrl } from "./preview-link";
+import { findCustomLeadHero, publicHeroUrl } from "./custom-lead-heroes";
+import { isPlumbingCampaign } from "./plumber-outreach";
 import { toE164 } from "./notify-target";
 import {
   canDispatchNow,
@@ -32,6 +34,11 @@ export type QueueMessage = {
   to: string;
   subject: string;
   body: string;
+  /** Day 0 only: public https hand-made hero for this plumber (MMS media / email image). */
+  heroUrl?: string;
+  /** Storefront preview the email hero links to. */
+  previewUrl?: string;
+  businessName?: string;
 };
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
@@ -257,10 +264,12 @@ export async function drainOutreachQueue(sql: Sql, origin = ""): Promise<{ relea
       else delivered.push(message.leadSlug);
     }
     status = delivered.length === 0 ? "skipped" : "logged";
+    const heroes = messages.filter((m) => m.heroUrl && delivered.includes(m.leadSlug)).map((m) => m.leadSlug);
+    const heroNote = heroes.length > 0 ? ` Custom hero attached for ${heroes.join(", ")}.` : "";
     detail =
       stopped.length > 0
-        ? `Simulation log for ${delivered.length} leads. ${stopped.length} stopped after opening the booking link. No provider call.`
-        : `Simulation log for ${delivered.length} leads. No provider call.`;
+        ? `Simulation log for ${delivered.length} leads. ${stopped.length} stopped after opening the booking link. No provider call.${heroNote}`
+        : `Simulation log for ${delivered.length} leads. No provider call.${heroNote}`;
   } else {
     const { missingOutreachCredentials, deliverOutreachMessage } = await import("./notify.server");
     const missing = missingOutreachCredentials();
@@ -290,6 +299,9 @@ export async function drainOutreachQueue(sql: Sql, origin = ""): Promise<{ relea
           to: first.to,
           subject: first.subject,
           body: first.body,
+          heroUrl: first.heroUrl,
+          previewUrl: first.previewUrl,
+          businessName: first.businessName,
         });
         if (result.status === "sent") delivered.push(first.leadSlug);
         else {
@@ -542,16 +554,20 @@ async function releaseNurtureTouch(
   return result.status === "sent" ? "sent" : "failed";
 }
 
+/**
+ * Day 0: adds the storefront preview link once, and stamps plumbing leads that have a
+ * hand-made hero (custom-lead-heroes.ts) with its public URL. Leads without one keep the
+ * lit-van film on the preview, with their name + phone inlaid.
+ */
 async function stampPreviewLinks(sql: Sql, county: string, origin: string, messages: QueueMessage[]): Promise<QueueMessage[]> {
-  if (!origin) return messages;
-  const pending = messages.filter((message) => !message.body.includes("preview=true"));
-  if (pending.length === 0) return messages;
-  const slugs = slugList(pending.map((message) => message.leadSlug));
+  if (!origin || messages.length === 0) return messages;
+  const slugs = slugList(messages.map((message) => message.leadSlug));
   if (!slugs) return messages;
-  let rows: { id: string; business_name: string; trade_type: string; lead_slug: string; county: string; city: string }[] = [];
+  type Row = { id: string; business_name: string; trade_type: string; lead_slug: string; county: string; city: string; contact_phone: string | null };
+  let rows: Row[] = [];
   try {
-    rows = await sql<{ id: string; business_name: string; trade_type: string; lead_slug: string; county: string; city: string }>`
-      select id, business_name, trade_type, lead_slug, county, city
+    rows = await sql<Row>`
+      select id, business_name, trade_type, lead_slug, county, city, contact_phone
       from preloaded_leads
       where lead_slug = any(string_to_array(${slugs}, ','))
     `;
@@ -571,8 +587,14 @@ async function stampPreviewLinks(sql: Sql, county: string, origin: string, messa
       leadId: row.id,
       city: row.city,
     });
-    if (!url) return message;
-    return { ...message, body: appendPreviewLink(message.body, url) };
+    let next = message;
+    if (url && !message.body.includes("preview=true")) next = { ...next, body: appendPreviewLink(message.body, url) };
+    if (isPlumbingCampaign(row.trade_type)) {
+      const hero = findCustomLeadHero({ businessName: row.business_name, phone: row.contact_phone });
+      const heroUrl = hero ? publicHeroUrl(origin, hero.stillUrl) : "";
+      if (heroUrl) next = { ...next, heroUrl, previewUrl: url ?? "", businessName: row.business_name };
+    }
+    return next;
   });
 }
 

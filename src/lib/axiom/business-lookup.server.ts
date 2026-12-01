@@ -156,7 +156,12 @@ export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadReco
   const record = await readBusinessBrand(ref);
   if (!record) return null;
   const fallbackHero = () =>
-    resolveLeadHero({ leadSlug: record.slug, niche: record.category || "plumbing" });
+    resolveLeadHero({
+      leadSlug: record.slug,
+      niche: record.category || "plumbing",
+      businessName: record.businessName,
+      phone: record.phone,
+    });
   try {
     const sql = await getSql();
     const id = record.id;
@@ -183,6 +188,8 @@ export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadReco
           visualStatus: row.visual_status,
           heroImageUrl: row.hero_image_url,
           heroVideoUrl: row.hero_video_url,
+          businessName: record.businessName,
+          phone: record.phone,
         });
       }
     } catch {

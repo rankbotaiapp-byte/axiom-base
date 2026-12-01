@@ -1012,7 +1012,18 @@ function applyLeadHero(doc) {
   if (motion) { el.src = h.videoUrl; el.poster = h.stillUrl; el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', ''); }
   else { el.src = h.stillUrl; el.alt = ''; el.decoding = 'async'; }
   el.className = 'lead-hero';
-  el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
+  /* 16:9 custom heroes carry the shop's own sign + van: phone shows the whole frame where the
+     van film sits (nothing cropped off the sides); desktop cover-fits like the film. */
+  if (!doc.getElementById('leadHeroCss')) {
+    const css = doc.createElement('style');
+    css.id = 'leadHeroCss';
+    /* aspect-ratio "auto 16/9": the still keeps its own ratio (1376x768 is a hair wider than 16:9),
+       so nothing is trimmed; 16/9 only until a video reports its size */
+    css.textContent = '.lead-hero{position:absolute;left:0;top:44px;width:100%;height:auto;aspect-ratio:auto 16/9;object-fit:cover;display:block;'
+      + '-webkit-mask-image:linear-gradient(#000 90%,#0000);mask-image:linear-gradient(#000 90%,#0000)}'
+      + '@media (min-width:900px){.lead-hero{top:0;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}}';
+    doc.head.appendChild(css);
+  }
   media.appendChild(el);
   if (motion) el.play && el.play().catch(() => {});
 }
@@ -1480,11 +1491,13 @@ if (leadFocus) {
 async function hydrateFromDataset() {
   const id = qLeadId;
   const slug = qSlug || (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(qName) ? qName : '');
-  if (!id && !slug) return;
+  /* name/phone-only links (?b=&phone=) still pick up a hand-made hero assigned to that shop */
+  if (!id && !slug && !qName && !qPhone) return;
   try {
     const u = new URL('/api/landing/lead', location.origin);
     if (id) u.searchParams.set('lead_id', id);
     if (slug) u.searchParams.set('slug', slug);
+    if (!id && !slug) { if (qName) u.searchParams.set('b', qName); if (qPhone) u.searchParams.set('phone', qPhone); }
     const r = await fetch(u);
     const j = await r.json();
     if (!j || !j.ok || !j.lead) return;
