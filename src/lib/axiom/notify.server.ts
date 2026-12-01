@@ -1,5 +1,5 @@
 import { getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
+import { env, resendReplyTo } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 import {
   bookingNoticeCopy,
@@ -103,7 +103,7 @@ async function sendEmail(to: string, subject: string, body: string): Promise<Sen
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, to: [to], subject, text: body }),
+      body: JSON.stringify({ from, reply_to: resendReplyTo(), to: [to], subject, text: body }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {

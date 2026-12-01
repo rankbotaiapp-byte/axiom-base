@@ -1,5 +1,5 @@
 import { getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
+import { env, resendReplyTo } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 
 type SendResult = { ok: boolean; id?: string; detail: string };
@@ -18,6 +18,7 @@ async function resendSend(to: string, subject: string, text: string, tags?: stri
     },
     body: JSON.stringify({
       from,
+      reply_to: resendReplyTo(),
       to: [to],
       subject: subject.slice(0, 200),
       text,
