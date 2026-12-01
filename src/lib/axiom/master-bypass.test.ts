@@ -23,3 +23,13 @@ test("the owner key compare ignores length tricks and rejects short keys", () =>
   assert.equal(masterKeyUsable("too-short"), false);
   assert.equal(masterKeyUsable(undefined), false);
 });
+
+test("a 12-15 char human password with a trailing $ is a usable owner key", () => {
+  const pw = "Shortstop1234$"; // 14 chars, placeholder (never the real key)
+  assert.equal(masterKeyUsable(pw), true);
+  assert.equal(masterKeyUsable("Abcdefgh123$"), true); // 12: the floor
+  assert.equal(masterKeyUsable("Abcdefg123$"), false); // 11
+  assert.equal(masterKeysMatch(pw, pw), true);
+  const now = 1_700_000_000;
+  assert.equal(verifyMasterPass(pw, signMasterPass(pw, now + 60), now), true);
+});

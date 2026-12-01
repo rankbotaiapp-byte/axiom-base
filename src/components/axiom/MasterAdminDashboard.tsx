@@ -18,6 +18,7 @@ import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
 import { MasterKeyInput } from "@/components/master/MasterKeyInput";
+import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const CREDIT_CENTS = 4;
 
@@ -157,7 +158,7 @@ function MasterAdminDashboardInner() {
     const urlKey = claimKey?.trim() ?? "";
     setPhase("loading");
     try {
-      if (urlKey.length >= 16) {
+      if (urlKey.length >= MASTER_KEY_MIN) {
         const claimed = await claimMasterSession(urlKey, { unlock });
         setConfigured(claimed.configured);
       } else {
@@ -235,7 +236,7 @@ function MasterAdminDashboardInner() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const key = keyDraft.trim();
-                if (key.length < 16) return;
+                if (key.length < MASTER_KEY_MIN) return;
                 setAttachBusy(true);
                 void loadDesk(key)
                   .catch(() => undefined)
@@ -250,12 +251,12 @@ function MasterAdminDashboardInner() {
                 <MasterKeyInput
                   value={keyDraft}
                   onChange={setKeyDraft}
-                  placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : "Owner key (16+ characters)"}
+                  placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : `Owner key (${MASTER_KEY_MIN}+ characters)`}
                 />
               </label>
               <button
                 type="submit"
-                disabled={attachBusy || keyDraft.trim().length < 16}
+                disabled={attachBusy || keyDraft.trim().length < MASTER_KEY_MIN}
                 className="self-end rounded-lg border border-[#00ffcc]/50 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-40"
               >
                 {attachBusy ? "Attaching…" : "Attach desk"}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 import {
   beginMasterSessionClaimOnce,
   captureMasterUrlKeyOnce,
@@ -27,6 +28,6 @@ export function useMasterSessionClaim(loadDesk: (key?: string, unlock?: boolean)
     postedRef.current = true;
     const key = (capturedKeyRef.current ?? "").trim();
     const unlock = capturedMasterUrlKeySource() === "unlock";
-    void loadDesk(key.length >= 16 ? key : undefined, unlock);
+    void loadDesk(key.length >= MASTER_KEY_MIN ? key : undefined, unlock);
   }, [loadDesk]);
 }
