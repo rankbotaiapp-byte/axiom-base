@@ -36,7 +36,7 @@ async function main() {
   );
 
   const key = process.env.MASTER_ADMIN_BYPASS_KEY?.trim() ?? "";
-  if (key.length < 16) {
+  if (key.length < 12) {
     console.log(JSON.stringify({ goodPost: "skipped", reason: "bypass key not configured in env" }));
     process.exit(bad.status === 401 || bad.status === 409 ? 0 : 1);
   }

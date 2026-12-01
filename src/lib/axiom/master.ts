@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { parsePhoneLine } from "./funnel";
+import { MASTER_KEY_MIN } from "./master-owner";
 
 export const AXIOM_MASTER_CONFIG = {
   version: "2.5.0",
@@ -61,7 +62,7 @@ export const claimMasterBypass = createServerFn({ method: "POST" })
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) throw new Error(typeof body.error === "string" ? body.error : "That key does not open the desk.");
-    if (typeof sessionStorage !== "undefined" && key.length >= 16) {
+    if (typeof sessionStorage !== "undefined" && key.length >= MASTER_KEY_MIN) {
       sessionStorage.setItem("axiom_master_bypass", key);
     }
     return { ok: true as const };

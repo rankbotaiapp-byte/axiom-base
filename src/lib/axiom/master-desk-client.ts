@@ -1,13 +1,14 @@
 "use client";
 
 import { authClient, getBearerToken } from "@/lib/auth/client";
+import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const MASTER_BYPASS_STORAGE = "axiom_master_bypass";
 const MASTER_DESK_REQUEST_TIMEOUT_MS = 60_000;
 
 export function rememberMasterBypassKey(key: string): void {
   const value = key.trim();
-  if (value.length < 16 || typeof sessionStorage === "undefined") return;
+  if (value.length < MASTER_KEY_MIN || typeof sessionStorage === "undefined") return;
   sessionStorage.setItem(MASTER_BYPASS_STORAGE, value);
 }
 

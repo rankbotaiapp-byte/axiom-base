@@ -20,6 +20,7 @@ import {
 } from "@/lib/axiom/outreach-desk-api";
 import { PRIME_BATCH_PULL_DEFAULT } from "@/lib/axiom/prime-conversion";
 import { MasterKeyInput } from "@/components/master/MasterKeyInput";
+import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const FILTERS: { id: CommandLeadFilter; label: string }[] = [
   { id: "prime_candidates", label: "Prime Candidates" },
@@ -75,7 +76,7 @@ export function PrimeLeadCommand({ sessionAttached }: { sessionAttached?: boolea
     void (async () => {
       try {
         const urlKey = captureMasterUrlKeyOnce();
-        if (urlKey.length >= 16 && beginMasterSessionClaimOnce()) {
+        if (urlKey.length >= MASTER_KEY_MIN && beginMasterSessionClaimOnce()) {
           await claimMasterSession(urlKey, { unlock: capturedMasterUrlKeySource() === "unlock" });
         }
         const session = await fetchMasterSession();
@@ -154,12 +155,12 @@ export function PrimeLeadCommand({ sessionAttached }: { sessionAttached?: boolea
             <MasterKeyInput
               value={keyDraft}
               onChange={setKeyDraft}
-              placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : "Owner key (16+ characters)"}
+              placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : `Owner key (${MASTER_KEY_MIN}+ characters)`}
             />
           </label>
           <button
             type="submit"
-            disabled={busy !== null || keyDraft.trim().length < 16}
+            disabled={busy !== null || keyDraft.trim().length < MASTER_KEY_MIN}
             className="self-end rounded-lg border border-[#00ffcc]/50 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-40"
           >
             Attach desk

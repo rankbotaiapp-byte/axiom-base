@@ -14,6 +14,7 @@ import {
 import { plumbingStudioAccess, savePlumbingStorefront } from "@/lib/axiom/plumbing-storefront.functions";
 import type { StorefrontRead } from "@/lib/axiom/plumbing-storefront.server";
 import { DispatchControlPanel } from "@/components/master/DispatchControlPanel";
+import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const DRAFT_KEY = "axiom:plumbing-studio-draft";
 const PREVIEW_PATH = "/demo/plumbing?studio=1&greet=1";
@@ -21,7 +22,7 @@ const PREVIEW_PATH = "/demo/plumbing?studio=1&greet=1";
 const VIDEO_CHOICES = [
   { label: "Axio plumber hero", url: "/media/axio-plumber-hero.mp4", mobile: "/media/axio-plumber-hero-mobile.mp4", poster: "/media/axio-plumber-hero.jpg" },
   { label: "Plumbing emergency", url: "/media/plumbing-emergency-hero.mp4", mobile: "/media/plumbing-emergency-hero-mobile.mp4", poster: "/media/plumbing-emergency-hero.jpg" },
-  { label: "Plumbers (catalog film)", url: "/media/plumbers-hero-animation.mp4", mobile: "/media/plumbers-hero-animation.mp4", poster: "/media/heroes/plumbing.jpg" },
+  { label: "Plumbers (catalog film)", url: "/media/plumbers-hero-animation.mp4", mobile: "/media/plumbers-hero-animation.mp4", poster: "/media/axio-plumber-hero.jpg" },
 ];
 
 type Access = { ok: boolean; reason: string } | null;
@@ -672,7 +673,7 @@ export function UnlockCard({ reason, onUnlocked }: { reason: string; onUnlocked:
       <div className="studio-lock">
         <Lock size={16} />
         <p>
-          Publishing is locked: set <code>MASTER_ADMIN_BYPASS_KEY</code> (16+ characters) in the environment, then unlock here with it. Preview editing
+          Publishing is locked: set <code>MASTER_ADMIN_BYPASS_KEY</code> ({MASTER_KEY_MIN}+ characters) in the environment, then unlock here with it. Preview editing
           still works.
         </p>
       </div>
@@ -698,7 +699,7 @@ export function UnlockCard({ reason, onUnlocked }: { reason: string; onUnlocked:
     >
       <KeyRound size={16} />
       <input type="password" autoComplete="current-password" placeholder="Owner key to publish" value={key} onChange={(e) => setKey(e.target.value)} />
-      <button type="submit" className="studio-btn is-primary" disabled={busy || key.trim().length < 16}>
+      <button type="submit" className="studio-btn is-primary" disabled={busy || key.trim().length < MASTER_KEY_MIN}>
         Unlock
       </button>
     </form>
