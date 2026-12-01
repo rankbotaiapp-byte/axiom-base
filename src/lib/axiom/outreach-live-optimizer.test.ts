@@ -70,8 +70,10 @@ test("providers need both keys", () => {
 });
 
 test("555 leads never qualify, even with an email", () => {
-  assert.equal(qualifiesForTrickle(lead()), true);
-  assert.equal(qualifiesForTrickle(lead({ phone: "(541) 555-0142" })), false);
+  assert.equal(qualifiesForTrickle(lead({ email: "owner@acme.com" })), true);
+  // Phone-only leads no longer qualify: the trickle is email-only (no SMS without opt-in).
+  assert.equal(qualifiesForTrickle(lead()), false);
+  assert.equal(qualifiesForTrickle(lead({ phone: "(541) 555-0142", email: "owner@acme.com" })), false);
   assert.equal(qualifiesForTrickle(lead({ phone: "555-123-4567", email: "owner@acme.com" })), false);
   assert.equal(qualifiesForTrickle(lead({ phone: "", email: "owner@acme.com" })), true);
   assert.equal(qualifiesForTrickle(lead({ phone: "", email: "owner@example.com" })), false);
@@ -79,16 +81,17 @@ test("555 leads never qualify, even with an email", () => {
   assert.equal(qualifiesForTrickle(lead({ leadSlug: "" })), false);
 });
 
-test("channel prefers real SMS, then email", () => {
-  assert.equal(pickTrickleChannel({ phone: "5417732201", email: "a@b.co" }), "sms");
+test("channel is email only: cold leads never get automated SMS", () => {
+  assert.equal(pickTrickleChannel({ phone: "5417732201", email: "a@b.co" }), "email");
+  assert.equal(pickTrickleChannel({ phone: "5417732201", email: "" }), null);
   assert.equal(pickTrickleChannel({ phone: "123", email: "a@b.co" }), "email");
   assert.equal(pickTrickleChannel({ phone: "", email: "nope" }), null);
 });
 
-test("batch size clamps to 25–50 and respects the daily trickle cap", () => {
-  assert.equal(resolveTrickleBatchSize({ requested: 10, dailyCap: 100, sentOrQueuedToday: 0 }), 25);
-  assert.equal(resolveTrickleBatchSize({ requested: 80, dailyCap: 100, sentOrQueuedToday: 0 }), 50);
-  assert.equal(resolveTrickleBatchSize({ requested: 50, dailyCap: 35, sentOrQueuedToday: 0 }), 35);
+test("batch size clamps to 1–20 and respects the daily trickle cap", () => {
+  assert.equal(resolveTrickleBatchSize({ requested: 10, dailyCap: 100, sentOrQueuedToday: 0 }), 10);
+  assert.equal(resolveTrickleBatchSize({ requested: 80, dailyCap: 100, sentOrQueuedToday: 0 }), 20);
+  assert.equal(resolveTrickleBatchSize({ requested: 0, dailyCap: 100, sentOrQueuedToday: 0 }), 1);
   assert.equal(resolveTrickleBatchSize({ requested: 25, dailyCap: 35, sentOrQueuedToday: 30 }), 5);
   assert.equal(resolveTrickleBatchSize({ requested: 25, dailyCap: 35, sentOrQueuedToday: 40 }), 0);
 });

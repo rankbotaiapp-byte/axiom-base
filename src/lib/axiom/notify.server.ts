@@ -95,9 +95,13 @@ async function sendEmail(
   subject: string,
   body: string,
   hero?: { imageUrl: string; linkUrl?: string; alt?: string },
+  /** Full HTML body (Daily Cockpit email) and its RFC 8058 one-click unsubscribe target. */
+  rich?: { html?: string; unsubscribeUrl?: string },
 ): Promise<SendResult> {
   const key = env("RESEND_API_KEY");
   const from = env("RESEND_FROM");
+  const html = rich?.html || (hero?.imageUrl ? heroEmailHtml(body, hero) : "");
+  const unsubscribe = /^https:\/\//i.test(rich?.unsubscribeUrl ?? "") ? String(rich?.unsubscribeUrl) : "";
   if (!key || !from) {
     const detail = formatNotifyDispatchDetail({
       channel: "email",
@@ -117,7 +121,17 @@ async function sendEmail(
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, reply_to: resendReplyTo(), to: [to], subject, text: body, ...(hero?.imageUrl ? { html: heroEmailHtml(body, hero) } : {}) }),
+      body: JSON.stringify({
+        from,
+        reply_to: resendReplyTo(),
+        to: [to],
+        subject,
+        text: body,
+        ...(html ? { html } : {}),
+        ...(unsubscribe
+          ? { headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+          : {}),
+      }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
@@ -229,6 +243,9 @@ export async function deliverOutreachMessage(input: {
   /** Storefront preview the email hero links to. */
   previewUrl?: string;
   businessName?: string;
+  /** Daily Cockpit: the full approved HTML email and its one-click unsubscribe link. */
+  html?: string;
+  unsubscribeUrl?: string;
 }): Promise<SendResult> {
   const heroUrl = /^https:\/\//i.test(input.heroUrl ?? "") ? String(input.heroUrl) : "";
   if (input.channel === "email") {
@@ -237,7 +254,22 @@ export async function deliverOutreachMessage(input: {
       input.subject,
       input.body,
       heroUrl ? { imageUrl: heroUrl, linkUrl: input.previewUrl, alt: input.businessName ? `${input.businessName} storefront` : "Your storefront" } : undefined,
+      { html: input.html, unsubscribeUrl: input.unsubscribeUrl },
     );
+  }
+  // Hard block: automated outreach SMS only to numbers with a live opt-in on file.
+  const { hasSmsOptIn } = await import("./sms-opt-in.server");
+  if (!(await hasSmsOptIn(input.to))) {
+    const detail = formatNotifyDispatchDetail({
+      channel: "sms",
+      to: input.to,
+      status: "skipped",
+      provider: "none",
+      providerId: "",
+      error: "Blocked: no SMS opt-in on file for this number",
+    });
+    logNotifyDispatch({ channel: "sms", to: input.to, status: "skipped", provider: "none", providerId: "", error: "no sms opt-in" });
+    return { status: "skipped", detail };
   }
   return sendSms(input.to, input.body, heroUrl);
 }

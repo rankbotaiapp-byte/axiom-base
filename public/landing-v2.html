@@ -475,6 +475,27 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
 .sl output{min-width:4.2ch;text-align:right}
 @media (prefers-reduced-motion:reduce){body::after{animation:none}.spot i{animation:none}.reveal{filter:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+/* ===== AI Onboarding Concierge (behavior-triggered, once per session) ===== */
+.cg{position:fixed;right:16px;bottom:16px;z-index:45;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 96px);overflow:auto;border-radius:18px;border:1px solid rgba(0,255,204,.35);background:rgba(8,10,14,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,229,0,.08),0 0 32px rgba(0,255,204,.12);padding:16px;transform:translateY(16px);opacity:0;transition:transform .35s ease,opacity .35s ease;color:var(--text)}
+.cg.on{transform:none;opacity:1}
+.cg[hidden],.cg [hidden]{display:none!important}
+body.lead-focus .cg{bottom:calc(92px + env(safe-area-inset-bottom))}
+.cg-h{display:flex;align-items:center;gap:10px}
+.cg-av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--cyan);color:#002a22;font-weight:900;box-shadow:0 0 18px rgba(0,255,204,.55)}
+.cg-h b{display:block;font-size:14px}.cg-h small{display:block;color:var(--mut);font-size:11.5px}
+.cg-x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
+.cg p.cg-msg{margin:12px 0 0;font-size:14.5px;line-height:1.5}
+.cg form{display:grid;gap:8px;margin-top:12px}
+.cg label.cg-f{display:grid;gap:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.cg input:not([type=checkbox]),.cg select{min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--text);padding:0 12px;font-size:15px;text-transform:none;letter-spacing:0}
+.cg select option{background:#0b0d12}
+.cg input:focus,.cg select:focus{border-color:var(--cyan);outline:none}
+.cg .cg-err{color:#ff8a95;font-size:12.5px;min-height:1em}
+.cg .consent{font-size:11.5px;line-height:1.45;color:var(--mut);display:flex;gap:8px;align-items:flex-start;text-transform:none;letter-spacing:0}
+.cg .consent input{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--cyan)}
+.cg .consent a{color:#dfe4e8;text-decoration:underline}
+.cg-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cg-row .btn{flex:1;min-height:44px;font-size:14px}
 </style>
 </head>
 <body>
@@ -749,6 +770,28 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
   </div>
   <div class="v-mbar"><button data-vclose>✕ Back</button><button class="claim" id="vClaimM">Claim for $1</button></div>
 </div>
+<!-- ===== AI Onboarding Concierge ===== -->
+<aside class="cg" id="cg" role="dialog" aria-labelledby="cgT" aria-live="polite" hidden>
+  <div class="cg-h"><span class="cg-av" aria-hidden="true">A</span><div><b id="cgT">Axiom Setup Concierge</b><small>Free help · about 60 seconds</small></div><button class="cg-x" id="cgX" aria-label="Close concierge">✕</button></div>
+  <div id="cgOffer">
+    <p class="cg-msg" id="cgMsg">Want me to build your storefront right now? Give me four details and I'll put your business live on screen. Free, no card needed for the preview.</p>
+    <div class="cg-row"><button class="btn gold" id="cgYes">Build mine</button><button class="btn ghost" id="cgNo">No thanks</button></div>
+  </div>
+  <form id="cgForm" novalidate hidden>
+    <label class="cg-f">Business name<input id="cgName" maxlength="60" autocomplete="organization" placeholder="e.g. Rogue Valley Plumbing"></label>
+    <label class="cg-f">Trade<select id="cgTrade"></select></label>
+    <label class="cg-f">City<input id="cgCity" maxlength="60" autocomplete="address-level2" placeholder="e.g. Medford"></label>
+    <label class="cg-f">Phone<input id="cgPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(541) 555-0123"></label>
+    <label class="consent"><input type="checkbox" id="cgSms"><span>I agree to receive automated SMS notifications, booking updates, and demo previews from Gear Guardian LLC (Axiom) at the phone number provided. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. View our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
+    <div class="cg-err" id="cgErr" role="alert"></div>
+    <button class="btn gold" type="submit">Show my live preview</button>
+  </form>
+  <div id="cgDone" hidden>
+    <p class="cg-msg" id="cgDoneMsg"></p>
+    <div class="cg-row"><button class="btn gold" id="cgTrial">Start my $1 trial</button><button class="btn ghost" id="cgLook">Keep looking</button></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:var(--mut)">$1 today for 14 days (or until your first verified lead), then $150/mo or $1,500 lifetime. Cancel anytime in one click.</p>
+  </div>
+</aside>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1539,6 +1582,112 @@ async function hydrateFromDataset() {
   } catch (e) {}
 }
 hydrateFromDataset();
+</script>
+<script>
+/* ===== AI Onboarding Concierge =====
+   Watches scroll depth, interaction with the live storefront demos (carousel + full-size
+   viewer), and dwell on the pricing cards. Shows once per session, collects Business Name /
+   Trade / City / Phone, builds the personalized preview on screen (personalize), then opens
+   the existing $1 Stripe Checkout (openFunnel -> startCheckout). SMS consent stays optional
+   and unchecked. */
+(() => {
+  const KEY = 'axiom_concierge', box = document.getElementById('cg');
+  if (!box) return;
+  let seen = '';
+  try { seen = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+  if (seen) return;
+  const el = id => document.getElementById(id), started = Date.now();
+  const sig = { depth: 0, demo: 0, priceMs: 0 };
+  let shown = false, lastDemo = 0, priceSince = 0;
+  const remember = v => { try { sessionStorage.setItem(KEY, v); } catch (e) {} };
+  const busy = () => {
+    const sheet = document.getElementById('sheet'), viewer = document.getElementById('viewer');
+    return Boolean((sheet && sheet.classList.contains('on')) || (viewer && !viewer.hidden));
+  };
+  const MESSAGES = {
+    price: "Comparing plans? Most shops start with the $1 trial. Want me to build your storefront first so you can see exactly what you'd get?",
+    demo: "Like what you see in the demos? I can put your business name and number in that storefront right now. Free, about a minute.",
+    depth: "Want me to build your storefront right now? Give me four details and I'll put your business live on screen. Free, no card needed for the preview.",
+  };
+  function alreadyPersonalized() {
+    return Boolean(lead && lead.name && lead.city && String(lead.cell || '').replace(/\D/g, '').length >= 10);
+  }
+  function show(reason) {
+    if (shown || busy() || alreadyPersonalized()) return;
+    shown = true; remember('shown');
+    el('cgMsg').textContent = MESSAGES[reason] || MESSAGES.depth;
+    box.hidden = false; requestAnimationFrame(() => box.classList.add('on'));
+    cleanup();
+  }
+  function hide(v) { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 350); remember(v || 'dismissed'); }
+
+  /* ---- signals ---- */
+  function onScroll() {
+    const doc = document.documentElement;
+    sig.depth = Math.max(sig.depth, (scrollY + innerHeight) / Math.max(1, doc.scrollHeight));
+    if (sig.depth >= 0.55 && Date.now() - started > 20000) show('depth');
+  }
+  function onDemo() {
+    const now = Date.now(); if (now - lastDemo < 1500) return; lastDemo = now;
+    sig.demo += 1; if (sig.demo >= 3 && now - started > 12000) show('demo');
+  }
+  const stageEl = document.getElementById('stage');
+  const DEMO_EVENTS = ['pointerdown', 'wheel', 'touchstart'];
+  DEMO_EVENTS.forEach(t => stageEl && stageEl.addEventListener(t, onDemo, { passive: true }));
+  const viewerEl = document.getElementById('viewer');
+  const vObs = viewerEl ? new MutationObserver(() => { if (!viewerEl.hidden) { sig.demo += 1; lastDemo = 0; onDemo(); } }) : null;
+  if (vObs) vObs.observe(viewerEl, { attributes: true, attributeFilter: ['hidden'] });
+  const pricesEl = document.querySelector('.prices');
+  const pObs = pricesEl && 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    const visible = entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5);
+    if (visible && !priceSince) priceSince = Date.now();
+    if (!visible && priceSince) { sig.priceMs += Date.now() - priceSince; priceSince = 0; }
+  }, { threshold: [0, 0.5] }) : null;
+  if (pObs) pObs.observe(pricesEl);
+  const tick = setInterval(() => { if (priceSince && sig.priceMs + Date.now() - priceSince >= 7000) show('price'); }, 1000);
+  addEventListener('scroll', onScroll, { passive: true });
+  function cleanup() {
+    removeEventListener('scroll', onScroll); clearInterval(tick);
+    if (pObs) pObs.disconnect(); if (vObs) vObs.disconnect();
+    DEMO_EVENTS.forEach(t => stageEl && stageEl.removeEventListener(t, onDemo));
+  }
+
+  /* ---- form ---- */
+  const tradeSel = el('cgTrade');
+  DEMOS.forEach((d, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = d.trade; tradeSel.appendChild(o); });
+  el('cgX').onclick = () => hide('dismissed');
+  el('cgNo').onclick = () => hide('dismissed');
+  el('cgYes').onclick = () => {
+    el('cgOffer').hidden = true; el('cgForm').hidden = false;
+    tradeSel.value = String(lead.idx >= 0 ? lead.idx : Math.max(0, active));
+    el('cgName').value = lead.name || ''; el('cgCity').value = lead.city || ''; el('cgPhone').value = lead.cell || '';
+    el('cgSms').checked = lead.sms === true;
+    setTimeout(() => el('cgName').focus(), 50);
+  };
+  el('cgPhone').addEventListener('input', e => {
+    const v = e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').slice(0, 10);
+    e.target.value = v.length > 6 ? `(${v.slice(0, 3)}) ${v.slice(3, 6)}-${v.slice(6)}` : v.length > 3 ? `(${v.slice(0, 3)}) ${v.slice(3)}` : v;
+  });
+  el('cgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = clean(el('cgName').value, 60), city = clean(el('cgCity').value, 60);
+    const phone = el('cgPhone').value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    const err = !name ? 'Add your business name.' : !city ? 'Add the city you serve.' : phone.length !== 10 ? 'Enter a 10-digit phone number.' : '';
+    el('cgErr').textContent = err;
+    if (err) return;
+    const idx = +tradeSel.value;
+    lead.city = city; lead.sms = el('cgSms').checked;
+    const sync = (id, prop, value) => { const node = document.getElementById(id); if (node) node[prop] = value; };
+    sync('pbSms', 'checked', lead.sms); sync('fSms', 'checked', lead.sms);
+    sync('pbName', 'value', name); sync('pbPhone', 'value', el('cgPhone').value); sync('pbTrade', 'value', String(idx));
+    personalize(name, idx, { cell: el('cgPhone').value, quiet: true });
+    el('cgForm').hidden = true; el('cgDone').hidden = false;
+    el('cgDoneMsg').textContent = `${name} is live in the ${DEMOS[idx].trade} storefront above. Tap the phone to try booking a job. Ready to keep it?`;
+    remember('done');
+  });
+  el('cgTrial').onclick = () => { hide('done'); openFunnel(lead.plan || 'monthly'); };
+  el('cgLook').onclick = () => hide('done');
+})();
 </script>
 </body>
 </html>

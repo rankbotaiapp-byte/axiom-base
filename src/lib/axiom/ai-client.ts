@@ -252,6 +252,54 @@ export async function hostLeadPhotoDataUrl(leadSlug: string, dataUrl: string): P
   return uploadToMedia(`leads-${leadSlug}`, `upload-${digest}.${ext}`, bytes, mime);
 }
 
+/** Copy a public web photo (lead website / Google) into our own storage so it never expires. */
+export async function hostLeadPhotoFromUrl(leadSlug: string, sourceUrl: string): Promise<string> {
+  const response = await fetch(sourceUrl, { redirect: "follow", signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) throw new Error("That photo could not be downloaded.");
+  const mime = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
+  const ext = LEAD_UPLOAD_TYPES[mime];
+  if (!ext) throw new Error("Pick a JPG, PNG or WebP photo.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.byteLength || bytes.byteLength > LEAD_UPLOAD_MAX_BYTES) throw new Error("That photo is empty or over 12 MB.");
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  return uploadToMedia(`leads-${leadSlug}`, `web-${digest}.${ext}`, bytes, mime);
+}
+
+/**
+ * /master cockpit "Axiom Upgrade Hero" (owner-only, behind assertAutopilotDesk, like
+ * recreateAnimatedHero): image edit of the lead's real photo with the locked Axiom
+ * prompt, hosted in our storage. Same source + prompt reuses the stored file.
+ */
+export async function generateAxiomUpgradeHero(input: {
+  leadSlug: string;
+  sourceImageUrl: string;
+  prompt: string;
+}): Promise<{ imageUrl: string; cached: boolean }> {
+  const still = input.sourceImageUrl.trim();
+  if (!/^https:\/\//.test(still)) throw new Error("The source photo must be a public https link");
+  const prompt = clipPrompt(input.prompt);
+  const slug = `leads-${input.leadSlug}`;
+  const digestId = generationDigest(["axiom-upgrade", fluxImg2ImgModel(), still, prompt]);
+  const fileName = `cache/axiom-upgrade-${digestId}.webp`;
+  const cachedUrl = await readGenerationCache(slug, fileName, digestId);
+  if (cachedUrl) return { imageUrl: cachedUrl, cached: true };
+  const remote = await replicatePredict(
+    fluxImg2ImgModel(),
+    {
+      prompt,
+      input_image: still,
+      aspect_ratio: "match_input_image",
+      output_format: "webp",
+      output_quality: 92,
+      safety_tolerance: 2,
+    },
+    IMAGE_WAIT_MS,
+  );
+  const imageUrl = await hostAsset(slug, fileName, remote, "image");
+  rememberGeneration(digestId, imageUrl);
+  return { imageUrl, cached: false };
+}
+
 async function linkStorefront(input: {
   shopSlug: string;
   imageUrl: string;

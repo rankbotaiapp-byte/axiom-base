@@ -196,6 +196,8 @@ export async function handleTwilioInboundSms(form: URLSearchParams) {
     try {
       const { suppressContact } = await import("./lifecycle.server");
       await suppressContact({ phone: from, reason: "stop" });
+      const { revokeSmsOptIn } = await import("./sms-opt-in.server");
+      await revokeSmsOptIn(from);
     } catch {
       /* optional */
     }

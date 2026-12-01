@@ -43,9 +43,14 @@ export async function POST(request: Request) {
       hoursStart?: unknown;
       hoursEnd?: unknown;
       skipReview?: unknown;
+      smsConsent?: unknown;
     } | null;
     const slug = cleanShopSlug(String(body?.slug ?? ""));
     if (!slug) return fail("UNKNOWN_SHOP", "Unknown shop", 400);
+    if (body?.smsConsent === true) {
+      const { recordSmsOptIn } = await import("@/lib/axiom/sms-opt-in.server");
+      await recordSmsOptIn(String(body?.ownerPhone ?? ""), "day1");
+    }
     const { saveDay1Onboarding } = await import("@/lib/axiom/sprint2-dispatch.server");
     const saved = await saveDay1Onboarding({
       slug,

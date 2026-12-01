@@ -86,6 +86,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (data.smsConsent === true && data.phone) {
+      const { recordSmsOptIn } = await import("@/lib/axiom/sms-opt-in.server");
+      await recordSmsOptIn(data.phone, "checkout");
+    }
     const session = await createTenantLicenseCheckout({
       slug: data.shopSlug,
       origin: (data.origin || requestOrigin()).replace(/\/$/, ""),

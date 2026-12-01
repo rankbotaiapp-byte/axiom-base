@@ -38,6 +38,10 @@ export async function POST(request: Request) {
   if (lead.contact.phone.replace(/\D/g, "").length < 7) {
     return NextResponse.json({ ok: false, error: "Add a phone number we can call." }, { status: 400 });
   }
+  if (lead.smsConsent === true) {
+    const { recordSmsOptIn } = await import("@/lib/axiom/sms-opt-in.server");
+    await recordSmsOptIn(lead.contact.phone, `form:${lead.sourceRoute.slice(0, 50)}`);
+  }
 
   const { hasMasterBypass } = await import("@/lib/axiom/autopilot.server");
   const isSimulated = honorSimulatedBooking({

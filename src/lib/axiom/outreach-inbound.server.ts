@@ -315,6 +315,7 @@ export async function handleOutreachInbound(request: Request): Promise<Response>
   }
 
   if (isMessagingOptOut(inbound)) {
+    await import("./sms-opt-in.server").then((mod) => mod.revokeSmsOptIn(from)).catch(() => undefined);
     const { quarantineLead } = await import("./outreach-quarantine.server");
     await quarantineLead({
       leadSlug: lead?.leadSlug || slugs[0],
