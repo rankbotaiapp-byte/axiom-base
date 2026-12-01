@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import type { IntakeQuestion, TenantStorefrontConfig } from "@/lib/schemas/tenant";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 
 export type LeadIntakePayload = {
   tenantId: string;
@@ -11,6 +12,8 @@ export type LeadIntakePayload = {
   answers: Record<string, string>;
   sourceRoute: string;
   isSimulated?: boolean;
+  /** Unchecked-by-default SMS opt-in; never required to book. */
+  smsConsent?: boolean;
 };
 
 type DrawerStatus = "idle" | "sending" | "sent" | "error";
@@ -58,6 +61,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
   const { conversion } = config;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<DrawerStatus>("idle");
   const [error, setError] = useState("");
@@ -65,6 +69,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
   useEffect(() => {
     if (!open) return;
     setAnswers(seedAnswers(config, serviceId, urgency));
+    setSmsConsent(false);
     setStatus("idle");
     setError("");
   }, [open, config, serviceId, urgency]);
@@ -116,6 +121,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
       answers,
       sourceRoute: `/t/${config.slug}`,
       isSimulated: false,
+      smsConsent,
     };
     setStatus("sending");
     setError("");
@@ -216,6 +222,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
                 onChange={(value) => setAnswer(question.id, value)}
               />
             ))}
+            <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />
             {status === "error" ? (
               <p role="alert" className="rounded-xl border border-[var(--secondaryAccent)]/50 bg-[#050507] px-3 py-2 text-sm text-[var(--secondaryAccent)]">
                 {error}

@@ -5,6 +5,7 @@ import { BadgeCheck, Bolt, Phone, Zap } from "lucide-react";
 import { OutreachCheckoutModal } from "@/components/plumbing/outreach-checkout-modal";
 import { StorefrontHelpFab } from "@/components/storefront/StorefrontHelpFab";
 import { LEAD_STORAGE_KEY } from "@/lib/axiom/funnel";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import {
   DEFAULT_ELECTRICIAN_OUTREACH,
   electricianHeroDefaults,
@@ -48,6 +49,7 @@ export function ElectricianOutreachLanding({
   const [urgency, setUrgency] = useState(config.urgency[0]?.id ?? "emergency");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -110,6 +112,7 @@ export function ElectricianOutreachLanding({
           },
           sourceRoute: `/t/${tenant.slug}?niche=electrical`,
           isSimulated: simulated,
+          smsConsent,
         }),
       });
       const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -233,6 +236,7 @@ export function ElectricianOutreachLanding({
               Address
               <input value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
             </label>
+            <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />
             {error ? <p className="eo-error">{error}</p> : null}
             {status ? <p className="eo-note">{status}</p> : null}
             <button type="submit" className="eo-btn eo-btn-book" disabled={busy}>

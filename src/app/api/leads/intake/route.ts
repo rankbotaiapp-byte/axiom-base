@@ -17,6 +17,7 @@ const IntakeSchema = z.object({
   answers: z.record(z.string().max(400)).default({}),
   sourceRoute: z.string().max(200),
   isSimulated: z.boolean().optional(),
+  smsConsent: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -27,6 +28,13 @@ export async function POST(request: Request) {
   }
 
   const lead = parsed.data;
+  // TCPA consent log: the unchecked box state plus when and where it was captured.
+  lead.answers = {
+    ...lead.answers,
+    sms_consent: lead.smsConsent === true ? "yes" : "no",
+    sms_consent_at: new Date().toISOString(),
+    sms_consent_source: lead.sourceRoute.slice(0, 200),
+  };
   if (lead.contact.phone.replace(/\D/g, "").length < 7) {
     return NextResponse.json({ ok: false, error: "Add a phone number we can call." }, { status: 400 });
   }

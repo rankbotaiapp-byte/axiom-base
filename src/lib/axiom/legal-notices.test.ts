@@ -11,7 +11,9 @@ import {
   TERMS_SMS_PROGRAM_CLAUSE,
   TRIAL_CHECKOUT_DISCLOSURE,
   UNLOCK_OFFER_COPY,
+  OPT_OUT_CONFIRMATION,
   appendMessagingNotice,
+  ensureSmsOptOut,
   finalizeOutreachBody,
   hasMessagingNotice,
   isMessagingHelp,
@@ -58,11 +60,28 @@ test("$1 unlock copy is one 14-day story with $150, lifetime, 1.5%, and STOP/HEL
   assert.match(TRIAL_CHECKOUT_DISCLOSURE, /HELP/);
 });
 
+test("every outbound SMS keeps 'Reply STOP to opt out' within the cap", () => {
+  assert.equal(ensureSmsOptOut("Booked Tue 9am."), "Booked Tue 9am. Reply STOP to opt out.");
+  const already = "Hi. Reply STOP to opt out, HELP for help.";
+  assert.equal(ensureSmsOptOut(already), already);
+  const long = ensureSmsOptOut("y".repeat(900), 640);
+  assert.ok(long.length <= 640);
+  assert.ok(long.endsWith("Reply STOP to opt out."));
+  assert.equal(ensureSmsOptOut(OPT_OUT_CONFIRMATION), OPT_OUT_CONFIRMATION);
+});
+
 test("STOP and cancel keywords count as an opt-out", () => {
   assert.equal(isMessagingOptOut("STOP"), true);
   assert.equal(isMessagingOptOut("Stop."), true);
   assert.equal(isMessagingOptOut("unsubscribe please"), true);
   assert.equal(isMessagingOptOut("thanks, booked for Tuesday"), false);
+  for (const word of ["QUIT", "END", "REVOKE", "OPT OUT", "opt-out", "OPTOUT", "CANCEL", "UNSUBSCRIBE"]) {
+    assert.equal(isMessagingOptOut(word), true, word);
+  }
+  assert.equal(isMessagingOptOut("option b please"), false);
+  assert.match(smsHelpReply(), /rankbotaiapp@gmail\.com/);
+  assert.match(smsHelpReply(), /\(541\) 890-8126/);
+  assert.match(smsHelpReply(), /Reply STOP to opt out/);
   assert.equal(isMessagingHelp("HELP"), true);
   assert.equal(isMessagingHelp("STOP"), false);
   assert.match(smsHelpReply("https://www.rankbotapp.com"), /\/privacy/);

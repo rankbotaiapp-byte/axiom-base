@@ -262,7 +262,8 @@ async function sendSms(to: string, body: string, mediaUrl = ""): Promise<SendRes
   if (!dest || dest.length < 8) return { status: "failed", detail: "Invalid destination phone number" };
   try {
     const auth = Buffer.from(`${sid}:${token}`).toString("base64");
-    const params = new URLSearchParams({ To: dest, From: from, Body: body.slice(0, 640) });
+    const { ensureSmsOptOut } = await import("./legal-notices");
+    const params = new URLSearchParams({ To: dest, From: from, Body: ensureSmsOptOut(body, 640) });
     if (mediaUrl) params.set("MediaUrl", mediaUrl);
     const callback = telemetryCallbackUrl();
     if (callback) params.set("StatusCallback", callback);

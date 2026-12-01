@@ -390,7 +390,10 @@ footer b{color:#cfd5db}
 .live span{color:var(--mut);font-size:14px}
 .live code{display:block;margin-top:10px;font-size:13px;color:#cfd5db;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--mut);line-height:1.45;margin-top:4px}
-.consent input{margin-top:3px;accent-color:var(--cyan)}
+.consent input{margin-top:3px;accent-color:var(--cyan);flex:none;width:18px;height:18px}
+.consent a{color:#dfe4e8;text-decoration:underline}
+.pb-consent{max-width:640px;margin:10px auto 0;padding:0 8px;text-align:left}
+body.lead-focus .pb-consent{display:none}
 .plans{display:grid;gap:10px;margin:4px 0 16px}
 .plan{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;border:1px solid var(--line);cursor:pointer;background:#0f1115}
 .plan input{accent-color:var(--gold)}
@@ -504,6 +507,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
       <select id="pbTrade" aria-label="Your trade"></select>
       <button class="btn">Preview Mine</button>
     </form>
+    <label class="consent pb-consent reveal" id="pbConsent"><input type="checkbox" id="pbSms"><span>I agree to receive automated SMS notifications, booking updates, and demo previews from Gear Guardian LLC (Axiom) at the phone number provided. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. View our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
     <div class="proof reveal"><span>No contracts</span><span>Cancel in one click</span><span>Your name &amp; number in 60 seconds</span></div>
   </div>
 
@@ -691,9 +695,10 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
 </div></section>
 </main>
 
-<footer><b>Gear Guardian LLC</b> · New Era Apps / Axiom · © <span id="yr"></span>
-  · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
-  · Reply STOP to opt out · HELP for help · START to resume</footer>
+<footer><b>Gear Guardian LLC</b> (DBA Axiom) · © <span id="yr"></span>
+  · <a href="/privacy" target="_top">Privacy Policy</a> · <a href="/terms" target="_top">Terms &amp; Conditions</a>
+  <br>8777 West Evans Creek Rd, Rogue River, OR 97537 · <a href="mailto:rankbotaiapp@gmail.com">rankbotaiapp@gmail.com</a> · <a href="tel:+15418908126">(541) 890-8126</a>
+  <br>SMS: Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.</footer>
 <div class="sticky-claim"><button class="btn gold" id="stickyClaim" data-unlock>Stop Missing Calls — Claim for $1</button></div>
 
 <div class="scrim" id="scrim"></div>
@@ -713,7 +718,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
       <h3>Where should jobs go?</h3><p>Bookings, calls and alerts route to you. Nothing is shown publicly except your business number.</p>
       <label class="fld" id="f2p">Owner cell<input id="fCell" type="tel" inputmode="tel" placeholder="(541) 555-0123" autocomplete="tel"><span class="err-msg">Enter a 10-digit cell number.</span></label>
       <label class="fld" id="f2e">Owner email<input id="fEmail" type="email" placeholder="you@shop.com" autocomplete="email"><span class="err-msg">Enter a valid email.</span></label>
-      <label class="consent"><input type="checkbox" id="fSms" checked>Text me booking alerts and call routing at this number. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help, START to resume.</label>
+      <label class="consent"><input type="checkbox" id="fSms"><span>I agree to receive automated SMS notifications, booking updates, and demo previews from Gear Guardian LLC (Axiom) at the phone number provided. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. View our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
     </div>
     <div class="stepx" data-s="3">
       <h3>Activate for $1</h3><p>14 days of full access. Then $150/mo or $1,500 lifetime. 1.5% on online card bookings.</p>
@@ -762,6 +767,7 @@ const AXIOM = {
         selectedTrade: payload.trade,
         leadId: payload.leadId || undefined,
         phone: payload.cell,
+        smsConsent: payload.smsConsent === true,
         email: payload.email,
         city: payload.city,
         origin: location.origin,
@@ -949,7 +955,7 @@ function bridge(i) {
 }
 
 /* ---------------- put the visitor's name inside the phones ---------------- */
-const lead = { id:qLeadId, idx:-1, name:qName, city:qCity, cell:qPhone, email:qEmail, sms:true, plan:'monthly', trade:null, licenseVerified:false };
+const lead = { id:qLeadId, idx:-1, name:qName, city:qCity, cell:qPhone, email:qEmail, sms:false, plan:'monthly', trade:null, licenseVerified:false };
 const funnelOpened = Date.now();
 function pingFunnel(event, extra) {
   const id = lead.id || qLeadId || qSlug;
@@ -1340,6 +1346,9 @@ function liveUpdate() {
   $('#cbarTitle').textContent = lead.name && active === lead.idx ? `${lead.name} · ${d.trade}` : `${d.tier} · ${d.trade}`;
 }
 $('#pbName').addEventListener('input', () => { clearTimeout(liveT); liveT = setTimeout(liveUpdate, 320); });
+/* SMS consent: unchecked by default; an active check here carries into the $1 funnel box */
+$('#pbSms').addEventListener('change', e => { lead.sms = e.target.checked; $('#fSms').checked = e.target.checked; });
+$('#fSms').addEventListener('change', e => { lead.sms = e.target.checked; $('#pbSms').checked = e.target.checked; });
 $('#pbPhone').addEventListener('input', e => {
   const raw = e.target.value;
   if (!/[a-z]/i.test(raw) && !raw.trim().startsWith('+')) e.target.value = typePhone(raw);

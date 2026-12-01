@@ -13,6 +13,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, X } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { SmsConsentField } from '@/components/legal/SmsConsentField'
 
 /* ───────────────────────── Config ───────────────────────── */
 
@@ -558,6 +559,7 @@ function ServiceRail({ onIntent }: { onIntent: (i: Intent) => void }) {
 function IntentSheet({ intent, onClose }: { intent?: Intent; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [smsConsent, setSmsConsent] = useState(false)
 
   // Sync URL state → native <dialog>.
   useEffect(() => {
@@ -587,6 +589,7 @@ function IntentSheet({ intent, onClose }: { intent?: Intent; onClose: () => void
     const data = new FormData(e.currentTarget)
     data.set('intent', intent)
     data.set('source', 'moto-elite')
+    data.set('smsConsent', smsConsent ? 'yes' : 'no')
     setState('sending')
     try {
       const res = await fetch(LEAD_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
@@ -643,6 +646,7 @@ function IntentSheet({ intent, onClose }: { intent?: Intent; onClose: () => void
                   placeholder="Current mods, goals, track days coming up…"
                 />
               </label>
+              <SmsConsentField checked={smsConsent} onChange={setSmsConsent} className="text-slate-400" />
               {state === 'error' && (
                 <p className="text-sm text-[#ff3b5c]">Couldn't send — check your connection and try again.</p>
               )}

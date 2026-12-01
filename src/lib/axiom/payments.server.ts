@@ -659,6 +659,8 @@ export async function createStorefrontUnlockCheckout(opts: {
   userId?: string;
   leadId?: string;
   phone?: string;
+  /** Unchecked-by-default SMS box on the landing funnel. undefined = not collected (legacy). */
+  smsConsent?: boolean;
   email?: string;
   city?: string;
   selectedTrade?: string;
@@ -692,6 +694,10 @@ export async function createStorefrontUnlockCheckout(opts: {
   if (opts.businessName) params.set("metadata[business_name]", opts.businessName.slice(0, 80));
   if (opts.niche) params.set("metadata[niche]", opts.niche.slice(0, 40));
   if (opts.phone) params.set("metadata[phone]", opts.phone.slice(0, 28));
+  if (typeof opts.smsConsent === "boolean") {
+    params.set("metadata[sms_consent]", opts.smsConsent ? "1" : "0");
+    params.set("metadata[sms_consent_at]", new Date().toISOString());
+  }
   if (opts.email) params.set("metadata[email]", opts.email.slice(0, 120));
   if (opts.city) params.set("metadata[city]", opts.city.slice(0, 80));
   const selectedTrade = (opts.selectedTrade || opts.niche || "").trim().slice(0, 40);
@@ -717,6 +723,7 @@ export async function createTenantLicenseCheckout(opts: {
   publishAfter?: boolean;
   leadId?: string;
   phone?: string;
+  smsConsent?: boolean;
   email?: string;
   city?: string;
   selectedTrade?: string;
@@ -1014,6 +1021,8 @@ async function fireUnlockWelcomeSms(
 ): Promise<void> {
   if (!isPaidStorefrontUnlockSession(object)) return;
   const meta = object?.metadata ?? {};
+  // Owner left the SMS consent box unchecked: no welcome text (email/dashboard still work).
+  if (meta.sms_consent === "0") return;
   try {
     const { sendUnlockWelcomeSms } = await import("./sprint2-dispatch.server");
     await sendUnlockWelcomeSms({

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Phone, Scissors } from "lucide-react";
 import { LEAD_STORAGE_KEY } from "@/lib/axiom/funnel";
+import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import {
   DEFAULT_BARBER_OUTREACH,
   barberHeroDefaults,
@@ -55,6 +56,7 @@ export function BarberOutreachLanding({
   const [slot, setSlot] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -101,6 +103,7 @@ export function BarberOutreachLanding({
           answers: { service: service?.title, time: slot, trade: "barber" },
           sourceRoute: `/t/${tenant.slug}?niche=barber`,
           isSimulated: outreachIsSimulatedSafe(),
+          smsConsent,
         }),
       }).catch(() => undefined);
     } finally {
@@ -231,6 +234,7 @@ export function BarberOutreachLanding({
               Phone
               <input value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" />
             </label>
+            <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />
             <button type="submit" className="bs-btn bs-btn-gold" disabled={busy}>
               CONFIRM BOOKING
             </button>

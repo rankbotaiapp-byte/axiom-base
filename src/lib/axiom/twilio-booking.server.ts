@@ -24,7 +24,8 @@ export async function sendSms(
   const e164 = toE164(to);
   if (!e164) return { ok: false, detail: "Invalid destination phone" };
   const origin = toE164(fromOverride || "") || auth.from;
-  const params = new URLSearchParams({ To: e164, From: origin, Body: body.slice(0, 1500) });
+  const { ensureSmsOptOut } = await import("./legal-notices");
+  const params = new URLSearchParams({ To: e164, From: origin, Body: ensureSmsOptOut(body, 1500) });
   try {
     const { resolvePublicAppOrigin } = await import("./public-app-url");
     const originUrl = resolvePublicAppOrigin();
