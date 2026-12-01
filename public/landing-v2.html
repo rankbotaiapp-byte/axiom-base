@@ -155,6 +155,8 @@ body.lead-focus .ph:not(.front){display:none!important}
 body.lead-focus .ph .catch{display:none}
 body.lead-focus .pbar{display:none}
 body.lead-focus .stage{height:420px}
+/* the shrunken stage would park the tier caption on top of the phone copy; .cbar below already names it */
+body.lead-focus .caption{display:none}
 body.lead-focus .trade-switch{display:block}
 .trade-switch{display:none;text-align:center;margin:10px 0 0;font-size:13px;color:var(--cyan);font-weight:700;cursor:pointer;background:none;border:0}
 .edit-details{display:none;margin-top:10px;font-size:13.5px;color:var(--cyan);font-weight:700;cursor:pointer;background:none;border:0}
@@ -839,8 +841,11 @@ const pills = $$('.pill');
 $('#pbTrade').innerHTML = DEMOS.map((d, i) => `<option value="${i}">${esc(d.trade)}</option>`).join('');
 
 /* scale each 390x844 demo to its bezel */
-const fitFrames = () => phones.forEach(p => { const f = p.querySelector('iframe'), w = p.querySelector('.frame').clientWidth; f.style.transform = `scale(${w/390})`; });
+const fitFrames = () => phones.forEach(p => { const f = p.querySelector('iframe'), w = p.querySelector('.frame').clientWidth; if (w > 0) f.style.transform = `scale(${w/390})`; });
 addEventListener('resize', fitFrames);
+/* lead-focus hides every phone but the front one; a lead that resolves after first paint (?b=&phone=)
+   un-hides its phone later, so refit whenever a bezel changes size instead of freezing at scale(0) */
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(fitFrames); phones.forEach(p => ro.observe(p.querySelector('.frame'))); }
 
 /* lazy-load: front + neighbours first, the rest once idle */
 const loaded = new Set();
@@ -1027,9 +1032,13 @@ function applyLeadHero(doc) {
        so nothing is trimmed; 16/9 only until a video reports its size */
     css.textContent = '.lead-hero{position:absolute;left:0;top:44px;width:100%;height:auto;aspect-ratio:auto 16/9;object-fit:cover;display:block;'
       + '-webkit-mask-image:linear-gradient(#000 90%,#0000);mask-image:linear-gradient(#000 90%,#0000)}'
-      + '@media (min-width:900px){.lead-hero{top:0;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}}';
+      + '@media (min-width:900px){.lead-hero{top:0;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}}'
+      /* the still already paints the shop name + number on its sign; below 900px the header sits on
+         top of it, so drop the header's name/phone text (call icon keeps its spot) */
+      + '@media (max-width:899px){body.has-lead-hero .hdr .brand-wrap{visibility:hidden}}';
     doc.head.appendChild(css);
   }
+  doc.body.classList.add('has-lead-hero');
   media.appendChild(el);
   if (motion) el.play && el.play().catch(() => {});
 }
