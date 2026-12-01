@@ -3,6 +3,7 @@ import { BusinessLookupError, readLandingLead } from "@/lib/axiom/business-looku
 import { defaultPlumbingLandingLead, parseLandingLeadQuery } from "@/lib/axiom/landing-preview";
 import { buildOutreachFollowUp, buildOutreachFollowUpSms } from "@/lib/axiom/conversion-copy";
 import { resolvePublicAppOrigin } from "@/lib/axiom/public-app-url";
+import { findCustomLeadHero } from "@/lib/axiom/custom-lead-heroes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,17 @@ export async function GET(request: Request) {
       slug: url.searchParams.get("slug"),
     });
     if (!leadId && !slug) {
+      /* ?b=&phone= preview links: only the hand-made hero comes back, never a dataset row. */
+      const name = (url.searchParams.get("b") ?? "").slice(0, 80);
+      const phone = (url.searchParams.get("phone") ?? "").slice(0, 40);
+      const assigned = name || phone ? findCustomLeadHero({ businessName: name, phone }) : null;
+      if (assigned) {
+        const lead = {
+          ...defaultPlumbingLandingLead(""),
+          hero: { source: "custom" as const, stillUrl: assigned.stillUrl, videoUrl: "" },
+        };
+        return NextResponse.json({ ok: true, lead, followUp: null });
+      }
       return NextResponse.json({ ok: false, error: "Pass lead_id or slug." }, { status: 400 });
     }
     let lead;

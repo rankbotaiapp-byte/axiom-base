@@ -6,6 +6,7 @@
 
 import { sheetTileUrl, sheetsForNiche, tilesForNiche, PRIMARY_NICHE } from "../../config/niche-sheets.ts";
 import { VISUAL_MODE_CUSTOM, VISUAL_STATUS_APPROVED } from "./outreach-desk.ts";
+import { findCustomLeadHero } from "./custom-lead-heroes.ts";
 
 export type LeadHeroInput = {
   leadSlug: string;
@@ -14,6 +15,9 @@ export type LeadHeroInput = {
   visualStatus?: string | null;
   heroImageUrl?: string | null;
   heroVideoUrl?: string | null;
+  /** Matched against the hand-made hero table (custom-lead-heroes.ts). */
+  businessName?: string | null;
+  phone?: string | null;
 };
 
 export type LeadHero =
@@ -53,6 +57,8 @@ export function resolveLeadHero(input: LeadHeroInput): LeadHero {
       : "";
     return { source: "custom", stillUrl: String(input.heroImageUrl).trim(), videoUrl };
   }
+  const assigned = findCustomLeadHero({ businessName: input.businessName, phone: input.phone });
+  if (assigned) return { source: "custom", stillUrl: assigned.stillUrl, videoUrl: "" };
   const niche = sheetsForNiche(input.niche).length ? String(input.niche) : PRIMARY_NICHE;
   const tiles = tilesForNiche(niche);
   const sheet = sheetsForNiche(niche)[0];

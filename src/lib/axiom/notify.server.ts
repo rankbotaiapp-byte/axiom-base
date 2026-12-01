@@ -81,7 +81,21 @@ async function record(
   }
 }
 
-async function sendEmail(to: string, subject: string, body: string): Promise<SendResult> {
+/** Hero still above the plain-text body; the image links to the storefront preview. */
+function heroEmailHtml(body: string, hero: { imageUrl: string; linkUrl?: string; alt?: string }): string {
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const img = `<img src="${esc(hero.imageUrl)}" width="600" alt="${esc(hero.alt ?? "")}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px">`;
+  const link = hero.linkUrl && /^https:\/\//i.test(hero.linkUrl) ? hero.linkUrl : "";
+  const text = esc(body).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`);
+  return `<div style="font:15px/1.55 Arial,sans-serif;color:#111;max-width:600px">${link ? `<a href="${esc(link)}">${img}</a>` : img}<div style="white-space:pre-wrap;margin-top:16px">${text}</div></div>`;
+}
+
+async function sendEmail(
+  to: string,
+  subject: string,
+  body: string,
+  hero?: { imageUrl: string; linkUrl?: string; alt?: string },
+): Promise<SendResult> {
   const key = env("RESEND_API_KEY");
   const from = env("RESEND_FROM");
   if (!key || !from) {
@@ -103,7 +117,7 @@ async function sendEmail(to: string, subject: string, body: string): Promise<Sen
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, reply_to: resendReplyTo(), to: [to], subject, text: body }),
+      body: JSON.stringify({ from, reply_to: resendReplyTo(), to: [to], subject, text: body, ...(hero?.imageUrl ? { html: heroEmailHtml(body, hero) } : {}) }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
@@ -210,12 +224,25 @@ export async function deliverOutreachMessage(input: {
   to: string;
   subject: string;
   body: string;
+  /** Public https hero still (custom-lead-heroes). SMS sends it as MMS; email shows it above the text. */
+  heroUrl?: string;
+  /** Storefront preview the email hero links to. */
+  previewUrl?: string;
+  businessName?: string;
 }): Promise<SendResult> {
-  if (input.channel === "email") return sendEmail(input.to, input.subject, input.body);
-  return sendSms(input.to, input.body);
+  const heroUrl = /^https:\/\//i.test(input.heroUrl ?? "") ? String(input.heroUrl) : "";
+  if (input.channel === "email") {
+    return sendEmail(
+      input.to,
+      input.subject,
+      input.body,
+      heroUrl ? { imageUrl: heroUrl, linkUrl: input.previewUrl, alt: input.businessName ? `${input.businessName} storefront` : "Your storefront" } : undefined,
+    );
+  }
+  return sendSms(input.to, input.body, heroUrl);
 }
 
-async function sendSms(to: string, body: string): Promise<SendResult> {
+async function sendSms(to: string, body: string, mediaUrl = ""): Promise<SendResult> {
   const sid = env("TWILIO_ACCOUNT_SID");
   const token = env("TWILIO_AUTH_TOKEN");
   const from = await resolveSmsFrom();
@@ -237,6 +264,7 @@ async function sendSms(to: string, body: string): Promise<SendResult> {
     const auth = Buffer.from(`${sid}:${token}`).toString("base64");
     const { ensureSmsOptOut } = await import("./legal-notices");
     const params = new URLSearchParams({ To: dest, From: from, Body: ensureSmsOptOut(body, 640) });
+    if (mediaUrl) params.set("MediaUrl", mediaUrl);
     const callback = telemetryCallbackUrl();
     if (callback) params.set("StatusCallback", callback);
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
