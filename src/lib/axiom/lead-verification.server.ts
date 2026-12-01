@@ -6,6 +6,7 @@ import {
   HERO_MIN_WIDTH,
   commandLeadMatchesNiche,
   commandLeadMatchesSearch,
+  parseLeadSearch,
   computePrimeScore,
   normalizeUsE164,
   parseHeroImageStatus,
@@ -166,7 +167,10 @@ export async function listCommandLeads(
   const limit = Math.min(120, Math.max(1, Math.floor(input.limit ?? 40)));
   const niche: CommandLeadNiche = input.niche === "electrical" || input.niche === "hvac" || input.niche === "all" ? input.niche : "plumbing";
   const search = String(input.search ?? "").trim().slice(0, 80);
-  const like = `%${search.replace(/[%_]/g, "")}%`;
+  // Searches hit the trigram index on the compact key (migration 0124): letters/digits only, lower case.
+  const parsed = parseLeadSearch(search);
+  const [t1, t2, t3] = parsed.terms.map((term) => `%${term}%`);
+  const hasSearch = Boolean(t1 || parsed.state);
   try {
     const featured = await sql<Record<string, unknown>>`
       select id, lead_slug, business_name, trade_type, trade_label, contact_name, contact_phone, contact_email,
@@ -188,8 +192,11 @@ export async function listCommandLeads(
       from preloaded_leads
       where claimed = false
         and (
-          business_name ilike '%stedfast%'
-          or (business_name ilike '%grants pass%' and (business_name ilike '%electric%' or trade_type ilike '%electric%'))
+          lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like '%stedfast%'
+          or (
+            lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like '%grantspass%'
+            and (business_name ilike '%electric%' or trade_type ilike '%electric%')
+          )
         )
       limit 12
     `;
@@ -213,11 +220,12 @@ export async function listCommandLeads(
         coalesce(has_website, false) as has_website
       from preloaded_leads
       where claimed = false
+        and ${t1 ? sql`lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like ${t1}` : sql`true`}
+        and ${t2 ? sql`lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like ${t2}` : sql`true`}
+        and ${t3 ? sql`lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like ${t3}` : sql`true`}
+        and ${parsed.state ? sql`upper(btrim(coalesce(state, ''))) = ${parsed.state}` : sql`true`}
         and (
-          ${search ? sql`(business_name ilike ${like} or city ilike ${like} or contact_phone ilike ${like} or contact_name ilike ${like})` : sql`true`}
-        )
-        and (
-          ${niche === "all" || search ? sql`true` : sql`(trade_type ~* ${matchers} or trade_label ~* ${matchers} or business_name ~* ${matchers})`}
+          ${niche === "all" || hasSearch ? sql`true` : sql`(trade_type ~* ${matchers} or trade_label ~* ${matchers} or business_name ~* ${matchers})`}
         )
       order by prime_score desc, county asc, lead_slug asc
       limit ${limit * 4}
@@ -265,7 +273,8 @@ export function finalizeCommandLeads(
     if (niche === "all") return true;
     return commandLeadMatchesNiche(lead, niche);
   });
-  return sortCommandLeads(filterCommandLeads(filtered, input.filter), niche, search)
+  // A typed search is explicit intent: show every match, not only those above the prime-score bar.
+  return sortCommandLeads(filterCommandLeads(filtered, search ? "all" : input.filter), niche, search)
     .map(withPrimeConversion)
     .slice(0, input.limit ?? 40);
 }

@@ -219,7 +219,8 @@ export function DailyCockpit({ attached }: { attached: boolean }) {
                   <option value="">Any trade</option>
                   {snap?.filters.trades.map((t) => (
                     <option key={t.value} value={t.value}>
-                      {t.value} ({t.count})
+                      {t.value}
+                      {t.count ? ` (~${t.count.toLocaleString()})` : ""}
                     </option>
                   ))}
                 </select>
@@ -229,7 +230,8 @@ export function DailyCockpit({ attached }: { attached: boolean }) {
                   <option value="">Any state</option>
                   {snap?.filters.states.map((s) => (
                     <option key={s.value} value={s.value}>
-                      {s.value} ({s.count})
+                      {s.value}
+                      {s.count ? ` (~${s.count.toLocaleString()})` : ""}
                     </option>
                   ))}
                 </select>

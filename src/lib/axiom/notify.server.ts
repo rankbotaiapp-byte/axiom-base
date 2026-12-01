@@ -135,6 +135,11 @@ async function sendEmail(
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
+      // Keep Resend's own reason (e.g. "domain is not verified") so the desk shows why; it never contains secrets.
+      const reason = await res
+        .json()
+        .then((j: { message?: unknown; name?: unknown }) => String(j?.message || j?.name || "").replace(/\s+/g, " ").slice(0, 160))
+        .catch(() => "");
       const fail = {
         status: "failed" as const,
         detail: formatNotifyDispatchDetail({
@@ -143,7 +148,7 @@ async function sendEmail(
           status: "failed",
           provider: "resend",
           providerId: "",
-          error: "Email provider rejected the message",
+          error: `Email provider rejected the message (HTTP ${res.status}${reason ? `: ${reason}` : ""})`,
         }),
       };
       logNotifyDispatch({ channel: "email", to, status: "failed", provider: "resend", providerId: "", error: fail.detail });

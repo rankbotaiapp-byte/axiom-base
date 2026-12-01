@@ -496,29 +496,88 @@ export async function readCockpit(request: Request): Promise<CockpitSnapshot> {
     heroesReady: today.filter((lead) => lead.heroStatus === "ready").length,
     approvedWaiting: leads.filter((lead) => lead.approved && !lead.emailedAt).length,
   };
-  const trades = await sql<{ value: string; n: number }>`
-    select lower(coalesce(nullif(btrim(niche), ''), trade_type, '')) as value, count(*)::int as n
-    from preloaded_leads
-    where claimed = false and coalesce(contact_email, '') like '%_@_%._%'
-    group by 1 having lower(coalesce(nullif(btrim(niche), ''), trade_type, '')) <> ''
-    order by n desc limit 25
-  `.catch(() => [] as { value: string; n: number }[]);
-  const states = await sql<{ value: string; n: number }>`
-    select upper(btrim(state)) as value, count(*)::int as n
-    from preloaded_leads
-    where claimed = false and btrim(coalesce(state, '')) <> '' and coalesce(contact_email, '') like '%_@_%._%'
-    group by 1 order by n desc limit 25
-  `.catch(() => [] as { value: string; n: number }[]);
   return {
     stats,
     headline: executiveHeadline(stats),
     nextAction: nextRecommendedAction(stats),
     leads,
-    filters: {
+    filters: await readFilterOptions(sql),
+  };
+}
+
+type FilterOption = { value: string; count: number };
+let filterCache: { at: number; value: CockpitSnapshot["filters"] } | null = null;
+const FILTER_TTL_MS = 15 * 60_000;
+
+/**
+ * Trade/state dropdowns. preloaded_leads has ~1.1M rows, so an exact GROUP BY takes 8–10 s.
+ * Postgres's own column statistics (pg_stats) give the common values and approximate counts
+ * instantly; the exact query is only a fallback when the table has never been analyzed.
+ */
+async function readFilterOptions(sql: Sql): Promise<CockpitSnapshot["filters"]> {
+  if (filterCache && Date.now() - filterCache.at < FILTER_TTL_MS) return filterCache.value;
+  const merge = (pairs: { value: string; count: number }[], norm: (v: string) => string): FilterOption[] => {
+    const totals = new Map<string, number>();
+    for (const { value, count } of pairs) {
+      const key = norm(value);
+      if (key) totals.set(key, (totals.get(key) ?? 0) + count);
+    }
+    return [...totals.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count).slice(0, 25);
+  };
+  let value: CockpitSnapshot["filters"] = { trades: [], states: [] };
+  try {
+    const rows = await sql<{ attname: string; vals: string[] | null; freqs: number[] | null; total: number }>`
+      select s.attname,
+             array_to_json(s.most_common_vals::text::text[]) as vals,
+             array_to_json(s.most_common_freqs) as freqs,
+             (select greatest(c.reltuples, 0) from pg_class c where c.oid = 'preloaded_leads'::regclass)::float8 as total
+      from pg_stats s
+      where s.schemaname = current_schema() and s.tablename = 'preloaded_leads' and s.attname in ('niche', 'trade_type', 'state')
+    `;
+    const pairs = (name: string) => {
+      const row = rows.find((r) => r.attname === name);
+      const vals = Array.isArray(row?.vals) ? row!.vals : [];
+      const freqs = Array.isArray(row?.freqs) ? row!.freqs : [];
+      return vals.map((v, i) => ({ value: String(v ?? ""), count: Math.round(Number(freqs[i] ?? 0) * Number(row?.total ?? 0)) }));
+    };
+    value = {
+      trades: merge([...pairs("niche"), ...pairs("trade_type")], (v) => v.trim().toLowerCase()),
+      states: merge(pairs("state"), (v) => v.trim().toUpperCase()),
+    };
+  } catch {
+    /* pg_stats unreadable: fall through to the exact query */
+  }
+  if (!value.trades.length) {
+    const trades = await sql<{ value: string; n: number }>`
+      select lower(coalesce(nullif(btrim(niche), ''), trade_type, '')) as value, count(*)::int as n
+      from preloaded_leads where claimed = false
+      group by 1 having lower(coalesce(nullif(btrim(niche), ''), trade_type, '')) <> ''
+      order by n desc limit 25
+    `.catch(() => [] as { value: string; n: number }[]);
+    const states = await sql<{ value: string; n: number }>`
+      select upper(btrim(state)) as value, count(*)::int as n
+      from preloaded_leads where claimed = false and btrim(coalesce(state, '')) <> ''
+      group by 1 order by n desc limit 25
+    `.catch(() => [] as { value: string; n: number }[]);
+    value = {
       trades: trades.map((t) => ({ value: t.value, count: t.n })),
       states: states.map((s) => ({ value: s.value, count: s.n })),
-    },
-  };
+    };
+  }
+  if (!value.states.length) {
+    // No column stats for state: list distinct values with a loose index scan (<1 s, no counts).
+    const states = await sql<{ state: string }>`
+      with recursive s as (
+        (select state from preloaded_leads where state is not null order by state limit 1)
+        union all
+        select (select p.state from preloaded_leads p where p.state > s.state order by p.state limit 1) from s where s.state is not null
+      )
+      select state from s where state is not null
+    `.catch(() => [] as { state: string }[]);
+    value = { ...value, states: merge(states.map((s) => ({ value: s.state, count: 0 })), (v) => v.trim().toUpperCase()) };
+  }
+  filterCache = { at: Date.now(), value };
+  return value;
 }
 
 function pacificToday(): string {
