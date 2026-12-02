@@ -5,6 +5,7 @@ import { AutopilotError, assertAutopilotDesk } from "./autopilot.server";
 import { generateAxiomUpgradeHero, hostLeadPhotoDataUrl, hostLeadPhotoFromUrl } from "./ai-client";
 import {
   axiomUpgradePrompt,
+  sanitizeHeroTwist,
   effectiveDailyCap,
   executiveHeadline,
   extractImageCandidates,
@@ -327,12 +328,12 @@ export async function setCockpitSource(
   return toLead(await requireRow(sql, row.lead_slug), publicOrigin());
 }
 
-export async function upgradeCockpitHero(request: Request, slug: string): Promise<CockpitLead> {
+export async function upgradeCockpitHero(request: Request, slug: string, twist?: unknown): Promise<CockpitLead> {
   await assertAutopilotDesk(request);
   const sql = await getSql();
   const row = await requireRow(sql, slug);
   if (!/^https:\/\//i.test(row.source_url ?? "")) throw new AutopilotError(400, "Pick or drop a photo for this lead first.");
-  const prompt = axiomUpgradePrompt({ businessName: row.business_name, niche: row.trade });
+  const prompt = axiomUpgradePrompt({ businessName: row.business_name, niche: row.trade, twist: sanitizeHeroTwist(twist) });
   let imageUrl: string;
   try {
     imageUrl = (await generateAxiomUpgradeHero({ leadSlug: row.lead_slug, sourceImageUrl: row.source_url, prompt })).imageUrl;

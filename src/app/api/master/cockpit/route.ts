@@ -34,6 +34,7 @@ type Body = {
   url?: unknown;
   dataUrl?: unknown;
   approved?: unknown;
+  twist?: unknown;
 };
 
 /** Every cockpit action. All of them are owner-only (assertAutopilotDesk) and none sends anything. */
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       case "source":
         return Response.json({ ok: true, lead: await setCockpitSource(request, slug, { url: body.url, dataUrl: body.dataUrl }) });
       case "upgrade":
-        return Response.json({ ok: true, lead: await upgradeCockpitHero(request, slug) });
+        return Response.json({ ok: true, lead: await upgradeCockpitHero(request, slug, body.twist) });
       case "preview":
         return Response.json({ ok: true, email: await previewCockpitEmail(request, slug) });
       case "approve":

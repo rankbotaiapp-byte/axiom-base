@@ -8,7 +8,8 @@ import { ConversionDrawer } from "./ConversionDrawer";
 import { HeroMediaSlot } from "./HeroMediaSlot";
 import { CinematicMediaFrame } from "./CinematicMediaFrame";
 import { StorefrontHelpFab } from "./StorefrontHelpFab";
-import { BehavioralCloser } from "./BehavioralCloser";
+import { IntentAssist } from "./IntentAssist";
+import { isFunnelContext, type FunnelContext } from "@/lib/axiom/intent-timeline";
 import { resolveCinemaGrade } from "@/lib/axiom/cinematic-media";
 import { UnlockCheckoutButton } from "./UnlockCheckoutButton";
 import type { UnlockPhase } from "@/lib/axiom/hydrate-storefront";
@@ -26,6 +27,10 @@ type StorefrontRendererProps = {
   initialUrgency?: boolean;
   phase?: UnlockPhase;
   proofSlots?: ShopProofSlots | null;
+  /** Pins the intent assist's funnel context (`?ctx=emergency|seasonal|proof|counter`). */
+  funnelContext?: FunnelContext | string | null;
+  /** Shows the intent debug panel (`?intent_debug=1`). */
+  intentDebug?: boolean;
 };
 
 type DrawerRequest = {
@@ -42,6 +47,8 @@ export function StorefrontRenderer({
   initialUrgency = false,
   phase = "published",
   proofSlots = null,
+  funnelContext = null,
+  intentDebug = false,
 }: StorefrontRendererProps) {
   const [drawer, setDrawer] = useState<DrawerRequest | null>(initialUrgency ? { serviceId: null, urgency: true } : null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -194,7 +201,7 @@ export function StorefrontRenderer({
 
       <main>
         {plumbingLoop || electricalLoop ? null : (
-        <section className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[1.05fr_0.95fr] md:items-center md:py-12">
+        <section data-axiom-section="hero" className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[1.05fr_0.95fr] md:items-center md:py-12">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primaryAccent)]">{config.hero.eyebrow}</p>
             <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{config.hero.headline}</h1>
@@ -233,7 +240,7 @@ export function StorefrontRenderer({
         </section>
         )}
 
-        <section className="border-y border-white/10 bg-[var(--surfaceBg)]">
+        <section data-axiom-section="trust" className="border-y border-white/10 bg-[var(--surfaceBg)]">
           <div className="mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-5">
             <TrustFact label="License" value={trust.licenseNumber || "On file"} />
             <TrustFact label="Coverage" value={trust.insuredAndBonded ? "Insured & bonded" : "Ask for proof"} />
@@ -246,7 +253,7 @@ export function StorefrontRenderer({
           </div>
         </section>
 
-        <section id="book" className="mx-auto max-w-6xl px-4 py-12">
+        <section id="book" data-axiom-section="services" className="mx-auto max-w-6xl px-4 py-12">
           <h2 className="text-2xl font-semibold tracking-tight">Services</h2>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             {config.services.map((service) => (
@@ -279,7 +286,7 @@ export function StorefrontRenderer({
 
         {proofSlots ? <StorefrontProofSlots slots={proofSlots} bookHref={`/${config.slug}/book`} /> : null}
 
-        <section className="mx-auto max-w-6xl px-4 pb-12">
+        <section data-axiom-section="proof" className="mx-auto max-w-6xl px-4 pb-12">
           <h2 className="text-2xl font-semibold tracking-tight">Proof of work</h2>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             {(proofSlots?.beforeAfter.length
@@ -302,7 +309,7 @@ export function StorefrontRenderer({
           </div>
         </section>
 
-        <footer className="border-t border-white/10 bg-[var(--surfaceBg)]">
+        <footer data-axiom-section="contact" className="border-t border-white/10 bg-[var(--surfaceBg)]">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8">
             <h2 className="text-xl font-semibold">Service area</h2>
             <ul className="flex flex-wrap gap-2">
@@ -336,9 +343,20 @@ export function StorefrontRenderer({
         serviceId={drawer?.serviceId ?? null}
         urgency={drawer?.urgency ?? false}
       />
-      <BehavioralCloser
-        onTrigger={(reasons) => {
-          setHelpPulse(reasons.includes("after_hours") || reasons.includes("exit_intent"));
+      <IntentAssist
+        scope={config.slug}
+        shopName={config.businessName}
+        phone={conversion.displayPhone}
+        niche={[config.slug, config.licenseBadge, ...config.services.map((service) => service.title)].join(" ")}
+        context={isFunnelContext(funnelContext) ? funnelContext : null}
+        urgent={initialUrgency}
+        blocked={drawer !== null || helpOpen}
+        debug={intentDebug}
+        onBook={() => openBooking()}
+        onEmergency={() => openEmergency()}
+        onCallback={() => openBooking()}
+        onHelp={() => {
+          setHelpPulse(false);
           setHelpOpen(true);
         }}
       />

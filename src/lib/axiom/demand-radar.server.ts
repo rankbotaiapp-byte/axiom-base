@@ -22,6 +22,7 @@ import {
   type StagedWeeklyPost,
 } from "./demand-radar.ts";
 import { parseOutreachMode } from "./outreach-queue.ts";
+import { FUNNEL_CTA } from "./daily-brief.ts";
 import { resolvePublicAppOrigin } from "./public-app-url.ts";
 
 export type { ApprovalPack, ApprovalPost };
@@ -112,21 +113,41 @@ async function insertStagedPost(input: {
   post: StagedWeeklyPost;
 }): Promise<boolean> {
   const sql = await getSql();
+  const id = newId("soc");
+  const cta = FUNNEL_CTA[input.post.funnel];
   try {
     await sql`
       insert into shop_social_posts (
         id, shop_id, asset_id, caption, channels, status, created_at,
-        demand_signal_id, scheduled_for, seasonal_theme, source_video_hash, approval_token
+        demand_signal_id, scheduled_for, seasonal_theme, source_video_hash, approval_token,
+        funnel, cta_kind, cta_label
       ) values (
-        ${newId("soc")}, ${input.shopId}, ${input.post.clipHint}, ${input.post.caption},
+        ${id}, ${input.shopId}, ${input.post.clipHint}, ${input.post.caption},
         ${JSON.stringify(input.post.channels)}, ${"pending_approval"}, now(),
         ${input.post.demandSignalId}, ${input.post.scheduledFor},
-        ${input.post.seasonalTheme}, ${input.post.sourceVideoHash}, ${input.token}
+        ${input.post.seasonalTheme}, ${input.post.sourceVideoHash}, ${input.token},
+        ${input.post.funnel}, ${cta.kind}, ${cta.label}
       )
     `;
     return true;
   } catch {
-    return false;
+    // Before migration 0124 the funnel columns don't exist; stage untagged rather than not at all.
+    try {
+      await sql`
+        insert into shop_social_posts (
+          id, shop_id, asset_id, caption, channels, status, created_at,
+          demand_signal_id, scheduled_for, seasonal_theme, source_video_hash, approval_token
+        ) values (
+          ${id}, ${input.shopId}, ${input.post.clipHint}, ${input.post.caption},
+          ${JSON.stringify(input.post.channels)}, ${"pending_approval"}, now(),
+          ${input.post.demandSignalId}, ${input.post.scheduledFor},
+          ${input.post.seasonalTheme}, ${input.post.sourceVideoHash}, ${input.token}
+        )
+      `;
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -229,19 +250,33 @@ export async function loadApprovalPack(slug: string, token: string): Promise<App
   `.catch(() => []);
   const shop = shops[0];
   if (!shop) return null;
-  const posts = await sql<{
+  type PostRow = {
     id: string;
     caption: string;
     seasonal_theme: string;
     scheduled_for: string | null;
     source_video_hash: string;
     status: string;
-  }>`
-    select id, caption, seasonal_theme, scheduled_for::text, source_video_hash, status
-    from shop_social_posts
-    where shop_id = ${shop.id} and approval_token = ${key} and status = ${"pending_approval"}
-    order by scheduled_for asc nulls last, created_at asc
-  `.catch(() => []);
+    funnel?: string;
+    cta_label?: string;
+    cta_url?: string;
+    image_url?: string;
+  };
+  // Funnel/CTA/tile columns arrive with migration 0124; fall back to the base columns before it runs.
+  const posts =
+    (await sql<PostRow>`
+      select id, caption, seasonal_theme, scheduled_for::text, source_video_hash, status,
+             funnel, cta_label, cta_url, image_url
+      from shop_social_posts
+      where shop_id = ${shop.id} and approval_token = ${key} and status = ${"pending_approval"}
+      order by scheduled_for asc nulls last, created_at asc
+    `.catch(() => null)) ??
+    (await sql<PostRow>`
+      select id, caption, seasonal_theme, scheduled_for::text, source_video_hash, status
+      from shop_social_posts
+      where shop_id = ${shop.id} and approval_token = ${key} and status = ${"pending_approval"}
+      order by scheduled_for asc nulls last, created_at asc
+    `.catch(() => [] as PostRow[]));
   if (!posts.length) return null;
   return {
     slug: shop.slug,
@@ -254,6 +289,9 @@ export async function loadApprovalPack(slug: string, token: string): Promise<App
       scheduledFor: row.scheduled_for,
       sourceVideoHash: row.source_video_hash,
       status: row.status,
+      ...(row.funnel
+        ? { funnel: row.funnel, ctaLabel: row.cta_label ?? "", ctaUrl: row.cta_url ?? "", imageUrl: row.image_url ?? "" }
+        : {}),
     })),
   };
 }

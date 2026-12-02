@@ -11,8 +11,8 @@ export type { OutreachTenant };
 export const ELECTRICIAN_OUTREACH_SLUG = "electricians-outreach";
 export const ELECTRICIAN_GENERIC_NAME = "YOUR ELECTRIC CO.";
 
-export const ELECTRICIAN_HERO_LOOP = "/media/electrician-hero-loop.mp4";
-export const ELECTRICIAN_HERO_POSTER = "/media/electrician-hero-poster.jpg";
+export const ELECTRICIAN_HERO_LOOP = "/media/electrician-hero-animation.mp4";
+export const ELECTRICIAN_HERO_POSTER = "/media/hero-poster.jpg";
 export const ELECTRICIAN_HERO_LOOP_FALLBACK = "/media/hero-loop.mp4";
 export const ELECTRICIAN_HERO_POSTER_FALLBACK = "/media/hero-poster.jpg";
 

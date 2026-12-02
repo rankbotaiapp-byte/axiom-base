@@ -54,9 +54,27 @@ export function cockpitPreviewUrl(slug: string, niche: string | null | undefined
  * Locked Axiom hero style for the Replicate image edit. Preserve-first: the real
  * people, vehicle and building stay; only lighting and edge treatment change.
  */
-export function axiomUpgradePrompt(input: { businessName: string; niche?: string | null }): string {
+export const HERO_TWIST_MAX = 160;
+
+/**
+ * Owner's optional one-line "twist" for the Axiom Upgrade (e.g. "snowy evening, holiday lights").
+ * Plain text only: control characters, quotes, backticks and angle brackets become spaces,
+ * whitespace collapses, capped at HERO_TWIST_MAX. Returns "" when nothing usable is left.
+ */
+export function sanitizeHeroTwist(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\u0000-\u001f\u007f"<>`]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, HERO_TWIST_MAX)
+    .trim();
+}
+
+export function axiomUpgradePrompt(input: { businessName: string; niche?: string | null; twist?: string | null }): string {
   const name = input.businessName.replace(/\s+/g, " ").trim().slice(0, 80) || "the business";
   const trade = nicheParam(input.niche);
+  const twist = sanitizeHeroTwist(input.twist);
   return [
     `Re-light this exact photograph of ${name} (${trade}) as a premium twilight hero image.`,
     "Preserve every real person, face, vehicle, building, sign and structure exactly as photographed: same geometry, same proportions, same layout.",
@@ -65,6 +83,7 @@ export function axiomUpgradePrompt(input: { businessName: string; niche?: string
     "Lighting: deep blue twilight sky, warm practical lights on, clean reflections.",
     "Add thin electric cyan (#00ffcc) and solar gold (#FFE500) perimeter edge lighting tracing the vehicle and storefront outlines.",
     "Under any vehicle add a neon underglow with softly illuminated light smoke hugging the ground.",
+    ...(twist ? [`Owner's styling note (apply only if it does not break the rules above): ${twist}.`] : []),
     "Photorealistic, high detail, no text overlays, no watermarks.",
   ].join(" ");
 }

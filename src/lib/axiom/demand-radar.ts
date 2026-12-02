@@ -36,6 +36,11 @@ export type ApprovalPost = {
   scheduledFor: string | null;
   sourceVideoHash: string;
   status: string;
+  /** Daily-brief drafts only (migration 0124). */
+  funnel?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  imageUrl?: string;
 };
 
 export type ApprovalPack = {
@@ -46,6 +51,8 @@ export type ApprovalPack = {
 };
 
 export type StagedWeeklyPost = {
+  /** Structured funnel tag (same vocabulary as the daily brief). */
+  funnel: "emergency" | "seasonal_holiday" | "proof_quote" | "counter_competitor";
   caption: string;
   seasonalTheme: string;
   scheduledFor: string;
@@ -278,6 +285,17 @@ export function captionForPost(input: {
   });
 }
 
+/** Weather → emergency, holiday/seasonal → seasonal_holiday, evergreen/manual → proof_quote. */
+export function funnelForSignal(
+  signal: Pick<DemandSignal, "signalType" | "urgencyScore">,
+  evergreen = false,
+): StagedWeeklyPost["funnel"] {
+  if (evergreen) return "proof_quote";
+  if (signal.signalType === "weather" && signal.urgencyScore >= 70) return "emergency";
+  if (signal.signalType === "holiday" || signal.signalType === "seasonal" || signal.signalType === "weather") return "seasonal_holiday";
+  return "proof_quote";
+}
+
 export function weekSchedule(now: Date, count: number): Date[] {
   const n = Math.min(WEEKLY_POST_MAX, Math.max(WEEKLY_POST_MIN, count));
   const start = new Date(now.getTime() + 24 * 3600_000);
@@ -333,6 +351,7 @@ export function stageWeeklyPosts(input: {
     if (seen.has(hash)) continue;
     seen.add(hash);
     staged.push({
+      funnel: funnelForSignal(signal, signal.id === evergreen.id),
       caption: captionForPost({
         shopName: input.shopName,
         city: input.city,

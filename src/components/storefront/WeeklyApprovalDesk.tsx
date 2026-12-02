@@ -73,8 +73,19 @@ export function WeeklyApprovalDesk({ pack }: WeeklyApprovalDeskProps) {
         ) : null}
         {rows.map((row) => (
           <article key={row.id} className="grid gap-3 rounded-2xl border border-white/12 bg-[#0B0D12] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">{row.seasonalTheme}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">
+              {row.funnel ? row.funnel.replace(/_/g, " ") : row.seasonalTheme}
+            </p>
             <p className="text-xs text-white/45">{row.scheduledFor ? row.scheduledFor.slice(0, 10) : "unscheduled"}</p>
+            {row.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={row.imageUrl} alt="" loading="lazy" className="aspect-square w-32 rounded-lg border border-white/10 object-cover" />
+            ) : null}
+            {row.ctaLabel ? (
+              <p className="text-xs text-white/60">
+                Button: <span className="text-[#00ffcc]">{row.ctaLabel}</span>
+              </p>
+            ) : null}
             <label className="grid gap-1 text-xs text-white/55">
               Caption
               <textarea

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  HERO_TWIST_MAX,
   axiomUpgradePrompt,
+  sanitizeHeroTwist,
   cockpitPreviewUrl,
   effectiveDailyCap,
   executiveHeadline,
@@ -83,6 +85,21 @@ test("upgrade prompt locks preservation and the Axiom lighting", () => {
   for (const phrase of ["Preserve every real person", "Do not add or invent mountains, forests", "#00ffcc", "#FFE500", "neon underglow", "light smoke", "twilight", "legible"]) {
     assert.ok(prompt.includes(phrase), phrase);
   }
+});
+
+test("upgrade twist is optional, sanitized, capped and comes after the preservation rules", () => {
+  const plain = axiomUpgradePrompt({ businessName: "Eagle Plumbing", niche: "plumbing" });
+  assert.ok(!plain.includes("styling note"));
+  assert.equal(axiomUpgradePrompt({ businessName: "Eagle Plumbing", niche: "plumbing", twist: "   " }), plain);
+
+  const twisted = axiomUpgradePrompt({ businessName: "Eagle Plumbing", niche: "plumbing", twist: "snowy evening,\n holiday lights" });
+  assert.ok(twisted.includes("styling note (apply only if it does not break the rules above): snowy evening, holiday lights."));
+  assert.ok(twisted.indexOf("Preserve every real person") < twisted.indexOf("styling note"));
+  assert.ok(twisted.endsWith("no text overlays, no watermarks."));
+
+  assert.equal(sanitizeHeroTwist('<script>"x"</script>`'), "script x /script");
+  assert.equal(sanitizeHeroTwist(42), "");
+  assert.equal(sanitizeHeroTwist("a".repeat(400)).length, HERO_TWIST_MAX);
 });
 
 test("image candidates: og:image first, skips logos, icons and tiny images", () => {

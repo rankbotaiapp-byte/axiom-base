@@ -191,6 +191,8 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
             : config
         }
         initialUrgency={flag(query.urgent) || flag(query.emergency)}
+        funnelContext={first(query.ctx) || null}
+        intentDebug={flag(query.intent_debug)}
         phase={phase}
         proofSlots={proofSlots}
       />

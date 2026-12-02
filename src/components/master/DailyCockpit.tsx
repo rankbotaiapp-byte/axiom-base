@@ -404,6 +404,7 @@ function LeadCard({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"" | "photos" | "source" | "upgrade" | "remove">("");
   const [dragging, setDragging] = useState(false);
+  const [twist, setTwist] = useState("");
 
   async function findPhotos() {
     setBusy("photos");
@@ -418,7 +419,7 @@ function LeadCard({
     }
   }
 
-  async function useSource(input: { url?: string; dataUrl?: string }) {
+  async function applySource(input: { url?: string; dataUrl?: string }) {
     setBusy("source");
     try {
       const res = await call<{ lead: Lead }>({ body: { action: "source", slug: lead.slug, ...input } });
@@ -431,10 +432,10 @@ function LeadCard({
     }
   }
 
-  async function useFile(file: File | null) {
+  async function applyFile(file: File | null) {
     if (!file) return;
     try {
-      await useSource({ dataUrl: await fileToDataUrl(file) });
+      await applySource({ dataUrl: await fileToDataUrl(file) });
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not read that image.");
     }
@@ -443,7 +444,7 @@ function LeadCard({
   async function upgrade() {
     setBusy("upgrade");
     try {
-      const res = await call<{ lead: Lead }>({ body: { action: "upgrade", slug: lead.slug } }, 240_000);
+      const res = await call<{ lead: Lead }>({ body: { action: "upgrade", slug: lead.slug, twist: twist.trim() } }, 240_000);
       onChange(res.lead);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Axiom Upgrade failed.");
@@ -471,7 +472,7 @@ function LeadCard({
         const file = imageFrom(e.clipboardData?.items);
         if (file) {
           e.preventDefault();
-          void useFile(file);
+          void applyFile(file);
         }
       }}
       onDragOver={(e: DragEvent<HTMLLIElement>) => {
@@ -482,7 +483,7 @@ function LeadCard({
       onDrop={(e: DragEvent<HTMLLIElement>) => {
         e.preventDefault();
         setDragging(false);
-        void useFile(imageFrom(e.dataTransfer?.files));
+        void applyFile(imageFrom(e.dataTransfer?.files));
       }}
       className={`rounded-xl border p-4 outline-none focus:border-[#00ffcc] ${
         dragging ? "border-[#FFE500] bg-[#FFE500]/[0.06]" : lead.approved ? "border-[#39ff88]/50 bg-[#39ff88]/[0.03]" : "border-white/12 bg-white/[0.02]"
@@ -522,7 +523,7 @@ function LeadCard({
                   key={url}
                   type="button"
                   disabled={busy !== ""}
-                  onClick={() => void useSource({ url })}
+                  onClick={() => void applySource({ url })}
                   className="aspect-video overflow-hidden rounded-md border border-white/15 hover:border-[#00ffcc]"
                   title="Use this photo"
                 >
@@ -536,13 +537,35 @@ function LeadCard({
         </div>
       ) : null}
 
+      {/* Chat-style twist: type one line, press Enter (or tap Axiom Upgrade Hero). Owner-only, one paid call per submit. */}
+      <form
+        className="mt-3 flex items-center gap-2 rounded-lg border border-white/12 bg-black/30 px-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy === "" && lead.sourceUrl) void upgrade();
+        }}
+      >
+        <span aria-hidden className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#FFE500]/70">
+          Twist
+        </span>
+        <input
+          value={twist}
+          onChange={(e) => setTwist(e.target.value.slice(0, 160))}
+          maxLength={160}
+          disabled={busy !== "" || !lead.sourceUrl}
+          placeholder={lead.sourceUrl ? "Optional: snowy evening, holiday lights… then Enter" : "Pick or paste a photo first"}
+          aria-label={`Optional styling twist for ${lead.businessName}'s Axiom Upgrade`}
+          className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none"
+        />
+      </form>
+
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={busy !== ""} onClick={() => void findPhotos()} className={ghostClass}>
           {busy === "photos" ? "Searching…" : "Find online photos"}
         </button>
         <label className={`${ghostClass} inline-flex cursor-pointer items-center`}>
           {busy === "source" ? "Uploading…" : "Upload"}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void useFile(e.target.files?.[0] ?? null)} />
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void applyFile(e.target.files?.[0] ?? null)} />
         </label>
         <button
           type="button"
