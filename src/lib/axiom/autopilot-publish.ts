@@ -10,6 +10,7 @@ import {
   captionHitsRecent,
   composeProofCaption,
   gbpSafeSummary,
+  stripUrlsAndPhones,
 } from "./autopilot-caption.ts";
 import { assertValidBranding } from "./studio-visual-blueprint.ts";
 
@@ -87,11 +88,38 @@ export type SocialPublishIntent = {
 
 export type SocialPublishReceipt = {
   target: SocialPublishTarget;
-  status: "simulated" | "queued" | "skipped" | "published";
+  status: "simulated" | "queued" | "skipped" | "published" | "failed";
   idempotencyKey: string;
   detail: string;
   recordedAt: string;
   payload?: Record<string, unknown>;
+  externalPostId?: string;
+  failureReason?: string;
+};
+
+export type ChannelReadyPayloads = {
+  storefront: {
+    stillUrl: string;
+    motionUrl: string;
+    caption: string;
+    bookUrl: string;
+  };
+  google_business: {
+    summary: string;
+    callToAction: { actionType: "BOOK"; url: string };
+    maxSummaryChars: 1500;
+  };
+  instagram: {
+    imageUrl: string;
+    caption: string;
+    aspectRatio: "1:1" | "4:5";
+    mimeType: "image/jpeg";
+  };
+  facebook: {
+    imageUrl: string;
+    caption: string;
+    link?: string;
+  };
 };
 
 export type SocialOAuthToken = {
@@ -334,35 +362,96 @@ export function mergeAutopilotWebPreview(
   return { ...tradeProfile, shopConfig };
 }
 
-export function socialIntentPayload(bundle: TenantPublishBundle, target: SocialPublishTarget): Record<string, unknown> {
-  if (target === "web_storefront") {
-    return {
-      stillUrl: bundle.asset.stillUrl,
-      motionUrl: bundle.asset.motionUrl,
-      caption: bundle.copy.caption,
-      bookUrl: bundle.copy.bookUrl,
-    };
-  }
-  if (target === "facebook") {
-    return {
-      channel: "facebook",
-      message: bundle.copy.caption,
-      link: /^https:\/\//i.test(bundle.copy.bookUrl) ? bundle.copy.bookUrl : bundle.copy.claimUrl,
-      imageUrl: bundle.asset.stillUrl,
-    };
-  }
-  if (target === "instagram") {
-    return {
-      channel: "instagram",
-      caption: bundle.copy.caption,
-      imageUrl: bundle.asset.stillUrl,
-    };
-  }
+function absoluteHttpsBookUrl(bookUrl: string, claimUrl: string): string {
+  const book = bookUrl.trim();
+  if (/^https:\/\//i.test(book)) return book;
+  const claim = claimUrl.trim();
+  if (/^https:\/\//i.test(claim)) return `${claim.replace(/\/$/, "")}${book.startsWith("/") ? book : `/${book}`}`;
+  return book || claim;
+}
+
+/** Channel-ready payloads for storefront, GBP, Instagram, and Facebook. */
+export function buildChannelReadyPayloads(input: {
+  stillUrl: string;
+  motionUrl?: string;
+  caption: string;
+  bookUrl: string;
+  claimUrl?: string;
+  origin?: string;
+}): ChannelReadyPayloads {
+  const still = (input.stillUrl || "").trim();
+  const motion = (input.motionUrl || "").trim();
+  const claim = (input.claimUrl || input.bookUrl).trim();
+  const bookAbsolute = absoluteHttpsBookUrl(input.bookUrl, claim);
+  const publicStill =
+    /^https:\/\//i.test(still) || still.startsWith("/")
+      ? still
+      : still && input.origin
+        ? `${input.origin.replace(/\/$/, "")}${still.startsWith("/") ? still : `/${still}`}`
+        : still;
+  const socialCaption = stripUrlsAndPhones(input.caption);
   return {
-    channel: "google_business",
-    summary: gbpSafeSummary(bundle.copy.caption),
-    callToAction: { actionType: "LEARN_MORE", url: bundle.copy.bookUrl },
+    storefront: {
+      stillUrl: still,
+      motionUrl: motion,
+      caption: socialCaption,
+      bookUrl: input.bookUrl,
+    },
+    google_business: {
+      summary: gbpSafeSummary(socialCaption),
+      callToAction: { actionType: "BOOK", url: bookAbsolute },
+      maxSummaryChars: 1500,
+    },
+    instagram: {
+      imageUrl: publicStill,
+      caption: socialCaption.slice(0, 2200),
+      aspectRatio: "1:1",
+      mimeType: "image/jpeg",
+    },
+    facebook: {
+      imageUrl: publicStill,
+      caption: socialCaption.slice(0, 5000),
+      link: /^https:\/\//i.test(bookAbsolute) ? bookAbsolute : undefined,
+    },
   };
+}
+
+export function socialIntentPayload(bundle: TenantPublishBundle, target: SocialPublishTarget): Record<string, unknown> {
+  const payloads = buildChannelReadyPayloads({
+    stillUrl: bundle.asset.stillUrl,
+    motionUrl: bundle.asset.motionUrl,
+    caption: bundle.copy.caption,
+    bookUrl: bundle.copy.bookUrl,
+    claimUrl: bundle.copy.claimUrl,
+  });
+  if (target === "web_storefront") return payloads.storefront;
+  if (target === "facebook") return { channel: "facebook", ...payloads.facebook };
+  if (target === "instagram") return { channel: "instagram", ...payloads.instagram };
+  return { channel: "google_business", ...payloads.google_business };
+}
+
+export function calendarPublishIdempotencyKey(shopId: string, postDate: string, channel: string): string {
+  const day = (postDate || "").trim().slice(0, 10);
+  const target = channel.trim().toLowerCase();
+  return `${shopId.trim()}:${day}:${target}`.slice(0, 160);
+}
+
+export function publishIdempotencyKeyForTarget(
+  shopId: string,
+  postDateLocal: string | undefined,
+  target: SocialPublishTarget,
+  fallback: { stillUrl: string; motionUrl?: string },
+): string {
+  if (postDateLocal?.trim()) {
+    const channel = target === "web_storefront" ? "storefront" : target;
+    return calendarPublishIdempotencyKey(shopId, postDateLocal, channel);
+  }
+  return publishFingerprint({
+    shopId,
+    target,
+    stillUrl: fallback.stillUrl || fallback.motionUrl || "",
+    motionUrl: fallback.motionUrl,
+  });
 }
 
 export function createMemoryOAuthStore(): SocialOAuthTokenHook & { records: Map<string, SocialOAuthToken> } {
@@ -490,6 +579,10 @@ export async function runPublishPlan(input: {
   ledger?: PublishLedgerEntry[];
   branding: ShopBrandingSnapshot;
   now?: Date;
+  /** Local `YYYY-MM-DD` for calendar idempotency (`shopId:postDate:channel`). */
+  postDateLocal?: string;
+  /** Target channels the tenant actually connected for Autopilot. */
+  connectedChannels?: ReadonlySet<SocialPublishTarget>;
 }): Promise<{
   web: ReturnType<typeof applyWebPresencePreview>;
   receipts: SocialPublishReceipt[];
@@ -504,12 +597,22 @@ export async function runPublishPlan(input: {
   }
   let perRunPosted = 0;
   for (const target of input.bundle.targets) {
-    const fingerprint = publishFingerprint({
-      shopId: input.bundle.shopId,
-      target,
-      stillUrl: input.bundle.asset.stillUrl || input.bundle.asset.motionUrl,
+    if (input.connectedChannels && target !== "web_storefront" && !input.connectedChannels.has(target)) {
+      receipts.push({
+        target,
+        status: "skipped",
+        idempotencyKey: publishIdempotencyKeyForTarget(input.bundle.shopId, input.postDateLocal, target, {
+          stillUrl: input.bundle.asset.stillUrl,
+          motionUrl: input.bundle.asset.motionUrl,
+        }),
+        detail: "Channel is not in connected_channels for this tenant.",
+        recordedAt: new Date().toISOString(),
+      });
+      continue;
+    }
+    const fingerprint = publishIdempotencyKeyForTarget(input.bundle.shopId, input.postDateLocal, target, {
+      stillUrl: input.bundle.asset.stillUrl,
       motionUrl: input.bundle.asset.motionUrl,
-      day,
     });
     const gate = canPublishItem(ledger, {
       shopId: input.bundle.shopId,

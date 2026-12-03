@@ -38,12 +38,22 @@ export function selectSheetTile(input: {
   niche: string | null | undefined;
   recentTileIds?: readonly string[];
   daySeed?: number;
+  /** Prefer tiles from this sheet when AreaStatusBrief routes mild weeks to plumbing3, etc. */
+  preferredSheetId?: string;
+  /** When set, only tiles in this collage category are eligible. */
+  collageCategory?: SheetTile["category"];
+  /** Hard block list (e.g. tiles used in the last 21 days). */
+  excludeTileIds?: readonly string[];
 }): TilePick | null {
   const sheets = sheetsForNiche(input.niche);
-  const tiles = tilesForNiche(input.niche);
+  let tiles = tilesForNiche(input.niche);
   if (!tiles.length || !sheets[0]) return null;
+  const blocked = new Set((input.excludeTileIds ?? []).filter(Boolean));
+  if (blocked.size) tiles = tiles.filter((tile) => !blocked.has(tile.id));
+  if (input.collageCategory) tiles = tiles.filter((tile) => tile.category === input.collageCategory);
+  if (!tiles.length) return null;
   const niche = sheets[0].niche;
-  const recent = (input.recentTileIds ?? []).filter((id) => Boolean(sheetTileById(id)));
+  const recent = (input.recentTileIds ?? []).filter((id) => Boolean(sheetTileById(id)) && !blocked.has(id));
   const age = new Map<string, number>();
   recent.forEach((id, index) => {
     if (!age.has(id)) age.set(id, index);
@@ -54,14 +64,20 @@ export function selectSheetTile(input: {
     const other = pool.filter((tile) => tile.sheetId !== lastSheet);
     return other.length ? other : pool;
   };
+  const preferSheet = (pool: SheetTile[]) => {
+    const key = (input.preferredSheetId ?? "").trim();
+    if (!key) return pool;
+    const narrowed = pool.filter((tile) => tile.sheetId === key);
+    return narrowed.length ? narrowed : pool;
+  };
 
-  const unused = avoidSheet(tiles.filter((tile) => !age.has(tile.id)));
+  const unused = avoidSheet(preferSheet(tiles.filter((tile) => !age.has(tile.id))));
   if (unused.length) {
     const seed = Math.abs(Math.floor(input.daySeed ?? 0));
     const tile = unused[seed % unused.length]!;
     return { tile, url: sheetTileUrl(tile, niche), reason: "unused" };
   }
-  const oldestFirst = avoidSheet([...tiles]).sort((a, b) => (age.get(b.id) ?? 0) - (age.get(a.id) ?? 0));
+  const oldestFirst = avoidSheet(preferSheet([...tiles])).sort((a, b) => (age.get(b.id) ?? 0) - (age.get(a.id) ?? 0));
   const tile = oldestFirst[0]!;
   return { tile, url: sheetTileUrl(tile, niche), reason: "least_recent" };
 }
@@ -79,11 +95,17 @@ export function selectAutopilotStill(input: {
   usedKeys: ReadonlySet<string>;
   recentTileIds?: readonly string[];
   daySeed?: number;
+  preferredSheetId?: string;
 }): StillPick {
   const owned = input.ownerPhotos.filter((url) => url && !isSheetTileUrl(url));
   const owner = pickUnusedAssetUrl(owned, input.usedKeys as Set<string>, input.shopId);
   if (owner) return { source: "owner", url: owner };
-  const pick = selectSheetTile({ niche: input.niche, recentTileIds: input.recentTileIds, daySeed: input.daySeed });
+  const pick = selectSheetTile({
+    niche: input.niche,
+    recentTileIds: input.recentTileIds,
+    daySeed: input.daySeed,
+    preferredSheetId: input.preferredSheetId,
+  });
   if (pick) return { source: "sheet_tile", url: pick.url, tile: pick.tile, reason: pick.reason };
   return { source: "none", url: "" };
 }

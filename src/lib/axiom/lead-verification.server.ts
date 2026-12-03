@@ -188,7 +188,8 @@ export async function listCommandLeads(
       from preloaded_leads
       where claimed = false
         and (
-          business_name ilike '%stedfast%'
+          lead_slug in (${"stedfast-plumbing-drain"}, ${"grants-pass-electric"})
+          or business_name ilike '%stedfast%'
           or (business_name ilike '%grants pass%' and (business_name ilike '%electric%' or trade_type ilike '%electric%'))
         )
       limit 12

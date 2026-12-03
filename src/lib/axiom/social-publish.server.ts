@@ -10,6 +10,7 @@ import {
   parsePublishPlatforms,
   publicMediaUrl,
   tokenNeedsRefresh,
+  oauthExpiresWithinDays,
   isExpiredOAuthError,
   type GbpLocalPostPayload,
   type GraphFeedPayload,
@@ -19,8 +20,21 @@ import {
 } from "./social-publish.ts";
 import { shopMediaPath } from "./media-slots";
 import { composeSocialPublishJob } from "./autopilot-content.ts";
+import { calendarPublishIdempotencyKey } from "./autopilot-publish.ts";
+import { parseOutreachMode } from "./outreach-queue.ts";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
+
+async function fetchPublishWithRetry(url: string | URL, init?: RequestInit): Promise<Response> {
+  let last: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 && res.status < 500) return res;
+    last = res;
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
+  }
+  return last ?? new Response("", { status: 503 });
+}
 
 export type SocialAccountRow = {
   id: string;
@@ -48,6 +62,7 @@ type PostRow = {
   channels: string;
   status: string;
   delivered: unknown;
+  scheduled_for: string | Date | null;
 };
 
 function missingRelation(err: unknown, table: string): boolean {
@@ -473,7 +488,7 @@ export async function refreshExpiringSocialTokens(): Promise<{ refreshed: number
 async function publishFacebook(account: SocialAccountRow, payload: GraphFeedPayload): Promise<string> {
   const live = await ensureFreshSocialToken(account);
   const body = new URLSearchParams({ ...payload.body, access_token: live.access_token });
-  const res = await fetch(payload.endpoint, { method: "POST", body, signal: AbortSignal.timeout(20_000) });
+  const res = await fetchPublishWithRetry(payload.endpoint, { method: "POST", body, signal: AbortSignal.timeout(20_000) });
   const json = await graphJson(res, "Facebook");
   const id = String(json.id ?? "").trim();
   if (!id) throw new Error("Facebook did not return a post id");
@@ -486,7 +501,7 @@ async function publishInstagram(account: SocialAccountRow, payload: InstagramMed
   }
   const live = await ensureFreshSocialToken(account);
   const created = await graphJson(
-    await fetch(payload.createEndpoint, {
+    await fetchPublishWithRetry(payload.createEndpoint, {
       method: "POST",
       body: new URLSearchParams({
         image_url: payload.imageUrl,
@@ -500,7 +515,7 @@ async function publishInstagram(account: SocialAccountRow, payload: InstagramMed
   const creationId = String(created.id ?? "").trim();
   if (!creationId) throw new Error("Instagram did not return a creation id");
   const published = await graphJson(
-    await fetch(payload.publishEndpoint, {
+    await fetchPublishWithRetry(payload.publishEndpoint, {
       method: "POST",
       body: new URLSearchParams({ creation_id: creationId, access_token: live.access_token }),
       signal: AbortSignal.timeout(20_000),
@@ -514,7 +529,7 @@ async function publishInstagram(account: SocialAccountRow, payload: InstagramMed
 
 async function publishGbp(account: SocialAccountRow, payload: GbpLocalPostPayload): Promise<string> {
   const live = await ensureFreshSocialToken(account);
-  const res = await fetch(payload.endpoint, {
+  const res = await fetchPublishWithRetry(payload.endpoint, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${live.access_token}`,
@@ -578,6 +593,42 @@ async function stampOutgoingStill(
   }
 }
 
+function postDateYmd(scheduled: string | Date | null | undefined): string {
+  if (!scheduled) return "";
+  const text = scheduled instanceof Date ? scheduled.toISOString() : String(scheduled);
+  return text.slice(0, 10);
+}
+
+async function hasCalendarPublishKey(shopId: string, key: string): Promise<boolean> {
+  if (!key) return false;
+  try {
+    const sql = await getSql();
+    const events = await sql<{ payload: unknown }>`
+      select payload from shop_events
+      where shop_id = ${shopId} and type = ${"autopilot_publish"}
+      order by created_at desc
+      limit 80
+    `;
+    for (const row of events) {
+      const payload = row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
+      const receipts = Array.isArray(payload.receipts) ? payload.receipts : [];
+      for (const item of receipts) {
+        if (!item || typeof item !== "object") continue;
+        const rec = item as { idempotencyKey?: string; status?: string };
+        if (rec.idempotencyKey === key && (rec.status === "published" || rec.status === "simulated")) return true;
+      }
+    }
+    const posts = await sql<{ delivered: unknown }>`
+      select delivered from shop_social_posts
+      where shop_id = ${shopId} and delivered::text ilike ${`%${key.slice(0, 48)}%`}
+      limit 12
+    `.catch(() => [] as { delivered: unknown }[]);
+    return posts.some((row) => JSON.stringify(row.delivered ?? "").includes(key));
+  } catch {
+    return false;
+  }
+}
+
 export async function publishSocialPostForShop(input: {
   shopId: string;
   postId: string;
@@ -586,7 +637,12 @@ export async function publishSocialPostForShop(input: {
   assetId?: string | null;
   existing?: unknown;
   origin?: string;
+  postDateLocal?: string;
 }): Promise<{ delivered: SocialDelivery[]; pending: PublishPlatform[]; lastError: string }> {
+  if (parseOutreachMode(env("OUTREACH_MODE")) !== "live") {
+    const already = parseDeliveredJson(input.existing);
+    return { delivered: already, pending: parsePublishPlatforms(input.channels), lastError: "simulation_mode" };
+  }
   const wanted = parsePublishPlatforms(input.channels);
   const targets = wanted.length ? wanted : defaultAutopilotChannels();
   const already = parseDeliveredJson(input.existing);
@@ -648,14 +704,32 @@ export async function publishSocialPostForShop(input: {
     gbpAccountId: gbp?.gbp_account_id,
     gbpLocationId: gbp?.gbp_location_id,
   });
+  const postDay = (input.postDateLocal || "").trim().slice(0, 10);
   const next: SocialDelivery[] = [];
   const errors: string[] = [];
   for (const channel of remaining) {
-    const account = accounts.find((row) => row.platform === channel && row.status === "active");
-    if (!account || (!account.access_token && !account.refresh_token)) {
-      errors.push(`${channel}: not linked`);
+    const connected = accounts.some(
+      (row) => row.platform === channel && row.status === "active" && (row.access_token || row.refresh_token),
+    );
+    if (!connected) {
+      const detail = `${channel}: not in connected_channels`;
+      errors.push(detail);
+      next.push({
+        channel,
+        platformPostId: "",
+        deliveredAt: new Date().toISOString(),
+        ok: false,
+        error: detail,
+      });
       continue;
     }
+  const idempotencyKey = postDay ? calendarPublishIdempotencyKey(input.shopId, postDay, channel) : "";
+    if (idempotencyKey && (await hasCalendarPublishKey(input.shopId, idempotencyKey))) {
+      errors.push(`${channel}: duplicate idempotency ${idempotencyKey}`);
+      continue;
+    }
+    const account = accounts.find((row) => row.platform === channel && row.status === "active");
+    if (!account) continue;
     try {
       let platformPostId = "";
       const stampedUrl = stampShop ? await stampOutgoingStill(imageUrl || permalink, slug, stampShop, channel) : imageUrl;
@@ -672,6 +746,13 @@ export async function publishSocialPostForShop(input: {
     } catch (err) {
       const error = err instanceof Error ? err.message : "Publish failed";
       errors.push(`${channel}: ${error}`);
+      next.push({
+        channel,
+        platformPostId: "",
+        deliveredAt: new Date().toISOString(),
+        ok: false,
+        error: error.slice(0, 240),
+      });
     }
   }
   const delivered = mergeDeliveries(already, next);
@@ -746,11 +827,14 @@ export async function publishQueuedSocialPosts(limit = 12): Promise<{
   failed: number;
   deliveries: number;
 }> {
+  if (parseOutreachMode(env("OUTREACH_MODE")) !== "live") {
+    return { published: 0, failed: 0, deliveries: 0 };
+  }
   let rows: PostRow[] = [];
   try {
     const sql = await getSql();
     rows = await sql<PostRow>`
-      select id, shop_id, asset_id, caption, channels, status, delivered
+      select id, shop_id, asset_id, caption, channels, status, delivered, scheduled_for
       from shop_social_posts
       where status in ('queued', 'approved')
       order by created_at asc
@@ -783,6 +867,7 @@ export async function publishQueuedSocialPosts(limit = 12): Promise<{
       channels: row.channels,
       assetId: row.asset_id,
       existing: row.delivered,
+      postDateLocal: postDateYmd(row.scheduled_for),
     }).catch((err: unknown) => ({
       delivered: parseDeliveredJson(row.delivered),
       pending: parsePublishPlatforms(row.channels),
@@ -794,6 +879,41 @@ export async function publishQueuedSocialPosts(limit = 12): Promise<{
     deliveries += result.delivered.filter((item) => item.ok).length;
   }
   return { published, failed, deliveries };
+}
+
+export async function listSocialTokenAlerts(limit = 32): Promise<
+  Array<{ shopId: string; slug: string; channel: string; expiresAt: string | null; status: string }>
+> {
+  const sql = await getSql();
+  const rows = await sql<{
+    shop_id: string;
+    slug: string;
+    platform: PublishPlatform;
+    status: string;
+    token_expires_at: string | Date | null;
+    access_token: string;
+  }>`
+    select a.shop_id, s.slug, a.platform, a.status, a.token_expires_at, a.access_token
+    from shop_social_accounts a
+    join shops s on s.id = a.shop_id
+    where a.status in ('active', 'needs_reauth')
+    order by a.token_expires_at asc nulls first
+    limit ${limit * 2}
+  `.catch(() => []);
+  const out: Array<{ shopId: string; slug: string; channel: string; expiresAt: string | null; status: string }> = [];
+  for (const row of rows) {
+    if (!(row.access_token ?? "").trim()) continue;
+    if (!oauthExpiresWithinDays(row.token_expires_at, 7)) continue;
+    out.push({
+      shopId: row.shop_id,
+      slug: row.slug,
+      channel: row.platform === "gbp" ? "google_business" : row.platform,
+      expiresAt: row.token_expires_at ? String(row.token_expires_at) : null,
+      status: row.status,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export async function upsertSocialAccount(input: {

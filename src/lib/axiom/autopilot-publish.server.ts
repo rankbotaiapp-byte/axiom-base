@@ -25,6 +25,7 @@ import {
   livePublishCounted,
   mergeAutopilotWebPreview,
   isPublishStillUrl,
+  pacificPublishDay,
   runPublishPlan,
   type PublishLedgerEntry,
   type SocialChannelAdapter,
@@ -379,6 +380,8 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
     adapter,
     ledger,
     branding: { shopName: shop.name },
+    connectedChannels: new Set(gate.allowed),
+    postDateLocal: pacificPublishDay(),
   });
   await persistPublish(shop, bundle, plan.receipts, plan.ledger).catch(() => undefined);
   const publishedLive = livePublishCounted(plan.receipts, adapter.mode);

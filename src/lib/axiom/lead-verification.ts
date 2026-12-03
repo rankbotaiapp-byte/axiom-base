@@ -19,8 +19,8 @@ export const COMMAND_NICHES: { id: CommandLeadNiche; label: string }[] = [
 
 export function featuredCommandRank(businessName: string): number {
   const name = String(businessName ?? "").toLowerCase();
-  if (/stedfast/.test(name) && /plumb/.test(name)) return 0;
-  if (/grants\s*pass/.test(name) && /electric/.test(name)) return 1;
+  if (/stedfast/.test(name) && /plumb|drain/.test(name)) return 0;
+  if ((/grants\s*pass/.test(name) && /electric/.test(name)) || name === "grants pass electric") return 1;
   return 90;
 }
 

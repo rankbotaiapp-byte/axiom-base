@@ -57,6 +57,33 @@ export function WeeklyApprovalDesk({ pack }: WeeklyApprovalDeskProps) {
           <p className="mt-2 text-sm text-white/65">
             {rows.length} posts staged pending approval. Silence never auto-posts.
           </p>
+          {pack.areaBrief ? (
+            <div className="mt-4 rounded-xl border border-[#00ffcc]/25 bg-[#050507] p-3 text-sm text-white/80">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]">Why this week</p>
+              <p className="mt-2 font-medium text-[#f4f7fb]">{pack.areaBrief.contractorSummary}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-white/60">
+                <li>{pack.areaBrief.weatherHeadline}</li>
+                <li>{pack.areaBrief.holidayHeadline}</li>
+                <li>{pack.areaBrief.competitorHeadline}</li>
+              </ul>
+            </div>
+          ) : null}
+          {pack.connectedChannels?.some((row) => row.expiresWithinDays) ? (
+            <div
+              className="mt-4 rounded-xl border border-[#ff2a3d]/40 bg-[#1a0a0d] p-3 text-xs text-[#ffb4bc]"
+              role="alert"
+            >
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#ff2a3d]">Reconnect social</p>
+              <p className="mt-1 text-white/75">
+                OAuth tokens expire within 7 days on:{" "}
+                {pack.connectedChannels
+                  .filter((row) => row.expiresWithinDays)
+                  .map((row) => row.channel)
+                  .join(", ")}
+                . Reconnect in shop settings so Autopilot can keep posting.
+              </p>
+            </div>
+          ) : null}
           <button
             type="button"
             disabled={busy !== null || rows.length === 0}
@@ -74,7 +101,9 @@ export function WeeklyApprovalDesk({ pack }: WeeklyApprovalDeskProps) {
         {rows.map((row) => (
           <article key={row.id} className="grid gap-3 rounded-2xl border border-white/12 bg-[#0B0D12] p-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">{row.seasonalTheme}</p>
-            <p className="text-xs text-white/45">{row.scheduledFor ? row.scheduledFor.slice(0, 10) : "unscheduled"}</p>
+            <p className="text-xs text-white/45">
+              Target {row.scheduledFor ? row.scheduledFor.slice(0, 10) : "unscheduled"} (local)
+            </p>
             <label className="grid gap-1 text-xs text-white/55">
               Caption
               <textarea

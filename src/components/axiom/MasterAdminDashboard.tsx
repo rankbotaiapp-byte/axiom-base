@@ -14,6 +14,7 @@ import { OutreachDesk } from "@/components/master/outreach-desk";
 import { PrimeLeadCommand } from "@/components/master/prime-lead-command";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
+import { SocialTokenHealthStrip } from "@/components/master/SocialTokenHealthStrip";
 import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
@@ -272,7 +273,10 @@ function MasterAdminDashboardInner() {
           ) : null}
 
           {section === "command" || section === "queue" || section === "growth" ? (
-            <AutopilotApprovalQueue attached={live} />
+            <>
+              <SocialTokenHealthStrip attached={live} />
+              <AutopilotApprovalQueue attached={live} />
+            </>
           ) : null}
 
           {section === "command" || section === "margin" ? (

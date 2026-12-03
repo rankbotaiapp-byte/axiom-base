@@ -20,7 +20,9 @@ export type SheetTileCategory =
   | "before_after"
   | "trust"
   | "seasonal"
-  | "maintenance";
+  | "maintenance"
+  | "diagnostic"
+  | "social_proof";
 
 export type SheetTile = {
   id: string;
@@ -122,6 +124,7 @@ const PLUMBING_SHEET_1 = defineSheet({
   ],
 });
 
+/** Seasonal 4x4 studio sheet: freeze, peak summer, spring storms, holiday readiness (AreaStatusBrief hooks). */
 const PLUMBING_SHEET_2 = defineSheet({
   id: "plumbing2",
   niche: "plumbing",
@@ -133,40 +136,160 @@ const PLUMBING_SHEET_2 = defineSheet({
   height: 1024,
   grid: [
     [
-      ["emergency", "Sewer line camera reel and locator wand beside an open yard trench at dusk", "Sewer camera and locator: we find the break before we dig"],
-      ["before_after", "Tankless water heater mounted on a concrete wall with clean pex and copper lines", "Tankless install with clean, labeled lines"],
-      ["maintenance", "Plumber testing water pressure on an outdoor spigot with a brass gauge", "Water pressure tested, not guessed"],
-      ["trust", "Plumber reviewing a quote on a tablet with a homeowner on a porch", "Your quote, walked through on the porch before work starts"],
+      ["seasonal", "Outdoor hose bib wrapped in insulated freeze cover with frost on brick siding", "Freeze cover on your hose bib before the cold snap"],
+      ["maintenance", "Basement copper pipes in thermal foam sleeves and heat tape with cyan rim light", "Insulate exposed lines before pipes freeze"],
+      ["emergency", "Frost-covered copper joint with frozen beads and hairline freeze crack", "Freeze crack spotted early beats a burst pipe"],
+      ["before_after", "Tankless water heater on a clean garage wall with soft status glow", "Tankless install ready for winter demand"],
     ],
     [
-      ["fleet", "Back-of-van pull-out drawer rack stocked with PVC fittings, gaskets, and soldering gear at dusk", "Fittings on board, so the fix happens today"],
-      ["emergency", "Plumber clearing a floor drain in a laundry room with a rotary drum snake", "Backed-up floor drain cleared with the right machine"],
-      ["before_after", "Newly remodeled walk-in shower with sleek matte hardware and clean tilework", "Walk-in shower remodel, finished clean"],
-      ["emergency", "Plumber replacing a main water shutoff valve in a crawlspace access area with a work light", "Main shutoff replaced, even in a tight crawlspace"],
+      ["seasonal", "Plumber inspecting outdoor backflow preventer and irrigation manifold at dusk", "Backflow and irrigation check before peak summer"],
+      ["before_after", "Hybrid heat-pump water heater install in a spotless utility room", "High-efficiency water heater for summer load"],
+      ["maintenance", "Main water shutoff valve box open with curb key in green lawn at twilight", "Know where your main shutoff is before you need it"],
+      ["before_after", "Modern kitchen faucet with crystal-clear stream into stainless sink", "Strong flow and clean supply lines all season"],
     ],
     [
-      ["fleet", "Service truck parked on a wet asphalt street at dusk with warm amber work lights illuminated", "Rain or dusk, the truck still shows up"],
-      ["maintenance", "Brass pressure-reducing valve and expansion tank assembly on a main supply line", "Pressure-reducing valve and expansion tank protect your pipes"],
-      ["before_after", "Plumber wiping down a newly installed kitchen sink and pull-down faucet", "New kitchen sink and faucet, wiped down before we leave"],
-      ["maintenance", "Stackable tool cases and inspection flashlight set on a garage floor at dusk", "Organized gear, faster diagnosis"],
+      ["emergency", "Cast-iron submersible sump pump in a clean pit with float switch", "Sump pump ready before spring storms hit"],
+      ["maintenance", "Drain camera fiber-optic snake glowing at a cast-iron cleanout", "Camera inspection finds clogs before they back up"],
+      ["emergency", "Hydro-jetter clearing a residential sewer cleanout after spring rain", "Hydro-jet the line after heavy rain"],
+      ["seasonal", "French drain and downspout discharge moving rainwater from foundation at dusk", "Keep rainwater away from your foundation"],
     ],
     [
-      ["seasonal", "Plumber checking a sump pump basin and check valve in a basement", "Sump pump checked before storm season"],
-      ["before_after", "Exterior residential yard with a clean trench line restored after a main line repair", "Main line repaired and the yard put back together"],
-      ["trust", "Plumber putting on nitrile gloves and safety glasses before a service call", "Gloves on, glasses on, respect for your home"],
-      ["fleet", "Dusk view of a plumbing service fleet lined up outside a shop bay", "A full local fleet ready to roll"],
+      ["before_after", "Garbage disposal install under a spotless sink with organized PEX lines", "Guest-kitchen disposal ready for the holidays"],
+      ["maintenance", "Smart automatic water shutoff and leak sensor on copper main line", "Whole-home shutoff before you host"],
+      ["before_after", "White toilet and brushed-nickel angle stop in a clean guest bath", "Guest bath shutoffs checked before visitors arrive"],
+      ["fleet", "Emergency plumbing van in driveway at night with toolkit at open side door", "24/7 van loaded and rolling when you call"],
+    ],
+  ],
+});
+
+/** Copper/PEX, before-after upgrades, diagnostics, fleet — mild weather & competitor-gap weeks. */
+const PLUMBING_SHEET_3 = defineSheet({
+  id: "plumbing3",
+  niche: "plumbing",
+  basename: "plumbing-sheet-3",
+  ext: "webp",
+  rows: 4,
+  cols: 4,
+  width: 1024,
+  height: 1024,
+  grid: [
+    [
+      ["maintenance", "Copper manifold with vertical brass ball valves and cyan rim light", "Repipe manifolds and precision brass valving"],
+      ["before_after", "Organized red and blue PEX lines on a wall manifold in a utility room", "Clean PEX repipe with labeled hot and cold"],
+      ["maintenance", "Brass pressure-reducing valve on copper supply with cinematic edge light", "Pressure-reducing valve set to protect your lines"],
+      ["maintenance", "Pipe wrench tightening a brass fitting on copper with cyan tool highlights", "Precision copper connections done right"],
+    ],
+    [
+      ["before_after", "Rusted cast-iron P-trap under a sink before replacement", "Before: corroded drain line waiting to leak"],
+      ["before_after", "New chrome P-trap and clean drainage under a white sink", "After: fresh trap and clean connections"],
+      ["before_after", "Mineral-caked legacy water heater tank in a dark basement", "Before: tired tank past its reliable years"],
+      ["before_after", "Modern water heater with copper expansion tank and neat piping", "After: upgraded heater with clean supply lines"],
+    ],
+    [
+      ["diagnostic", "Thermal camera heat map of pipes behind a wall", "Thermal scan finds hidden leaks without opening walls"],
+      ["diagnostic", "Ultrasonic leak detector headphones and probe on concrete", "Ultrasonic listen-in before we cut drywall"],
+      ["diagnostic", "Digital pressure gauge on a hose bib reading service pressure", "Pressure test confirms steady supply"],
+      ["diagnostic", "Sewer camera monitor showing inside a drain line", "Camera scope shows what is blocking the line"],
+    ],
+    [
+      ["fleet", "Organized plumbing van interior with brass fittings under cyan LED shelves", "Stocked van, most fixes in one trip"],
+      ["social_proof", "Plumber showing a tablet estimate to a homeowner on a porch at dusk", "Upfront estimate on the tablet before work starts"],
+      ["maintenance", "Blue boot covers on clean drop cloth in a guest bathroom", "Floor protection and respect for your home"],
+      ["fleet", "Service truck in a residential driveway at twilight with warm porch glow", "24/7 dispatch rolling in your neighborhood"],
+    ],
+  ],
+});
+
+/** Evergreen panels, upgrades, EV/lighting, fleet — Grants Pass Electric default weeks. */
+const ELECTRICAL_SHEET_1 = defineSheet({
+  id: "electrical",
+  niche: "electrical",
+  basename: "electrical-sheet-1",
+  ext: "webp",
+  rows: 4,
+  cols: 4,
+  width: 1024,
+  height: 1024,
+  grid: [
+    [
+      ["maintenance", "200A main panel with organized copper feeders and clean routing", "200A panel upgrades with labeled, neat wiring"],
+      ["maintenance", "Electrician torquing main lugs on an open service panel", "Main lug torque and service inspection"],
+      ["maintenance", "GFCI and AFCI breakers with color test buttons in a gray panel", "GFCI/AFCI protection for modern code"],
+      ["maintenance", "Whole-home surge protector beside main panel with status light", "Whole-home surge protection on the service"],
+    ],
+    [
+      ["before_after", "Messy vintage fuse box with cloth wiring before upgrade", "Before: outdated fuse box and tangled wiring"],
+      ["before_after", "Clean modern 200A breaker panel on concrete wall", "After: modern breaker panel and conduit"],
+      ["before_after", "Cracked yellowed two-prong outlet on aged wall", "Before: unsafe two-prong outlets"],
+      ["before_after", "Modern tamper-resistant GFCI outlet with night light glow", "After: GFCI outlets that pass inspection"],
+    ],
+    [
+      ["before_after", "Level 2 EV wall charger plugged into white electric vehicle", "Level 2 EV charger install at home"],
+      ["before_after", "Living room with warm recessed LED downlights at dusk", "Recessed LED upgrades for living spaces"],
+      ["before_after", "Exterior pathway and security lighting at twilight", "Security and pathway lighting outdoors"],
+      ["before_after", "Brushed-metal smart dimmer on a clean wall", "Smart dimmers and modern switching"],
+    ],
+    [
+      ["fleet", "Organized electrical service van with wire spools and tool bins", "Stocked van for faster same-day fixes"],
+      ["social_proof", "Electrician showing tablet estimate to homeowner on porch", "Upfront estimate on the tablet before work"],
+      ["maintenance", "Floor protection mat and checklist beside open panel", "Clean work and floor protection in your home"],
+      ["fleet", "24/7 electrical dispatch van in driveway at dusk", "24/7 dispatch when power fails"],
+    ],
+  ],
+});
+
+/** Generators, storm repair, diagnostics, holiday loads — weather/holiday weeks. */
+const ELECTRICAL_SHEET_2 = defineSheet({
+  id: "electrical2",
+  niche: "electrical",
+  basename: "electrical-sheet-2",
+  ext: "webp",
+  rows: 4,
+  cols: 4,
+  width: 1024,
+  height: 1024,
+  grid: [
+    [
+      ["emergency", "Whole-home standby generator on gravel pad in light snow at dusk", "Standby generator before storm season"],
+      ["seasonal", "Generator interlock kit and exterior power inlet with snow on ground", "Safe generator interlock and inlet"],
+      ["emergency", "Storm-damaged weatherhead inspection with flashlight at twilight", "Weatherhead and mast repair after wind"],
+      ["emergency", "Portable inverter generator tied to exterior wall inlet in snow", "Portable generator hookup when grid drops"],
+    ],
+    [
+      ["seasonal", "AC disconnect box beside outdoor condenser unit", "AC disconnect service before summer peak"],
+      ["diagnostic", "Clamp meter on feeder amp load inside service panel", "Feeder load test before panel upgrades"],
+      ["seasonal", "Ceiling fan and smart thermostat glowing blue on wall", "Fan and thermostat comfort before heat waves"],
+      ["before_after", "Solar inverter and wall-mounted battery in clean garage", "Solar and battery backup integration"],
+    ],
+    [
+      ["diagnostic", "Thermal camera hot spot on breaker in panel", "Thermal scan finds overheating breakers"],
+      ["diagnostic", "GFCI receptacle tester with lights in kitchen outlet", "Outlet tester confirms GFCI protection"],
+      ["diagnostic", "Non-contact voltage tester and strippers at junction box", "Voltage check before we open walls"],
+      ["diagnostic", "Attic recessed light housing between rafters with work light", "Recessed lighting inspection in attic"],
+    ],
+    [
+      ["seasonal", "Weatherproof GFCI feeding exterior holiday string lights", "Holiday lights on protected exterior GFCI"],
+      ["seasonal", "Kitchen island pendant lights over guests at night", "Holiday kitchen lighting before guests arrive"],
+      ["maintenance", "240V double-pole breaker wiring for range circuit", "Dedicated range and oven circuit service"],
+      ["fleet", "Emergency electrical van open at night on snowy driveway", "Night emergency electrical van on call"],
     ],
   ],
 });
 
 /** All sheets per niche. Rotation alternates sheets so neither repeats back-to-back. */
 export const NICHE_SHEETS: Readonly<Record<string, readonly NicheSheet[]>> = {
-  plumbing: [PLUMBING_SHEET_1, PLUMBING_SHEET_2],
+  plumbing: [PLUMBING_SHEET_1, PLUMBING_SHEET_2, PLUMBING_SHEET_3],
+  electrical: [ELECTRICAL_SHEET_1, ELECTRICAL_SHEET_2],
 };
 
 export const ALL_SHEETS: readonly NicheSheet[] = Object.values(NICHE_SHEETS).flat();
 
-const SHEET_ALIASES: Record<string, string> = { plumber: "plumbing", plumbers: "plumbing" };
+const SHEET_ALIASES: Record<string, string> = {
+  plumber: "plumbing",
+  plumbers: "plumbing",
+  electrician: "electrical",
+  electricians: "electrical",
+};
 
 export function sheetsForNiche(niche: string | null | undefined): readonly NicheSheet[] {
   const key = (niche ?? "").trim().toLowerCase();

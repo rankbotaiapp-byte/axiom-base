@@ -31,7 +31,27 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   skipTrailingSlashRedirect: true,
   async redirects() {
+    const missionLock = [
+      "abyssal-ocean",
+      "aether",
+      "apex-launch-control",
+      "assistant-studio",
+      "axiom-studio",
+      "character-studio",
+      "coastal-otter",
+      "companion",
+      "content-creator",
+      "private-protection",
+      "rogue-river-fishing",
+    ].map((path) => ({
+      source: `/${path}`,
+      destination: "/",
+      permanent: false,
+    }));
     return [
+      ...missionLock,
+      { source: "/axiom/companion", destination: "/", permanent: false },
+      { source: "/axiom/studio", destination: "/master", permanent: false },
       {
         source: "/demo/auto-repair.mp4",
         destination: "/demo/auto-repair",

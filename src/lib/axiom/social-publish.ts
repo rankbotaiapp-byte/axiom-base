@@ -42,6 +42,15 @@ export const GBP_POSTS_BASE = "https://mybusiness.googleapis.com/v4";
 
 const TOKEN_SKEW_MS = 5 * 60 * 1000;
 const FACEBOOK_REFRESH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const OAUTH_EXPIRY_WARN_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type ConnectedChannelHealth = {
+  channel: string;
+  connected: boolean;
+  status: string;
+  expiresAt: string | null;
+  expiresWithinDays: boolean;
+};
 
 export function isPublishPlatform(value: unknown): value is PublishPlatform {
   return typeof value === "string" && (PUBLISH_PLATFORMS as readonly string[]).includes(value);
@@ -88,6 +97,43 @@ export function facebookTokenNeedsRefresh(
   return when - now <= FACEBOOK_REFRESH_WINDOW_MS;
 }
 
+/** True when the token is missing or expires within `days` (owner reconnect nudge). */
+export function oauthExpiresWithinDays(
+  expiresAt: string | Date | null | undefined,
+  days = 7,
+  now = Date.now(),
+): boolean {
+  if (!expiresAt) return true;
+  const when = expiresAt instanceof Date ? expiresAt.getTime() : Date.parse(String(expiresAt));
+  if (!Number.isFinite(when)) return true;
+  return when - now <= days * 24 * 60 * 60 * 1000;
+}
+
+export function summarizeConnectedChannels(
+  accounts: Array<{
+    platform: string;
+    status: string;
+    access_token?: string;
+    token_expires_at?: string | Date | null;
+  }>,
+  now = Date.now(),
+): ConnectedChannelHealth[] {
+  const rows: ConnectedChannelHealth[] = [];
+  for (const platform of PUBLISH_PLATFORMS) {
+    const row = accounts.find((item) => item.platform === platform);
+    const connected = Boolean(row && row.status === "active" && (row.access_token ?? "").trim());
+    const expiresAt = row?.token_expires_at ? String(row.token_expires_at) : null;
+    rows.push({
+      channel: platform === "gbp" ? "google_business" : platform,
+      connected,
+      status: row?.status ?? "missing",
+      expiresAt,
+      expiresWithinDays: connected ? oauthExpiresWithinDays(row?.token_expires_at ?? null, 7, now) : false,
+    });
+  }
+  return rows;
+}
+
 export function facebookFeedPayload(input: {
   pageId: string;
   message: string;
@@ -125,14 +171,13 @@ export function gbpLocalPostPayload(input: {
   const accountId = input.accountId.replace(/[^\w.-]/g, "").slice(0, 80);
   const locationId = input.locationId.replace(/[^\w.-]/g, "").slice(0, 80);
   const url = /^https:\/\//i.test(input.articleUrl) ? input.articleUrl : "https://grok.com";
-  const useCall = Boolean((input.phone ?? "").replace(/\D/g, "").length >= 10);
   return {
     endpoint: `${GBP_POSTS_BASE}/accounts/${accountId}/locations/${locationId}/localPosts`,
     body: {
       languageCode: "en-US",
       topicType: "STANDARD",
       summary: gbpSafeSummary(input.summary),
-      callToAction: { actionType: useCall ? "CALL" : "BOOK", url },
+      callToAction: { actionType: "BOOK", url },
     },
   };
 }
