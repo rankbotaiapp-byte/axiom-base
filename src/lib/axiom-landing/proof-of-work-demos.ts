@@ -11,6 +11,7 @@ export type ProofOfWorkFeature =
 
 export type ProofOfWorkDemoSlug =
   | "rogue-river-fishing"
+  | "rogue-hunting-guides"
   | "coastal-otter"
   | "abyssal-ocean"
   | "private-protection";
@@ -39,8 +40,8 @@ export const PROOF_OF_WORK_DEMOS: readonly ProofOfWorkDemo[] = [
       "3D-styled catch-and-release splash, river trip packages, guide bio, and 24/7 charter booking on a public storefront.",
     accent: "#06b6d4",
     hoverAccent: "#34d399",
-    poster: "/media/hero-poster.jpg",
-    preview: "/media/studio-cyan-fog-loop.mp4",
+    poster: "/media/fishing-hero-poster.webp",
+    preview: "/media/fishing-hero.mp4",
     href: "/rogue-river-fishing",
     features: [
       "Interactive 3D/Motion Hero",
@@ -50,6 +51,26 @@ export const PROOF_OF_WORK_DEMOS: readonly ProofOfWorkDemo[] = [
     ],
     heroTheme: "Rogue River Fish Release",
     sections: ["Hero film", "Trip packages", "Guide story", "24/7 booking", "Lead capture"],
+  },
+  {
+    slug: "rogue-hunting-guides",
+    name: "Western Guided Hunting",
+    niche: "Guided Hunting · Elk & Pack-In",
+    blurb:
+      "Elk hero loop with metal plaque branding, hunt packages, outfitter story, seasonal FAQ, and 24/7 guide booking on a public storefront.",
+    accent: "#00ffcc",
+    hoverAccent: "#FFE500",
+    poster: "/media/hunting-hero-poster.webp",
+    preview: "/media/hunting-hero.mp4",
+    href: "/rogue-hunting-guides",
+    features: [
+      "Interactive 3D/Motion Hero",
+      "Service & Package Menu",
+      "Live Booking Calendar",
+      "AI Assistant",
+    ],
+    heroTheme: "Western Elk Hunt Hero",
+    sections: ["Hero film", "Hunt packages", "Outfitter story", "Season FAQ", "Lead capture"],
   },
   {
     slug: "coastal-otter",

@@ -17,7 +17,16 @@ import { nationalDigits } from "./axiom-business-number.ts";
 import { seasonalTrades } from "./growth-engine.ts";
 import { buildTenantSocialProofCaption, formatCaptionPhone } from "./conversion-copy.ts";
 
-export const DEMAND_NICHES = ["plumbing", "electrical", "hvac", "barber", "auto"] as const;
+export const DEMAND_NICHES = [
+  "plumbing",
+  "electrical",
+  "hvac",
+  "barber",
+  "auto",
+  "tattoo",
+  "fishing_guide",
+  "hunting_guide",
+] as const;
 export type DemandNiche = (typeof DEMAND_NICHES)[number];
 
 export const WEEKLY_POST_MIN = 5;
@@ -82,7 +91,7 @@ export type StagedWeeklyPost = {
   clipHint: "klap" | "opusclip" | "studio";
   channels: Array<"facebook" | "instagram" | "gbp">;
   collageCategory?: string;
-  /** plumbing | plumbing2 | plumbing3 when AreaStatusBrief routes the grid sheet. */
+  /** Niche grid sheet id when AreaStatusBrief routes tiles (e.g. fishing_guide / fishing_guide2). */
   sheetId?: string;
   postDateLocal: string;
   occasionRank?: number;
@@ -100,7 +109,26 @@ export function normalizeDemandNiche(raw: string | null | undefined): DemandNich
   if (key.includes("electric")) return "electrical";
   if (key.includes("hvac") || key.includes("heat") || key.includes("cool")) return "hvac";
   if (key.includes("barber") || key.includes("salon")) return "barber";
+  if (key.includes("tattoo") || key.includes("ink") || key.includes("piercing")) return "tattoo";
   if (key.includes("auto") || key.includes("mechanic")) return "auto";
+  if (
+    key.includes("fish") ||
+    key.includes("fly_fish") ||
+    key === "river_guide" ||
+    key.includes("fishing_charter") ||
+    key.includes("guided_fish")
+  ) {
+    return "fishing_guide";
+  }
+  if (
+    key.includes("hunt") ||
+    key === "outfitter" ||
+    key.includes("big_game") ||
+    key.includes("guided_hunt") ||
+    key.includes("hunting_outfitter")
+  ) {
+    return "hunting_guide";
+  }
   if (isDemandNiche(key)) return key;
   return "plumbing";
 }
@@ -420,7 +448,15 @@ export function stageWeeklyPosts(input: {
       collageCategory: collageSlot?.collageCategory,
       sheetId:
         collageSlot?.sheetId ??
-        (input.areaBrief && (input.niche === "plumbing" || input.niche === "electrical")
+        (input.areaBrief &&
+        (input.niche === "plumbing" ||
+          input.niche === "electrical" ||
+          input.niche === "barber" ||
+          input.niche === "tattoo" ||
+          input.niche === "hvac" ||
+          input.niche === "auto" ||
+          input.niche === "fishing_guide" ||
+          input.niche === "hunting_guide")
           ? collageSheetIdForBrief(input.areaBrief)
           : undefined),
       postDateLocal,

@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
       "content-creator",
       "private-protection",
       "rogue-river-fishing",
+      "rogue-hunting-guides",
     ].map((path) => ({
       source: `/${path}`,
       destination: "/",

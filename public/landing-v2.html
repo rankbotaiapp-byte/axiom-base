@@ -798,7 +798,7 @@ const AXIOM = {
   offerMonthly: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then $150/mo flat until you cancel, or switch to the $1,500 Lifetime License. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
   offerLifetime: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then you are charged $1,500 once for the Lifetime License — no monthly bill. Cancel before then in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
 };
-/* The 7 real storefront demos. path = the demo page; title = the element that
+/* Live storefront demos. path = the demo page; title = the element that
    shows the business name, so a visitor's name appears live inside the phone. */
 const DEMOS = [
   {slug:'barbershop',    trade:'Barbershop',          tier:'Rapid 24/7 Booking Storefront',     niche:'Barbershop · walk-ins & bookings',  pc:'#FFE500', title:'.hero-title small'},
@@ -808,12 +808,16 @@ const DEMOS = [
   {slug:'hvac',          trade:'HVAC',                tier:'Comfort Rescue Storefront',         niche:'Heating & air · same-day',          pc:'#3ff2ff', title:'#title'},
   {slug:'auto',          trade:'Auto Repair',         tier:'Auto & Fabrication Bay',            niche:'Auto repair · diagnostics',         pc:'#ff7a1a', title:'#title'},
   {slug:'salon',         trade:'Beauty & Salon',      tier:'Glam Booking Showcase',             niche:'Hair & beauty salon',               pc:'#ff3d9a', title:'#title'},
+  {slug:'fishing',       trade:'Guided Fishing',      tier:'Catch & Release River Storefront',  niche:'Fishing · drift & jet boat',        pc:'#34d399', title:'#brand'},
+  {slug:'hunting',       trade:'Guided Hunting',      tier:'Western Elk & Pack-In Storefront', niche:'Hunting · elk & backcountry',       pc:'#00ffcc', title:'#brand'},
 ];
 const START = 'plumbing-night';
 /* Personalized links: ?b=Ace+Plumbing&trade=plumbing  (also ?name=, ?business=, &city=) */
 const TRADE_KEYS = {plumbing:'plumbing-night',plumber:'plumbing-night',hvac:'hvac',heating:'hvac',ac:'hvac',electrical:'electrician',electrician:'electrician',electric:'electrician',
-  barber:'barbershop',barbershop:'barbershop',tattoo:'tattoo',auto:'auto','auto-repair':'auto',mechanic:'auto',salon:'salon',beauty:'salon',hair:'salon'};
-const TRADE_PARAM = {'plumbing-night':'plumbing',hvac:'hvac',electrician:'electrical',barbershop:'barber',tattoo:'tattoo',auto:'auto',salon:'salon'};
+  barber:'barbershop',barbershop:'barbershop',tattoo:'tattoo',auto:'auto','auto-repair':'auto',mechanic:'auto',salon:'salon',beauty:'salon',hair:'salon',
+  fishing:'fishing','guided-fishing':'fishing','fishing-guide':'fishing',guide:'fishing',
+  hunting:'hunting','guided-hunting':'hunting','hunting-guide':'hunting',outfitter:'hunting'};
+const TRADE_PARAM = {'plumbing-night':'plumbing',hvac:'hvac',electrician:'electrical',barbershop:'barber',tattoo:'tattoo',auto:'auto',salon:'salon',fishing:'fishing',hunting:'hunting'};
 const QS = new URLSearchParams(location.search);
 const clean = (v, max) => (v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 let qName = clean(QS.get('b') || QS.get('name') || QS.get('business') || QS.get('biz'), 60);
@@ -870,6 +874,8 @@ const load = i => { if (loaded.has(i)) return; loaded.add(i); const f = phones[i
   f.src = demoSrc(DEMOS[i].slug, false); };
 
 function demoSrc(slug, play) {
+  if (slug === 'fishing') return '/rogue-river-fishing?embed=1';
+  if (slug === 'hunting') return '/rogue-hunting-guides?embed=1';
   const q = slug === 'plumbing-night' ? (play ? '?play=1' : '?poster=1') : '';
   return `demos/${slug}/index.html${q}`;
 }
@@ -1125,6 +1131,10 @@ const HELP_SCRIPTS = {
     ask:"Open consult times:", slots:['Thu 3:00 PM','Fri 12:30 PM','Sat 11:00 AM'], tip:"Bring any reference photos you like.", job:'Consult: fine-line floral, forearm', where:'Studio', who:'Artist', title:'NEW CONSULT BOOKED' },
   salon: { q:"I need a balayage refresh and a trim before Saturday. Do you have anything?", quote:"A balayage refresh with a trim typically runs $180–$260, depending on length.", range:'$180–$260',
     ask:"These are open before Saturday:", slots:['Thu 10:00 AM','Fri 1:30 PM','Sat 9:00 AM'], tip:"Come with dry, product-free hair if you can.", job:'Balayage refresh + trim', where:'Color chair', who:'Stylist', title:'NEW BOOKING' },
+  fishing: { q:"We want a full-day drift on the Rogue next weekend for two anglers. Is anything open?", quote:"Full-day drifts are $595 per boat, gear included, catch and release.", range:'$595/boat',
+    ask:"These dates are open on the river:", slots:['Sat 6:00 AM','Sun 6:00 AM','Mon 6:00 AM'], tip:"Oregon license required — we send a link after you book.", job:'Full-day drift · 2 anglers', where:'Rogue River drift', who:'Guide', title:'NEW TRIP HOLD' },
+  hunting: { q:"Two of us drew rifle elk tags for late October. Can you run a 5-day bull hunt?", quote:"Trophy Bull Elk guided hunts start at $4,850 — spike camp, guide, and meat care included.", range:'$4,850+',
+    ask:"These rifle elk windows are open:", slots:['Oct 22 start','Oct 28 start','Nov 2 start'], tip:"Tags come from the state — we hunt the unit on your tag.", job:'Trophy Bull Elk · 2 hunters', where:'West-side bugle unit', who:'Guide', title:'NEW HUNT HOLD' },
 };
 const BOT_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M2 13v3M22 13v3"/></svg>';
 const HELP_CSS = `

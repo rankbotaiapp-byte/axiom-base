@@ -4,6 +4,15 @@
  *
  *   npx tsx scripts/slice-niche-sheet.ts            # all sheets
  *   npx tsx scripts/slice-niche-sheet.ts plumbing   # one niche
+ *   npx tsx scripts/slice-niche-sheet.ts barber     # sheet id `barber`
+ *   npx tsx scripts/slice-niche-sheet.ts barber2    # sheet id `barber2`
+ *   npx tsx scripts/slice-niche-sheet.ts tattoo_seasonal  # 3x2 tattoo holiday sheet
+ *   npx tsx scripts/slice-niche-sheet.ts tattoo            # 11-panel tattoo default sheet
+ *   npx tsx scripts/slice-niche-sheet.ts hvac              # HVAC sheets (3x2 + 4x4)
+ *   npx tsx scripts/slice-niche-sheet.ts auto_repair       # auto repair sheets (3x2 default + seasonal)
+ *   npx tsx scripts/slice-niche-sheet.ts auto_repair2      # seasonal/emergency auto sheet only
+ *   npx tsx scripts/slice-niche-sheet.ts fishing_guide     # guided fishing sheets (4x4 default + seasonal)
+ *   npx tsx scripts/slice-niche-sheet.ts hunting_guide     # guided hunting sheets (4x4 default + seasonal)
  *
  * The real format is detected from magic bytes; a file whose name disagrees with its
  * content (e.g. WebP saved as .png) is renamed to the correct extension.
@@ -14,7 +23,7 @@ import sharp from "sharp";
 import {
   ALL_SHEETS,
   detectSheetFormat,
-  sheetTileBounds,
+  resolveTileBounds,
   sheetTileUrl,
   type NicheSheet,
   type SheetExtension,
@@ -63,21 +72,31 @@ async function sliceSheet(sheet: NicheSheet) {
   }
   const outDir = path.join(SHEETS_DIR, sheet.niche);
   mkdirSync(outDir, { recursive: true });
+  const panelLayout = sheet.layout === "panels";
+  const tileSize = sheet.tileSize ?? 512;
   const tiles = [];
   for (const tile of sheet.tiles) {
-    const bounds = sheetTileBounds(sheet, width, height, tile.row, tile.col);
+    const bounds = resolveTileBounds(sheet, width, height, tile);
     const url = sheetTileUrl(tile, sheet.niche);
     const out = path.join(PUBLIC, url);
-    await sharp(resolved.file).extract(bounds).webp({ quality: 90 }).toFile(out);
+    let pipeline = sharp(resolved.file).extract(bounds);
+    if (panelLayout) {
+      pipeline = pipeline.resize(tileSize, tileSize, { fit: "cover", position: "centre" });
+    }
+    await pipeline.webp({ quality: 90 }).toFile(out);
     const check = await sharp(out).metadata();
-    if (check.width !== bounds.width || check.height !== bounds.height) {
-      throw new Error(`${tile.id}: wrote ${check.width}x${check.height}, expected ${bounds.width}x${bounds.height}`);
+    const expectW = panelLayout ? tileSize : bounds.width;
+    const expectH = panelLayout ? tileSize : bounds.height;
+    if (check.width !== expectW || check.height !== expectH) {
+      throw new Error(`${tile.id}: wrote ${check.width}x${check.height}, expected ${expectW}x${expectH}`);
     }
     tiles.push({ id: tile.id, row: tile.row, col: tile.col, category: tile.category, bounds, url });
   }
-  // Coverage check: tiles tile the full sheet with no gap or overlap.
-  const area = tiles.reduce((sum, t) => sum + t.bounds.width * t.bounds.height, 0);
-  if (area !== width * height) throw new Error(`${sheet.id}: tile area ${area} != sheet area ${width * height}`);
+  if (!panelLayout) {
+    // Coverage check: uniform-grid tiles tile the full sheet with no gap or overlap.
+    const area = tiles.reduce((sum, t) => sum + t.bounds.width * t.bounds.height, 0);
+    if (area !== width * height) throw new Error(`${sheet.id}: tile area ${area} != sheet area ${width * height}`);
+  }
   return { sheet: sheet.id, src: sheet.src, file: path.relative(ROOT, resolved.file), renamedFrom: resolved.renamedFrom, width, height, tiles };
 }
 

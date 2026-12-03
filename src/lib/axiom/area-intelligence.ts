@@ -75,7 +75,24 @@ export type AreaStatusBrief = {
   contractorSummary: string;
 };
 
-export type CollageSheetId = "plumbing" | "plumbing2" | "plumbing3" | "electrical" | "electrical2";
+export type CollageSheetId =
+  | "plumbing"
+  | "plumbing2"
+  | "plumbing3"
+  | "electrical"
+  | "electrical2"
+  | "barber"
+  | "barber2"
+  | "tattoo"
+  | "tattoo_seasonal"
+  | "hvac"
+  | "hvac2"
+  | "auto_repair"
+  | "auto_repair2"
+  | "fishing_guide"
+  | "fishing_guide2"
+  | "hunting_guide"
+  | "hunting_guide2";
 
 /** @deprecated Use CollageSheetId */
 export type PlumbingCollageSheetId = CollageSheetId;
@@ -464,7 +481,7 @@ export function areaBriefToDemandSignals(brief: AreaStatusBrief, zipCode: string
 
 const COLLAGE_ROTATION: SheetTileCategory[] = ["before_after", "emergency", "seasonal", "maintenance", "trust"];
 
-/** Plumbing: sheet2 storms/holidays, sheet3 competitor/quiet, sheet1 default. Electrical: sheet2 weather/holiday, sheet1 default/gaps. */
+/** Plumbing: sheet2 storms/holidays, sheet3 competitor/quiet, sheet1 default. Electrical/barber: sheet2 weather/holiday, sheet1 default/gaps. */
 export function collageSheetIdForBrief(brief: AreaStatusBrief): CollageSheetId {
   const urgentWeather =
     brief.weather.freezeRiskDays.length > 0 ||
@@ -474,6 +491,38 @@ export function collageSheetIdForBrief(brief: AreaStatusBrief): CollageSheetId {
   if (brief.niche === "electrical") {
     if (urgentWeather || brief.holidays.items.length > 0) return "electrical2";
     return "electrical";
+  }
+  if (brief.niche === "barber") {
+    if (urgentWeather || brief.holidays.items.length > 0) return "barber2";
+    return "barber";
+  }
+  if (brief.niche === "tattoo") {
+    if (urgentWeather || brief.holidays.items.length > 0) return "tattoo_seasonal";
+    return "tattoo";
+  }
+  if (brief.niche === "hvac") {
+    if (urgentWeather || brief.holidays.items.length > 0) return "hvac2";
+    return "hvac";
+  }
+  if (brief.niche === "auto") {
+    if (urgentWeather || brief.holidays.items.length > 0) return "auto_repair2";
+    return "auto_repair";
+  }
+  if (brief.niche === "fishing_guide") {
+    const seasonalSheet =
+      urgentWeather ||
+      brief.holidays.items.length > 0 ||
+      brief.holidays.tradeMilestones.length > 0;
+    if (seasonalSheet) return "fishing_guide2";
+    return "fishing_guide";
+  }
+  if (brief.niche === "hunting_guide") {
+    const seasonalSheet =
+      urgentWeather ||
+      brief.holidays.items.length > 0 ||
+      brief.holidays.tradeMilestones.length > 0;
+    if (seasonalSheet) return "hunting_guide2";
+    return "hunting_guide";
   }
   if (brief.niche !== "plumbing") return "plumbing";
   if (urgentWeather) return "plumbing2";
@@ -618,7 +667,16 @@ export function planCollageWeek(brief: AreaStatusBrief, slotCountOrOptions: numb
   const now = options.now ?? new Date(brief.generatedAt);
   const timeZone = resolveTenantTimeZone(brief.state);
   const sheetId =
-    brief.niche === "plumbing" || brief.niche === "electrical" ? collageSheetIdForBrief(brief) : undefined;
+    brief.niche === "plumbing" ||
+    brief.niche === "electrical" ||
+    brief.niche === "barber" ||
+    brief.niche === "tattoo" ||
+    brief.niche === "hvac" ||
+    brief.niche === "auto" ||
+    brief.niche === "fishing_guide" ||
+    brief.niche === "hunting_guide"
+      ? collageSheetIdForBrief(brief)
+      : undefined;
   const postDates = weekScheduleLocalDates(now, slotCount, timeZone);
   const occasions = prioritizedOccasions(brief, now);
   const blocked = new Set((options.recentTileIds ?? []).filter(Boolean));
