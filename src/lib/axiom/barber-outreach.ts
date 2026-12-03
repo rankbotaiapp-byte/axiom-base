@@ -9,8 +9,8 @@ export { checkDispatchMobile, emptyOutreachTenant, formatPhone };
 export type { OutreachTenant };
 
 export const BARBER_GENERIC_NAME = "";
-export const BARBER_HERO = "/media/barber-hero.jpg";
-export const BARBER_MASK = "/media/barber-mask.png";
+export const BARBER_HERO = "/media/hero-poster.jpg";
+export const BARBER_MASK = "/media/hero-poster.jpg";
 export const BARBER_PLACEHOLDER_TEL = "+15415550142";
 
 export function isBarberCampaign(value?: string | null): boolean {

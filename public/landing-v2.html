@@ -318,7 +318,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .post .st{margin-left:auto;font-size:11px;font-weight:800;color:var(--cyan);letter-spacing:.08em;white-space:nowrap}
 @media(max-width:900px){.steps3,.stack{grid-template-columns:minmax(0,1fr)}}
 #heroH1{font-size:clamp(30px,4.4vw,56px);line-height:1.06}
-.hero-price{color:var(--mut);font-size:13.5px;margin-top:14px;max-width:620px;margin-left:auto;margin-right:auto}
+.hero-offer{color:#e6ebef;font-size:clamp(15.5px,1.5vw,18px);line-height:1.55;max-width:720px;margin:18px auto 0;padding:12px 16px;border:1px solid rgba(255,229,0,.28);border-radius:14px;background:rgba(255,229,0,.05)}
+.hero-offer b{color:var(--gold);font-weight:800}
+.vstack{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:1040px;margin:22px auto 0;text-align:left}
+.vstack li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:rgba(7,8,12,.72);border:1px solid var(--line)}
+.vstack .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#00221b;background:var(--cyan);box-shadow:0 0 14px rgba(0,255,204,.35)}
+.vstack b{display:block;font-size:15px;letter-spacing:-.01em;color:#fff}
+.vstack span:not(.n){display:block;margin-top:4px;color:#aab3bc;font-size:13.5px;line-height:1.5}
+.vstack sup,.hero-fine sup{color:var(--gold);font-weight:800}
+.hero-fine{color:var(--mut);font-size:12px;line-height:1.5;max-width:720px;margin:10px auto 0}
+@media(max-width:900px){.vstack{grid-template-columns:minmax(0,1fr);max-width:560px;gap:8px}.vstack li{padding:11px 13px}}
 .demo-frame{text-align:center;margin:8px auto 4px;max-width:760px}
 .demo-frame p{color:#aab3bc;font-size:15.5px;line-height:1.6;margin-top:10px}
 .demo-frame b{color:#fff}
@@ -491,10 +500,16 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
     <div class="eyebrow reveal"><i></i>NOT ANOTHER WEBSITE BUILDER • 24/7 AUTONOMOUS JOB ENGINE</div>
     <h1 class="reveal" id="heroH1">You Show Up and Do the Work. <em>Axiom Finds the Job, Prices It, and Puts It on Your Calendar.</em></h1>
     <p class="lede reveal" id="heroLede">Stop wasting your nights fighting social media, websites, and tech headaches. Axiom runs your entire local web presence on autopilot—creating and posting fresh content daily, watching visitors live on your site before they click away, stepping in with real trade tips to lock in the booking, and texting you the exact job details, address, date, and price ahead of time.</p>
+    <p class="hero-offer reveal" id="heroOffer">Try your new customer-facing storefront for <b>$1 for 14 days</b>—or until Axiom books a real job for you. After that, it’s <b>$150/month flat</b>, or <b>$1,500 once to own it forever</b> with zero monthly bills.</p>
     <div class="cta-row reveal">
-      <button class="btn gold" id="heroClaim" data-unlock>Stop Missing Calls — Claim for $1</button>
+      <button class="btn gold" id="heroClaim" data-unlock>Claim Your Trade App for $1</button>
     </div>
-    <p class="hero-price reveal">$1 today unlocks 14 days, then $150/mo flat for the whole crew or $1,500 lifetime. 1.5% on online card bookings. No contracts.</p>
+    <ul class="vstack reveal" aria-label="What Axiom does for you">
+      <li><span class="n">1</span><div><b>Talks Visitors Into Booking</b><span>Engages customers on your page 24/7, answers questions, talks them into locking a time on your schedule, and texts your cell seconds after the job is booked.</span></div></li>
+      <li><span class="n">2</span><div><b>Autonomous Daily Content &amp; Posting</b><span>Creates and schedules daily social and business posts entirely on its own—with zero manual effort except a 1-tap approval before anything posts to your accounts.</span></div></li>
+      <li><span class="n">3</span><div><b>Instant Live Storefront</b><span>Pre-built with your business name, phone number, and trade visuals, with $150/mo flat or $1,500 one-time lifetime ownership.<sup>*</sup></span></div></li>
+    </ul>
+    <p class="hero-fine reveal"><sup>*</sup>Only pass-through cost: a 1.5% processing fee on online card bookings (0% on cash and checks). No setup fee, no per-user fees, no contract.</p>
     <button type="button" class="edit-details" id="editDetails">Edit details</button>
     <section class="help-sim" id="helpSim" aria-label="Missed-call booking simulator">
       <div class="help-sim-label">HELP · missed-call booking</div>
@@ -616,7 +631,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
       </div>
       <ul class="rows">
         <li><i>✓</i><div><b>Instant mobile load</b><span>Built for phones first. Opens before they can bounce.</span></div></li>
-        <li><i>✓</i><div><b>Live looping hero visuals</b><span>Cinematic video of your trade that stops the scroll.</span></div></li>
+        <li><i>✓</i><div><b>Cinematic hero visuals</b><span>Cinematic video of your trade that stops the scroll.</span></div></li>
         <li><i>✓</i><div><b>60-second self-booking</b><span>Customers pick a time themselves, day or night.</span></div></li>
         <li><i>✓</i><div><b>Instant SMS dispatch</b><span>Every booked job texts your cell the second it lands.</span></div></li>
       </ul>
@@ -662,18 +677,19 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
 
 <!-- ===== pricing ===== -->
 <section class="sec" id="pricing"><div class="wrap">
-  <div class="center reveal"><div class="kicker">Pricing</div><h2>Less than one missed job.</h2><p class="sub">$1 to start. $150/mo flat for the whole crew. No per-user fees, no setup fee, no contract.</p></div>
+  <div class="center reveal"><div class="kicker">Pricing</div><h2>Less than one missed job.</h2><p class="sub">$1 for 14 days or until Axiom books your first real job. Then $150/mo flat, or $1,500 once to own it forever with zero monthly software bill. No per-user fees, no setup fee, no contract.</p></div>
   <div class="prices">
-    <div class="card price reveal"><h3>Test Drive</h3><div class="amt num">$1</div><div class="per">14 days, full access</div>
+    <div class="card price reveal"><h3>Test Drive</h3><div class="amt num">$1</div><div class="per">14 days or until your first booked job</div>
       <ul><li>Your live storefront &amp; link</li><li>24/7 live AI call answering + slot booking</li><li>Social autopilot</li><li>Cancel in one click</li></ul>
       <button class="btn ghost" data-unlock data-plan="monthly">Start for $1</button></div>
-    <div class="card price feat reveal"><div class="tag">MOST POPULAR</div><h3>Monthly Autopilot</h3><div class="amt num">$150<small>/mo</small></div><div class="per">After 14 days · 1.5% on online cards</div>
-      <ul><li>Everything in Test Drive</li><li>Unlimited bookings &amp; leads</li><li>Daily autopilot posts</li><li>SMS alerts to your cell</li></ul>
+    <div class="card price feat reveal"><div class="tag">MOST POPULAR</div><h3>Monthly Autopilot</h3><div class="amt num">$150<small>/mo</small></div><div class="per">After the $1 test drive · flat, whole crew</div>
+      <ul><li>Everything in Test Drive</li><li>Unlimited bookings &amp; leads</li><li>Daily autopilot posts, 1-tap approval</li><li>SMS alerts to your cell</li></ul>
       <button class="btn gold" data-unlock data-plan="monthly">Unlock for $1</button></div>
-    <div class="card price reveal"><h3>Lifetime License</h3><div class="amt num">$1,500</div><div class="per">One time. Yours forever.</div>
+    <div class="card price reveal"><h3>Lifetime License</h3><div class="amt num">$1,500</div><div class="per">One time. Own it forever, zero monthly software bill.</div>
       <ul><li>Everything in Monthly</li><li>No monthly bill, ever</li><li>Founder pricing locked</li><li>Priority setup help</li></ul>
       <button class="btn ghost" data-unlock data-plan="lifetime">Start for $1, go Lifetime</button></div>
   </div>
+  <p class="hero-fine center">Only pass-through cost: a 1.5% processing fee on online card bookings (0% on cash and checks logged in the field). No setup fee, no per-user fees, no contract.</p>
 </div></section>
 
 <!-- ===== faq ===== -->
@@ -682,7 +698,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
   <div class="faq reveal">
     <details><summary>Do I need a website already?</summary><p>No. Your Axiom storefront is your website. You get your own link to put on Google, your truck and your texts.</p></details>
     <details><summary>How fast is it really live?</summary><p>About a minute. Pick your trade, add your name, area and cell, and your storefront link is ready.</p></details>
-    <details><summary>What happens after the $1 unlock?</summary><p>$1.00 today unlocks your storefront for 14 days. Then $150/mo until you cancel, or $1,500 once for a lifetime license. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).</p></details>
+    <details><summary>What happens after the $1 unlock?</summary><p>$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then $150/mo flat until you cancel, or $1,500 once to own it forever with zero monthly software bill. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).</p></details>
     <details><summary>Where do bookings and calls go?</summary><p>Straight to your cell. You get a text for every booking with the customer's name, number and what they need.</p></details>
     <details><summary>Can I change the photos and wording?</summary><p>Yes. Everything — name, services, prices, hours, photos — is editable from your phone in the Axiom dashboard.</p></details>
     <details><summary>I'm not a plumber. Does it work for my trade?</summary><p>Yes. There are ready storefronts for plumbing, electrical, HVAC, auto repair, barbers, tattoo studios and salons, and more trades are added every week.</p></details>
@@ -721,10 +737,10 @@ body::after{content:"";position:fixed;inset:-50%;z-index:-1;pointer-events:none;
       <label class="consent"><input type="checkbox" id="fSms"><span>I agree to receive automated SMS notifications, booking updates, and demo previews from Gear Guardian LLC (Axiom) at the phone number provided. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. View our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
     </div>
     <div class="stepx" data-s="3">
-      <h3>Activate for $1</h3><p>14 days of full access. Then $150/mo or $1,500 lifetime. 1.5% on online card bookings.</p>
+      <h3>Activate for $1</h3><p>14 days of full access, or until Axiom books your first real job. Then $150/mo flat or $1,500 once to own it. 1.5% on online card bookings.</p>
       <div class="plans">
-        <label class="plan"><input type="radio" name="plan" value="monthly" checked><div><b>Monthly Autopilot</b><span>$150/mo after day 7</span></div><span class="p">$150/mo</span></label>
-        <label class="plan"><input type="radio" name="plan" value="lifetime"><div><b>Lifetime License</b><span>One-time, after day 7</span></div><span class="p">$1,500</span></label>
+        <label class="plan"><input type="radio" name="plan" value="monthly" checked><div><b>Monthly Autopilot</b><span>$150/mo after the $1 test drive</span></div><span class="p">$150/mo</span></label>
+        <label class="plan"><input type="radio" name="plan" value="lifetime"><div><b>Lifetime License</b><span>One-time, after the $1 test drive</span></div><span class="p">$1,500</span></label>
       </div>
       <div class="sum" id="sum"></div>
       <div class="today"><span>Due today</span><b class="num">$1.00</b></div>
@@ -779,8 +795,8 @@ const AXIOM = {
     return json;
   },
   monthly: 150, lifetime: 1500,
-  offerMonthly: '$1.00 today unlocks your storefront for 14 days. Then $150/mo until you cancel, or switch to the $1,500 Lifetime License. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
-  offerLifetime: '$1.00 today unlocks your storefront for 14 days. On day 15 you are charged $1,500 once for the Lifetime License — no monthly bill. Cancel before then in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
+  offerMonthly: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then $150/mo flat until you cancel, or switch to the $1,500 Lifetime License. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
+  offerLifetime: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then you are charged $1,500 once for the Lifetime License — no monthly bill. Cancel before then in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
 };
 /* The 7 real storefront demos. path = the demo page; title = the element that
    shows the business name, so a visitor's name appears live inside the phone. */
@@ -974,7 +990,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => pingFunnel('dwell_ms', { dwellMs: Date.now() - funnelOpened }));
 function claimLabel() {
-  return lead.name ? `Claim ${lead.name} for $1` : 'Stop Missing Calls — Claim for $1';
+  return lead.name ? `Claim ${lead.name} for $1` : 'Claim Your Trade App for $1';
 }
 function leadReady() {
   const phone = String(lead.cell || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
@@ -991,7 +1007,7 @@ function applyHero() {
     h.innerHTML = `Never Lose Another Emergency Plumbing Call${lead.city ? ` in <em>${esc(lead.city)}</em>` : ''}`;
   }
   const label = claimLabel();
-  ['#heroClaim', '#stickyClaim', '#cbarBtn', '#vClaimM', 'nav.top .btn'].forEach(sel => { const el = $(sel); if (el) el.textContent = label; });
+  ['#heroClaim', '#stickyClaim', '#cbarBtn', '#vClaimM'].forEach(sel => { const el = $(sel); if (el) el.textContent = label; });
   document.body.classList.toggle('lead-focus', leadFocus);
 }
 const NEUTRAL_BADGE = 'Fast Local Dispatch · Upfront Pricing';
@@ -1070,7 +1086,8 @@ function hydratePlumbing(doc, mine, quietly) {
 }
 function applyName(i) {
   try { const doc = phones[i].querySelector('iframe').contentDocument, el = doc && doc.querySelector(DEMOS[i].title);
-    if (!el) return;
+    /* mid-load the demo's own boot script would overwrite what we write; the iframe load listener applies it */
+    if (!el || doc.readyState !== 'complete') return;
     if (!(i in orig)) orig[i] = [el.textContent, doc.title];
     const mine = !!((lead.name || lead.cell) && i === lead.idx);
     el.textContent = mine && lead.name ? lead.name : orig[i][0]; doc.title = mine && lead.name ? lead.name : orig[i][1];
@@ -1364,7 +1381,7 @@ function openFunnel(plan, opts) {
   if (leadReady() && !forceForm) { startCheckout(); return; }
   const d = DEMOS[active]; sheet.style.setProperty('--fc', d.pc);
   $('#shT').textContent = lead.name ? `Claim ${lead.name}` : `Claim the ${d.trade} app`;
-  $('#shSub').textContent = `$1 unlock · 14 days, then $150/mo`;
+  $('#shSub').textContent = `$1 for 14 days or first booked job, then $150/mo`;
   $('#fName').value = lead.name; $('#fCity').value = lead.city; $('#fCell').value = lead.cell; $('#fEmail').value = lead.email;
   $$('input[name=plan]').forEach(r => r.checked = r.value === lead.plan);
   show(1); updateLive(); sheet.classList.add('on'); scrim.classList.add('on'); document.body.style.overflow = 'hidden';

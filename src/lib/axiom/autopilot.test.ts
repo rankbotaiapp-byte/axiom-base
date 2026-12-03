@@ -71,7 +71,7 @@ test("local storefronts keep a film and service shards", async () => {
       business_name: "Night Key",
       tagline: "Locks after dark",
       accent_color: "nope",
-      hero_video_url: "/media/electrician-hero-animation.mp4",
+      hero_video_url: "/media/infrastructure-hero-animation.mp4",
       niche: "locksmith",
       service_shards: [{ label: "Rekey", meta: "Call", blurb: "The van rolls.", price: 89 }],
     },

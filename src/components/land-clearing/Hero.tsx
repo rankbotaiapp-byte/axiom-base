@@ -56,7 +56,7 @@ export default function Hero() {
           ref={videoRef}
           className="h-full w-full object-cover object-[62%_center] [filter:contrast(1.15)_saturate(1.1)_brightness(.9)]"
           src="/media/infrastructure-hero-animation.mp4"
-          poster="/media/heroes/contractor.jpg"
+          poster="/media/hero-poster.jpg"
           autoPlay
           muted
           loop

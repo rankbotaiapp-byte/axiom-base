@@ -1,4 +1,4 @@
-/** Timed overlay lines for `/media/axiom-24-7-booking-for-contractors.mp4`. `at` is seconds from start. */
+/** Timed overlay lines for `/media/welcome-to-axiom.mp4`. `at` is seconds from start. */
 export type IntroCaptionCue = { at: number; text: string };
 
 export const INTRO_CAPTION_CUES: readonly IntroCaptionCue[] = [

@@ -33,7 +33,7 @@ export const OTTER_CONFIG = {
   media: {
     video: "/media/axio-plumber-hero.mp4",
     poster: "/media/axio-plumber-hero.jpg",
-    still: "/otter-swimming.png",
+    still: "/media/hero-poster.jpg",
   },
 
   /** Booking portal. Set NEXT_PUBLIC_BOOKING_URL in .env to point at Cal.com / Calendly / your own route. */

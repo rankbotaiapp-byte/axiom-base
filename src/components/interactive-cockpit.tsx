@@ -5,7 +5,7 @@ import { useBiokineticEngine } from "@/hooks/use-biokinetic-engine";
 import { AUTO_HERO_SRC, swapMissingAutoHero } from "@/lib/axiom/auto-sequence";
 import { HeroLoopVideo } from "@/components/loop-video";
 
-const POSTER = "/media/auto-hero.jpg";
+const POSTER = "/media/hero-poster.jpg";
 /** Power glyph inside coastal-drive.mp4, as a fraction of the frame. */
 const SCREEN_GLYPH = { x: 0.66, y: 0.724 };
 

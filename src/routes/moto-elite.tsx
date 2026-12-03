@@ -17,8 +17,8 @@ import { SmsConsentField } from '@/components/legal/SmsConsentField'
 
 /* ───────────────────────── Config ───────────────────────── */
 
-const VIDEO_SRC = '/media/auto-hero-animation.mp4'
-const POSTER_SRC = '/media/auto-hero.jpg'
+const VIDEO_SRC = '/media/infrastructure-hero-animation.mp4'
+const POSTER_SRC = '/media/hero-poster.jpg'
 // Shared New Era demo endpoint — swap per client.
 const LEAD_ENDPOINT = 'https://formspree.io/f/xykrkdky'
 

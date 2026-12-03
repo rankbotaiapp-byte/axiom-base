@@ -51,7 +51,7 @@ export function OutdoorGuideStudio({
       {hero ?? (
         <SwipeRevealHero
           baseVideoSrc="/media/infrastructure-hero-animation.mp4"
-          coverImageSrc="/media/heroes/landscaper.jpg"
+          coverImageSrc="/media/hero-poster.jpg"
           badgeText="ACTIVE INTERACTION: UNVEIL THE WILDLIFE."
           heading="The Silent Apex Predator"
           subheading="Swipe across the canopy brush to uncover the hidden wildlife below."

@@ -79,14 +79,14 @@ export const defaultGuidedFishingConfig: GuidedFishingConfig = {
       'Every run on the upper and middle Rogue is fished from the boat, not from a map. The morning starts with the water in front of you: color, flow, and where the fish held yesterday.',
       'Two anglers, one drift boat, and a guide on the oars the whole time. You fish. The shuttle, the lunch, and the flies are already handled.',
     ],
-    imageSrc: '/media/heroes/landscaper.jpg',
+    imageSrc: '/media/hero-poster.jpg',
     imageAlt: 'Fishing guide standing on a gravel bar beside a misty mountain river at sunrise',
   },
   fleet: {
     eyebrow: 'The boat',
     heading: 'Built for rock, rapids and long days',
     body: 'A welded-aluminum drift boat with padded swivel seats, dry storage and room for two anglers to cast without crossing lines. Stable in pushy water, quiet in the tailouts.',
-    imageSrc: '/media/heroes/landscaper.jpg',
+    imageSrc: '/media/hero-poster.jpg',
     imageAlt: 'Guide rowing two anglers in an aluminum drift boat down a misty river',
   },
   gear: {
@@ -94,14 +94,14 @@ export const defaultGuidedFishingConfig: GuidedFishingConfig = {
     heading: 'Show up with a license. We bring the rest.',
     body: 'Premium rods and reels matched to the season, and flies tied for this river — not pulled from a bin.',
     items: ['Fly and conventional setups', 'Hand-tied seasonal patterns', 'Polarized glasses to borrow', 'Waders on request'],
-    imageSrc: '/media/heroes/landscaper.jpg',
+    imageSrc: '/media/hero-poster.jpg',
     imageAlt: 'Fly reel, rod and a leather box of hand-tied flies on a weathered drift boat bench',
   },
   success: {
     eyebrow: 'On the water',
     heading: 'Handled wet, released strong',
     body: 'Wild fish go back. We keep them in the water, get the photo fast, and send it to your phone before you are off the river.',
-    imageSrc: '/media/heroes/landscaper.jpg',
+    imageSrc: '/media/hero-poster.jpg',
     imageAlt: 'Angler kneeling in the river holding a wild trout just above the water',
   },
   lead: {

@@ -20,13 +20,26 @@ export type OutreachTemplateDraft = {
   emailBody: string;
 };
 
-/** Done-for-you + missed-call copy for the Emergency Plumbing batch (20,330 leads). */
+/** Risk-reversal offer every plumbing touch carries (matches the landing hero + pricing). */
+export const PLUMBING_OFFER_HOOK =
+  "$1 for 14 days or until it books you a real job, then $150/mo or $1,500 once to own it forever";
+
+/**
+ * Emergency Plumbing batch (20,330 leads). SMS touch 1 is ultra-short and leads with the
+ * personalized preview link; the email carries the full value stack. The STOP / opt-out
+ * footer is appended by finalizeOutreachBody at send time.
+ */
 export const PLUMBING_OUTREACH_TEMPLATES: OutreachTemplateDraft = {
   text:
-    "{owner} — missed calls cost {business} jobs while you're on a callout. $1 trial · 24/7 AI booking · $150/mo autopilot.\nEric's welcome: {founder_video}\nYour {city} page: {url}",
-  emailSubject: "{owner} — {business} · $1 trial, AI books 24/7",
+    `Your live {business} storefront is ready: {url}\n24/7 AI booking talks visitors into locking a time and texts your phone seconds after a job is booked. ${PLUMBING_OFFER_HOOK}.`,
+  emailSubject: "{business}: your storefront is live — $1 until it books you a real job",
   emailBody:
-    "Hi {owner},\n\nAfter-hours leak and drain jobs in {county} still ring — and walk if nobody texts back.\n\n$1 trial. Instant AI booking on your page. Autopilot follows up until day 14, then $150/mo.\n\nOpen your preview — Eric's welcome film first, then your trade loop and live booker:\n{url}\n\nWelcome: {founder_video}\nPoster: {founder_poster}\nShop loop: {video}\n\nClaim it before the next emergency walks.",
+    "Hi {owner},\n\nYour {business} storefront is already built and live:\n{url}\n\nWhat it does while you're on a job:\n" +
+    "• Talks visitors into booking — answers questions 24/7, locks a time on your schedule, and texts your cell seconds after the job is booked.\n" +
+    "• Posts for you every day — creates and schedules daily social and business posts on its own. Nothing goes live until you give it a 1-tap approval.\n" +
+    "• Already yours — your business name, phone number and plumbing visuals are on it.\n\n" +
+    "The offer: $1 for 14 days, or until Axiom books you a real job. After that it's $150/month flat, or $1,500 once to own it forever with zero monthly bills.\n\n" +
+    "Eric's welcome: {founder_video}\nShop loop: {video}",
 };
 
 export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft {
@@ -36,10 +49,10 @@ export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft 
   }
   return {
     text:
-      "{owner} — {business} · $1 trial, AI books 24/7, $150/mo autopilot.\nEric: {founder_video}\nPreview: {url}",
+      "{owner} — {business} · $1 until it books you a real job, AI books 24/7, then $150/mo or $1,500 once.\nEric: {founder_video}\nPreview: {url}",
     emailSubject: "{owner} — {business} is live to book jobs",
     emailBody:
-      "Hi {owner},\n\n{business} in {city} has a 24/7 booking page with after-hours dispatch.\n\n$1 trial · then $150/mo autopilot.\n\n{url}\n\nEric welcome: {founder_video}\nTrade film: {video}\n",
+      "Hi {owner},\n\n{business} in {city} has a 24/7 booking page with after-hours dispatch.\n\n$1 for 14 days or until it books you a real job · then $150/mo flat or $1,500 once to own it.\n\n{url}\n\nEric welcome: {founder_video}\nTrade film: {video}\n",
   };
 }
 
@@ -104,11 +117,20 @@ export function renderPlumbingOutreach(
   tokens: ReturnType<typeof plumbingCampaignTokens>,
 ): { subject: string; body: string } {
   const draft = PLUMBING_OUTREACH_TEMPLATES;
+  // renderOutreachMessage does not know the founder tokens; fill them first so the
+  // welcome film link never ships as a literal "{founder_video}".
+  const fill = (template: string) =>
+    renderOutreachMessage(
+      template
+        .replaceAll("{founder_video}", tokens.founder_video)
+        .replaceAll("{founder_poster}", tokens.founder_poster),
+      tokens,
+    );
   if (channel === "sms") {
-    return { subject: "", body: renderOutreachMessage(draft.text, tokens) };
+    return { subject: "", body: fill(draft.text) };
   }
   return {
-    subject: renderOutreachMessage(draft.emailSubject, tokens).slice(0, 200),
-    body: renderOutreachMessage(draft.emailBody, tokens),
+    subject: fill(draft.emailSubject).slice(0, 200),
+    body: fill(draft.emailBody),
   };
 }

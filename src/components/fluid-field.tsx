@@ -104,7 +104,7 @@ function readAccent(): [number, number, number] {
   return hexToRgb(raw) ?? ACCENT;
 }
 
-const HERO_FILMS = ["/media/auto-hero-animation.mp4", "/media/auto-hero-animation.mp4"];
+const HERO_FILMS = ["/media/infrastructure-hero-animation.mp4", "/media/infrastructure-hero-animation.mp4"];
 
 function heroFilm(): HTMLVideoElement | null {
   const marked = document.querySelector<HTMLVideoElement>('video[data-film="auto-hero"]');

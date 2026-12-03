@@ -13,7 +13,7 @@ export const AXIOM_CRO_OFFER_LINE =
 export function founderMediaUrls(origin: string): { founder_video: string; founder_poster: string } {
   const base = origin.replace(/\/$/, "");
   return {
-    founder_video: `${base}/videos/axiom-intro.mp4`,
-    founder_poster: `${base}/videos/axiom-intro-poster.jpg`,
+    founder_video: `${base}/media/welcome-to-axiom.mp4`,
+    founder_poster: `${base}/media/hero-poster.jpg`,
   };
 }

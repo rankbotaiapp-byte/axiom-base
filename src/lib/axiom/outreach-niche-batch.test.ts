@@ -36,7 +36,7 @@ test("Emergency Plumbing locks to axio-plumber-hero", () => {
   assert.equal(outreachNicheHero("plumbing"), PLUMBING_CAMPAIGN_HERO);
   assert.equal(outreachNicheHero("plumbing"), "/media/axio-plumber-hero.mp4");
   assert.equal(outreachNicheHero("Emergency Plumbing"), "/media/axio-plumber-hero.mp4");
-  assert.equal(PLUMBING_CAMPAIGN_GREETING, "/media/axiom-24-7-booking-for-contractors.mp4");
+  assert.equal(PLUMBING_CAMPAIGN_GREETING, "/media/welcome-to-axiom.mp4");
   assert.equal(
     PLUMBING_CAMPAIGN_TEMPLATE,
     "/?lead_id={id}&b={name}&phone={phone}&city={city}&trade=plumbing",

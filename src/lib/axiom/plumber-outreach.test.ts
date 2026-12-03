@@ -29,7 +29,7 @@ test("junk input falls back to the full default page", () => {
   assert.deepEqual(parsed, DEFAULT_PLUMBER_OUTREACH);
   assert.deepEqual(parsePlumberOutreach("{not json"), parsed);
   assert.equal(parsed.hero.videoUrl, "/media/hero-loop.mp4");
-  assert.equal(PLUMBER_OUTREACH_GREETING_VIDEO, "/media/axiom-24-7-booking-for-contractors.mp4");
+  assert.equal(PLUMBER_OUTREACH_GREETING_VIDEO, "/media/welcome-to-axiom.mp4");
   assert.equal(parsed.hero.mobileVideoUrl, "");
   assert.equal(parsed.hero.headline, "Never miss another emergency call in {city}.");
   assert.equal(parsed.ctas.trialLabel, "Go live for $1");
@@ -206,7 +206,7 @@ test("TanStack plumbing routes keep outreach; Next root serves the Axiom landing
   assert.match(demo, /FounderIntroHero/);
   assert.match(campaign, /FounderIntroHero/);
   assert.match(campaign, /PLUMBER_OUTREACH_GREETING_VIDEO/);
-  assert.match(demo, /axiom-24-7-booking-for-contractors\.mp4/);
+  assert.match(demo, /welcome-to-axiom.mp4/);
   assert.match(index, /PlumberOutreachLive/);
   assert.match(index, /sectionId=\{PLUMBING_DEMO_ANCHOR\}/);
   assert.doesNotMatch(index, /AxiomMasterLanding/);
@@ -215,8 +215,8 @@ test("TanStack plumbing routes keep outreach; Next root serves the Axiom landing
   assert.doesNotMatch(nextPage, /PlumberOutreachLive/);
   assert.match(admin, /PlumberOutreachStudio/);
   const intro = readFileSync(join(root, "components/plumbing/founder-intro-hero.tsx"), "utf8");
-  assert.match(intro, /src="\/media\/axiom-24-7-booking-for-contractors\.mp4"/);
-  assert.match(intro, /FOUNDER_INTRO_VIDEO = "\/media\/axiom-24-7-booking-for-contractors\.mp4"/);
+  assert.match(intro, /src="\/media\/welcome-to-axiom.mp4"/);
+  assert.match(intro, /FOUNDER_INTRO_VIDEO = "\/media\/welcome-to-axiom.mp4"/);
   assert.doesNotMatch(intro, /axiom-greeting/);
   assert.doesNotMatch(intro, /welcome-to-axiom\.mp4/);
   assert.doesNotMatch(intro, /<video[\s\S]*<video/);
@@ -233,7 +233,7 @@ test("intro captions step through Eric's muted pitch on the welcome film clock",
   assert.match(captionAtTime(34), /Go live for \$1 below/);
   const hero = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../components/plumbing/founder-intro-hero.tsx"), "utf8");
   const vtt = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../public/media/welcome-to-axiom.vtt"), "utf8");
-  assert.match(hero, /src="\/media\/axiom-24-7-booking-for-contractors\.mp4"/);
+  assert.match(hero, /src="\/media\/welcome-to-axiom.mp4"/);
   assert.match(hero, /autoPlay/);
   assert.match(hero, /muted=\{muted\}/);
   assert.match(hero, /loop/);

@@ -51,7 +51,7 @@ export const videoCrop: VideoCropConfig = {
 export const media = {
   master: "/apex-moto-gt3/apex-clean-loop.mp4",
   /** Pre-cropped, headline-removed loop for the CSS-only tier (no shader needed). */
-  cleanLoop: "/media/auto-hero-animation.mp4",
+  cleanLoop: "/media/infrastructure-hero-animation.mp4",
   poster: "/apex-moto-gt3/apex-poster.jpg",
 } as const;
 

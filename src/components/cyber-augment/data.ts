@@ -1,8 +1,8 @@
 export const ASSETS = {
-  heroVideo: "/media/electrician-hero-animation.mp4",
+  heroVideo: "/media/infrastructure-hero-animation.mp4",
   heroPoster: "/media/hero-poster.jpg",
-  workshop: "/media/heroes/contractor.jpg",
-  armory: "/media/heroes/electrical.jpg",
+  workshop: "/media/hero-poster.jpg",
+  armory: "/media/hero-poster.jpg",
 } as const;
 
 /** Native pixel size of both supplementary stills — keeps annotation coordinates aligned. */

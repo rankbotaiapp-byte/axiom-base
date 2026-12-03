@@ -13,7 +13,7 @@ export const CINEMATIC_HERO_POSTER = "/media/axiom-noir-hero-panel.svg";
 /** Custom Axiom landing loop, then kit / wildlife fallbacks if that file is missing. */
 export const CINEMATIC_HERO_FALLBACKS = [
   CINEMATIC_HERO_VIDEO,
-  "/media/auto-hero-animation.mp4",
+  "/media/infrastructure-hero-animation.mp4",
   "/media/infrastructure-hero-animation.mp4",
   "/media/studio-cyan-fog-loop.mp4",
 ] as const;

@@ -13,8 +13,8 @@ export const STUDIO_BRAND_KEY = "axiom.studio.brand";
 
 const TRADES = [
   { id: "plumbing", label: "Plumbing", video: "/media/axio-plumber-hero.mp4", poster: "/media/axio-plumber-hero.jpg", still: "/media/van.png" },
-  { id: "hvac", label: "HVAC", video: "/media/infrastructure-hero-animation.mp4", poster: "/media/hvac.png", still: "/media/hvac.png" },
-  { id: "electrical", label: "Electrical", video: "/media/electrician-hero-animation.mp4", poster: "/media/axio-plumber-hero.jpg", still: "/media/van.png" },
+  { id: "hvac", label: "HVAC", video: "/media/infrastructure-hero-animation.mp4", poster: "/media/hero-poster.jpg", still: "/media/hero-poster.jpg" },
+  { id: "electrical", label: "Electrical", video: "/media/infrastructure-hero-animation.mp4", poster: "/media/axio-plumber-hero.jpg", still: "/media/van.png" },
 ] as const;
 
 const SWATCHES = ["#00F2FE", "#38C8FF", "#00FFCC", "#FF7A1A"] as const;

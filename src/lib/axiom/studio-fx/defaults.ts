@@ -22,8 +22,8 @@ export const STUDIO_PLATES = {
     "/showcase/studio/media/plumbing-emergency-hero.jpg",
     "/apex-moto-gt3/apex-poster.jpg",
     "/media/axio-plumber-hero.jpg",
-    "/media/heroes/contractor.jpg",
-    "/media/auto-hero.jpg",
+    "/media/hero-poster.jpg",
+    "/media/hero-poster.jpg",
   ],
 } as const;
 
@@ -80,8 +80,8 @@ export function defaultStudioGlobalLibrary(): StudioGlobalLibrary {
       { id: "barber-1", label: "Barbers", trade: "barbers", thumbUrl: "/media/studio-cyan-fog-poster.jpg" },
       { id: "mech-1", label: "Mechanics", trade: "mechanics", thumbUrl: "/textures/car-driving-night.png" },
       { id: "plumb-1", label: "Plumbers", trade: "plumbers", thumbUrl: "/showcase/studio/media/plumbing-emergency-hero.jpg" },
-      { id: "contractor-1", label: "Contractors", trade: "towing", thumbUrl: "/media/heroes/contractor.jpg" },
-      { id: "auto-1", label: "Auto", trade: "mechanics", thumbUrl: "/media/auto-hero.jpg" },
+      { id: "contractor-1", label: "Contractors", trade: "towing", thumbUrl: "/media/hero-poster.jpg" },
+      { id: "auto-1", label: "Auto", trade: "mechanics", thumbUrl: "/media/hero-poster.jpg" },
     ],
     tenants: [
       {

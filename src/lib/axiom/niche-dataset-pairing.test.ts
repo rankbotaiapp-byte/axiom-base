@@ -23,14 +23,14 @@ describe("niche dataset pairing", () => {
   });
 
   it("maps auto to auto-hero", () => {
-    assert.equal(verifiedPrimaryLoop("auto"), "/media/auto-hero-animation.mp4");
-    assert.equal(verifiedPrimaryLoop("Mobile mechanic"), "/media/auto-hero-animation.mp4");
+    assert.equal(verifiedPrimaryLoop("auto"), "/media/infrastructure-hero-animation.mp4");
+    assert.equal(verifiedPrimaryLoop("Mobile mechanic"), "/media/infrastructure-hero-animation.mp4");
   });
 
   it("maps taxidermy to leopard/raptor loops", () => {
     const bind = bindingForTrade("taxidermy");
     assert.equal(bind.primaryLoop, "/media/infrastructure-hero-animation.mp4");
-    assert.ok(bind.alternateLoops.includes("/media/locksmith-hero-animation.mp4"));
+    assert.ok(bind.alternateLoops.includes("/media/infrastructure-hero-animation.mp4"));
   });
 
   it("overlays business name, phone, and location onto the template preview", () => {
@@ -43,7 +43,7 @@ describe("niche dataset pairing", () => {
       leadSlug: "rogue-bay-auto-medford",
     });
     assert.equal(preview.niche, "auto");
-    assert.equal(preview.heroVideoUrl, "/media/auto-hero-animation.mp4");
+    assert.equal(preview.heroVideoUrl, "/media/infrastructure-hero-animation.mp4");
     assert.equal(preview.overlay.businessName, "Rogue Bay Auto");
     assert.equal(preview.overlay.phone, "541-555-0100");
     assert.equal(preview.overlay.location, "Medford · Jackson County");

@@ -100,7 +100,7 @@ export const PROOF_OF_WORK_DEMOS: readonly ProofOfWorkDemo[] = [
     accent: "#ff2d55",
     hoverAccent: "#34d399",
     poster: "/media/hero-poster.jpg",
-    preview: "/media/electrician-hero-animation.mp4",
+    preview: "/media/infrastructure-hero-animation.mp4",
     href: "/private-protection",
     features: [
       "Interactive 3D/Motion Hero",

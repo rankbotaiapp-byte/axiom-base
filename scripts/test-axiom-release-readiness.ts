@@ -315,7 +315,7 @@ async function verifyHeroStudioSync() {
 
   const archive = historicalHeroArchive();
   assert(S, archive.length >= 40, "Archive · historical inventory loaded", `${archive.length} assets`);
-  for (const file of ["shark-hero-animation.mp4", "otter-hero-animation.mp4", "leopard-hero-animation.mp4", "auto-hero-animation.mp4"]) {
+  for (const file of ["shark-hero-animation.mp4", "otter-hero-animation.mp4", "leopard-hero-animation.mp4", "infrastructure-hero-animation.mp4"]) {
     assert(S, archive.some((a) => a.src.endsWith(file)), `Archive · includes ${file}`);
   }
 
@@ -323,7 +323,7 @@ async function verifyHeroStudioSync() {
     "/media/shark-hero-animation.mp4",
     "/media/otter-hero-animation.mp4",
     "/media/leopard-hero-animation.mp4",
-    "/media/auto-hero-animation.mp4",
+    "/media/infrastructure-hero-animation.mp4",
   ] as const;
 
   let stamp = Date.now();
@@ -385,7 +385,7 @@ async function verifyHeroStudioSync() {
       video: target.hero_video_url,
       loop: target.hero_background_loop,
     };
-    const next = "/media/auto-hero-animation.mp4";
+    const next = "/media/infrastructure-hero-animation.mp4";
     await pool.query(
       `update shops set hero_video_url = $1, hero_background_loop = $1 where id = $2`,
       [next, target.id],

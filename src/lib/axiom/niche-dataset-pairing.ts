@@ -46,20 +46,20 @@ const SPECIAL_LOOP_BINDINGS: Partial<
   },
   // Electrical outreach uses the electrician film (not the locksmith catalog default).
   electrical: {
-    primary: "electrician-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    primary: "infrastructure-hero-animation.mp4",
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   fabrication: {
     primary: "infrastructure-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   auto: {
-    primary: "auto-hero-animation.mp4",
-    alternates: ["cleaner-hero-animation.mp4"],
+    primary: "infrastructure-hero-animation.mp4",
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   taxidermy: {
     primary: "infrastructure-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
 };
 

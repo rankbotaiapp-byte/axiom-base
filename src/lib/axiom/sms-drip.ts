@@ -111,16 +111,17 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     day: 1,
     offsetDays: 0,
     label: "Day 1 Preview link",
+    // Touch 1: link first (survives any carrier-cap clip), then the booking hook + risk reversal.
     template:
-      "Hey {firstName} — I built a live storefront for {business}. Preview it here (takes 20 seconds): {url}",
+      "Hey {firstName}, your live {business} storefront is ready: {url}\nIt talks visitors into booking and texts your phone seconds after a job is booked. $1 for 14 days or until it books you a real job, then $150/mo or $1,500 once to own it forever.",
   },
   {
     id: "day3-checkin",
     day: 3,
     offsetDays: 3,
-    label: "Day 3 Check-in / support",
+    label: "Day 3 Daily posting + 1-tap approval",
     template:
-      "{firstName}, quick check-in on the {business} page. Want me to walk you through the booking flow, or tweak anything before customers see it? {url}",
+      "{firstName}, your {business} page also writes and schedules daily social and business posts on its own. Nothing goes live until you tap approve. Still just $1 until it books you a real job: {url}",
   },
   {
     id: "day7-missed-call",
@@ -128,7 +129,7 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     offsetDays: 7,
     label: "Day 7 Missed-call conversion",
     template:
-      "{firstName} — every missed call at {business} is a job walking away. The page texts callers back and books the next open slot. Claim it before we pull the demo: {url}",
+      "{firstName}, every missed call at {business} is a job walking away. Your page answers 24/7, books the slot, texts you, and keeps your socials posting (1-tap approval). Zero risk: $1 until it books a real job, then $150/mo or $1,500 once. {url}",
   },
 ] as const;
 

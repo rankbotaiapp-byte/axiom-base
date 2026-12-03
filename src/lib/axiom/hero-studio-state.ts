@@ -29,12 +29,12 @@ export const LEOPARD_HERO_ANIMATION = defaultNicheFilm("forestry");
 
 const HERO_ANIMATION_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*-hero-animation\.mp4$/i;
 
-/** A single public/media file named like `auto-hero-animation.mp4`. Doubled extensions do not match. */
+/** A single public/media file named like `infrastructure-hero-animation.mp4`. Doubled extensions do not match. */
 export function isHeroAnimationFile(name: string): boolean {
   return HERO_ANIMATION_FILE.test(name);
 }
 
-/** `auto-hero-animation.mp4` becomes "Auto". */
+/** `infrastructure-hero-animation.mp4` becomes "Auto". */
 export function heroAnimationLabel(name: string): string {
   const prefix = name.replace(/-hero-animation\.mp4$/i, "");
   return prefix

@@ -11,9 +11,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 describe("avatar intro sequence", () => {
   it("locks HeyGen axiom-greeting as the primary pre-roll asset", () => {
     const founder = readFileSync(join(root, "src/components/founder-welcome-stage.tsx"), "utf8");
-    assert.match(founder, /FOUNDER_WELCOME_SRC = "\/media\/axiom-greeting\.mp4"/);
+    assert.match(founder, /FOUNDER_WELCOME_SRC = "\/media\/welcome-to-axiom.mp4"/);
     assert.match(founder, /FOUNDER_WELCOME_SRC_FALLBACK = "\/media\/welcome-to-axiom\.mp4"/);
-    assert.match(founder, /FOUNDER_WELCOME_POSTER = "\/media\/axiom-greeting-poster\.jpg"/);
+    assert.match(founder, /FOUNDER_WELCOME_POSTER = "\/media\/hero-poster.jpg"/);
     assert.match(founder, /data-axiom-pre-roll="avatar-greeting"/);
   });
 
@@ -28,7 +28,7 @@ describe("avatar intro sequence", () => {
     assert.match(landing, /PlumberOutreachLanding|axio-plumber-hero/);
     assert.doesNotMatch(landing, /po-greet /);
     assert.doesNotMatch(landing, /GreetingPreroll/);
-    assert.match(hero, /FOUNDER_INTRO_VIDEO = "\/media\/axiom-24-7-booking-for-contractors\.mp4"/);
+    assert.match(hero, /FOUNDER_INTRO_VIDEO = "\/media\/welcome-to-axiom.mp4"/);
     assert.match(hero, /founder-intro-audio/);
     assert.match(hero, /welcome-to-axiom\.vtt/);
     assert.match(hero, /captionAtTime/);
@@ -39,7 +39,7 @@ describe("avatar intro sequence", () => {
     assert.match(demo, /FounderIntroHero/);
     assert.match(demo, /PlumberOutreachLive/);
     assert.match(demo, /greet=\{false\}/);
-    assert.match(demo, /axiom-24-7-booking-for-contractors\.mp4/);
+    assert.match(demo, /welcome-to-axiom.mp4/);
     assert.doesNotMatch(demo, /EmergencyPlumbingStorefront/);
     assert.doesNotMatch(demo, /OutreachStorefront/);
   });

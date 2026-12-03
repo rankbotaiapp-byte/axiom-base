@@ -11,9 +11,9 @@ export const NICHE_HERO_FILENAME = "hero-animation.mp4";
 export const CATALOG = [
   {
     id: "auto",
-    file: "auto-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
-    card: "/media/heroes/auto-repair.png",
+    file: "infrastructure-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Auto",
     blurb: "Repair, detail, and the bay on a calendar.",
     defaultName: "Night Circuit",
@@ -41,8 +41,8 @@ export const CATALOG = [
   {
     id: "bow-tech",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "locksmith-hero-animation.mp4",
-    card: "/media/heroes/auto-repair.png",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Bow tech",
     blurb: "Custom bows, strings, and the workbench.",
     defaultName: "Ridge Bow Works",
@@ -52,8 +52,8 @@ export const CATALOG = [
   {
     id: "canine",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
-    card: "/media/heroes/landscaper.jpg",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Canine",
     blurb: "Grooming, boarding, and outdoor animal work.",
     defaultName: "Charge Kennel",
@@ -63,8 +63,8 @@ export const CATALOG = [
   {
     id: "contractor",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
-    card: "/media/heroes/contractor.jpg",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Contractor",
     blurb: "General build, site visits, and the job book.",
     defaultName: "Rogue Contractor",
@@ -73,9 +73,9 @@ export const CATALOG = [
   },
   {
     id: "electrical",
-    file: "locksmith-hero-animation.mp4",
-    fallback: "electrician-hero-animation.mp4",
-    card: "/media/heroes/electrical.jpg",
+    file: "infrastructure-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Electrical",
     blurb: "Panels, runs, and service calls.",
     defaultName: "Cascade Electric",
@@ -85,7 +85,7 @@ export const CATALOG = [
   {
     id: "fabrication",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "locksmith-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Fabrication",
     blurb: "Custom make, weld, and shop builds.",
     defaultName: "Meridian Fab",
@@ -95,7 +95,7 @@ export const CATALOG = [
   {
     id: "forestry",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Forestry",
     blurb: "Land, timber, and outdoor crew days.",
     defaultName: "High Desert Forestry",
@@ -104,9 +104,9 @@ export const CATALOG = [
   },
   {
     id: "glasswork",
-    file: "electrician-hero-animation.mp4",
-    fallback: "locksmith-hero-animation.mp4",
-    card: "/media/heroes/electrical.jpg",
+    file: "infrastructure-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Glasswork",
     blurb: "Glass, light, and precision installs.",
     defaultName: "North Frame Glass",
@@ -115,8 +115,8 @@ export const CATALOG = [
   },
   {
     id: "hvac",
-    file: "cleaner-hero-animation.mp4",
-    card: "/media/heroes/hvac.jpg",
+    file: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "HVAC",
     blurb: "Heat, cool, and indoor air service.",
     defaultName: "Valley Air",
@@ -126,7 +126,7 @@ export const CATALOG = [
   {
     id: "landscaping",
     file: "infrastructure-hero-animation.mp4",
-    card: "/media/heroes/landscaper.jpg",
+    card: "/media/hero-poster.jpg",
     label: "Landscaping",
     blurb: "Grounds, irrigation, and outdoor builds.",
     defaultName: "Creek Line Landscapes",
@@ -136,7 +136,7 @@ export const CATALOG = [
   {
     id: "machining",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "locksmith-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Machining",
     blurb: "Precision metal, fixtures, and bench work.",
     defaultName: "Bench Mark Machine",
@@ -148,7 +148,7 @@ export const CATALOG = [
     // Emergency Plumbing outreach + /demo/plumbing full-screen cinematic loop.
     file: "axio-plumber-hero.mp4",
     fallback: "axio-plumber-hero.mp4",
-    card: "/media/heroes/plumbing.jpg",
+    card: "/media/axio-plumber-hero.jpg",
     label: "Plumbing",
     blurb: "Lines, fixtures, and emergency calls.",
     defaultName: "Main Street Plumbing",
@@ -166,9 +166,9 @@ export const CATALOG = [
   },
   {
     id: "power-sports",
-    file: "auto-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
-    card: "/media/auto-hero.jpg",
+    file: "infrastructure-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
+    card: "/media/hero-poster.jpg",
     label: "Outdoor sports lessons",
     blurb: "Boards, sleds, and outdoor lesson blocks.",
     defaultName: "Board Line",
@@ -178,7 +178,7 @@ export const CATALOG = [
   {
     id: "roofing",
     file: "infrastructure-hero-animation.mp4",
-    card: "/media/heroes/roofing.jpg",
+    card: "/media/hero-poster.jpg",
     label: "Roofing",
     blurb: "Shingles, metal, and roof inspections.",
     defaultName: "Ridge Line Roofing",
@@ -187,8 +187,8 @@ export const CATALOG = [
   },
   {
     id: "security",
-    file: "locksmith-hero-animation.mp4",
-    fallback: "electrician-hero-animation.mp4",
+    file: "infrastructure-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Security",
     blurb: "Patrol, post, and private watch.",
     defaultName: "Raptor Watch",
@@ -198,7 +198,7 @@ export const CATALOG = [
   {
     id: "stone-masonry",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "cleaner-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Stone masonry",
     blurb: "Stone, mortar, and hardscape builds.",
     defaultName: "Owl Creek Stone",
@@ -208,7 +208,7 @@ export const CATALOG = [
   {
     id: "taxidermy",
     file: "infrastructure-hero-animation.mp4",
-    fallback: "locksmith-hero-animation.mp4",
+    fallback: "infrastructure-hero-animation.mp4",
     label: "Taxidermy",
     blurb: "Mounts, restoration, and wildlife finish work.",
     defaultName: "Ridge Mount Studio",
@@ -217,7 +217,7 @@ export const CATALOG = [
   },
   {
     id: "tool-repair",
-    file: "auto-hero-animation.mp4",
+    file: "infrastructure-hero-animation.mp4",
     label: "Tool repair",
     blurb: "Sharpen, rebuild, and tool service.",
     defaultName: "Form Bench Tools",
@@ -326,11 +326,7 @@ export const LEGACY_HERO_MP4_FILES = ["plumber-field-operations.mp4"] as const;
 
 /** `*-hero-animation.mp4` loops currently in `public/media` (root). */
 export const ROOT_HERO_ANIMATION_FILES = [
-  "auto-hero-animation.mp4",
-  "cleaner-hero-animation.mp4",
-  "electrician-hero-animation.mp4",
   "infrastructure-hero-animation.mp4",
-  "locksmith-hero-animation.mp4",
   "plumbers-hero-animation.mp4",
 ] as const;
 
@@ -492,14 +488,11 @@ export const FILM_FILE_ALIASES: Record<string, CatalogNiche> = {
   "silver-orb-hero-animation.mp4": "beauty-salon",
   "gunsmith-hero-animation.mp4": "tool-repair",
   "orb-explosion-hero-animation.mp4": "woodworking",
-  "auto-hero-animation.mp4": "auto",
   "auto-tuning-hero-animation.mp4": "auto",
   "apex-launch-hero-animation.mp4": "auto",
   "apex-launch-control-hero-animation.mp4": "auto",
   "personal-protection-hero-animation.mp4": "security",
   "personal-protectio-hero-animation.mp4": "security",
-  "electrician-hero-animation.mp4": "electrical",
-  "locksmith-hero-animation.mp4": "electrical",
   "boarding-lessons-hero-animation.mp4": "power-sports",
   "bow-tech-hero-animation.mp4": "bow-tech",
 };

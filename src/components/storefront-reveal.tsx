@@ -9,9 +9,9 @@ export function storefrontRevealHero(niche: string, text = "") {
   if (usesCeramicReveal(niche, text)) {
     return (
       <SwipeRevealHero
-        baseVideoSrc="/media/auto-hero-animation.mp4"
+        baseVideoSrc="/media/infrastructure-hero-animation.mp4"
         coverImageSrc="/textures/car-driving-night.png"
-        poster="/media/auto-hero.jpg"
+        poster="/media/hero-poster.jpg"
         badgeText="ACTIVE INTERACTION: UNVEIL THE MIRROR FINISH."
         heading="Absolute Ceramic Armor"
         subheading="Swipe across the mud and grime layer to reveal the pristine, mirror-finish ceramic coat underneath."
@@ -23,8 +23,8 @@ export function storefrontRevealHero(niche: string, text = "") {
     return (
       <WaterRippleHero
         baseVideoSrc="/media/infrastructure-hero-animation.mp4"
-        poster="/media/heroes/landscaper.jpg"
-        coverImageSrc="/media/heroes/landscaper.jpg"
+        poster="/media/hero-poster.jpg"
+        coverImageSrc="/media/hero-poster.jpg"
         badgeText="ACTIVE INTERACTION: RIVER RIPPLE."
         heading="River Hawk Guides"
         subheading="Drag across the water. Ripples spread through the current."
@@ -35,7 +35,7 @@ export function storefrontRevealHero(niche: string, text = "") {
     return (
       <SwipeRevealHero
         baseVideoSrc="/media/infrastructure-hero-animation.mp4"
-        coverImageSrc="/media/heroes/landscaper.jpg"
+        coverImageSrc="/media/hero-poster.jpg"
         badgeText="ACTIVE INTERACTION: UNVEIL THE WILDLIFE."
         heading="The Silent Apex Predator"
         subheading="Swipe across the canopy brush to uncover the hidden wildlife below."

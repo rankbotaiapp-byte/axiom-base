@@ -13,7 +13,7 @@ test("template tracker flags empty hero, plate, and service slots", () => {
   assert.deepEqual(empty.missing, ["hero-loop", "branded-plate", "service-media"]);
   const ready = inspectTemplateAssets({
     heroLoop: "/media/axio-plumber-hero.mp4",
-    brandedPlate: "/media/heroes/plumbing.jpg",
+    brandedPlate: "/media/axio-plumber-hero.jpg",
     serviceOnboarded: true,
   });
   assert.equal(ready.ready, true);

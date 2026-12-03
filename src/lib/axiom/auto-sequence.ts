@@ -15,7 +15,7 @@ export function swapMissingAutoHero(video: HTMLVideoElement) {
 }
 /** The finished film opens on the portal, so the opener and the cockpit share one file. */
 export const AUTO_PORTAL_SRC = AUTO_HERO_SRC;
-export const AUTO_HERO_POSTER = "/media/auto-hero.jpg";
+export const AUTO_HERO_POSTER = "/media/hero-poster.jpg";
 
 export const AUTO_SEQUENCE = {
   /** How long the portal stays up before the cut into the mechanic. */

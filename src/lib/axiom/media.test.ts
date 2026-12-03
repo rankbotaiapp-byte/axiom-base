@@ -57,7 +57,7 @@ describe("niche media", () => {
     assert.equal(CATALOG.length, SHOP_NICHES.length);
     assert.equal(leadHeroFor("wellness", "Creek Bodywork").heroVideoUrl, tradeLoopUrl("woodworking"));
     // Dataset pairing pins auto → auto-hero (not the catalog tuning film).
-    assert.equal(leadHeroFor("auto", "Rogue Detail").heroVideoUrl, "/media/auto-hero-animation.mp4");
+    assert.equal(leadHeroFor("auto", "Rogue Detail").heroVideoUrl, "/media/infrastructure-hero-animation.mp4");
     assert.equal(heroForCustomNiche("Landscaper").heroVideoUrl, tradeLoopUrl("landscaping"));
   });
 });

@@ -12,7 +12,7 @@ describe("plumbing drain telemetry state machine", () => {
     assert.equal(PLUMBING_DRAIN_SRC, "/media/axio-plumber-hero.mp4");
     assert.equal(isPlumbingDrainFilm(PLUMBING_DRAIN_SRC), true);
     assert.equal(isPlumbingDrainFilm("/media/studio-preview.mp4"), false);
-    assert.equal(isPlumbingDrainFilm("/media/axiom-greeting.mp4"), false);
+    assert.equal(isPlumbingDrainFilm("/media/welcome-to-axiom.mp4"), false);
   });
 
   it("walks locate → jet → clear → dispatch", () => {

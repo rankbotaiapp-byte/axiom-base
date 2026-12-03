@@ -15,7 +15,7 @@ describe("cinematic content + SEO architecture", () => {
 
   it("lists generated landing fallbacks before kit placeholders", () => {
     assert.equal(CINEMATIC_HERO_FALLBACKS[0], CINEMATIC_HERO_VIDEO);
-    assert.ok(CINEMATIC_HERO_FALLBACKS.includes("/media/auto-hero-animation.mp4"));
+    assert.ok(CINEMATIC_HERO_FALLBACKS.includes("/media/infrastructure-hero-animation.mp4"));
   });
 
   it("builds an autonomous multi-channel plan with local SEO schema", () => {

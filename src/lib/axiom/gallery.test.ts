@@ -14,7 +14,7 @@ import {
 test("shop-hosted stills count as custom; catalog stills stay default", () => {
   assert.equal(isCustomStorefrontAsset("/api/shop-media/med_abc"), true);
   assert.equal(isCustomStorefrontAsset("data:image/jpeg;base64,xx"), true);
-  assert.equal(isCustomStorefrontAsset("/media/heroes/hvac.jpg"), false);
+  assert.equal(isCustomStorefrontAsset("/media/hero-poster.jpg"), false);
   assert.equal(isDefaultStorefrontAsset(""), true);
   assert.match(DEFAULT_PREVIEW_LABEL, /Replace in Admin Studio/);
 });
@@ -37,7 +37,7 @@ test("empty shops pad three proof frames with resilient local srcs", () => {
   assert.equal(padded[1]?.placeholder, true);
   const counts = countDefaultPlaceholders({
     proofUrls: ["/api/shop-media/med_1"],
-    serviceUrls: ["", "/media/heroes/hvac.jpg"],
+    serviceUrls: ["", "/media/hero-poster.jpg"],
   });
   assert.equal(counts.proof, 2);
   assert.equal(counts.service, 3);
@@ -46,7 +46,7 @@ test("empty shops pad three proof frames with resilient local srcs", () => {
 });
 
 test("nextProofFallback walks the cascade then lands on the SVG plate", () => {
-  const chain = ["/media/heroes/hvac.jpg", "/media/heroes/plumbing.jpg", "/media/defaults/proof-plate.svg"];
+  const chain = ["/media/hero-poster.jpg", "/media/axio-plumber-hero.jpg", "/media/defaults/proof-plate.svg"];
   assert.equal(nextProofFallback(chain[0]!, chain), chain[1]);
   assert.equal(nextProofFallback(chain[1]!, chain), chain[2]);
   assert.equal(nextProofFallback("missing", []), "/media/defaults/proof-plate.svg");
