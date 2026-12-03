@@ -59,7 +59,7 @@ test("a branded still is the shop hero and a catalog film is not", () => {
   assert.match(media.videoUrl, /\.mp4$/);
   assert.equal(media.imageUrl, "");
   assert.deepEqual(ownerHeroMedia(null, path), { video: "", image: path });
-  assert.equal(ownerHeroMedia("/media/infrastructure-hero-animation.mp4", "/media/heroes/landscaper.jpg"), null);
+  assert.equal(ownerHeroMedia("/media/infrastructure-hero-animation.mp4", "/media/hero-poster.jpg"), null);
 });
 
 test("a missing hero column can live on the trade profile without dropping the rest", () => {

@@ -28,3 +28,11 @@ public/media/*
 # otherwise the slot 404s in production and renders as a black box.
 !public/media/otter-wrenches-rain.mp4
 !public/media/otter-wrenches-rain-poster.jpg
+# Hand-made plumber heroes (src/lib/axiom/custom-lead-heroes.ts): first outreach + carousel.
+!public/media/eagar-plumbing.png
+!public/media/eagle-plumbing.png
+!public/media/brooks-plumbing.png
+!public/media/hukills-plumbing.png
+!public/media/tankersley-plumbing.png
+!public/media/hd-business.png
+!public/media/southern-oregon-plumbing.png

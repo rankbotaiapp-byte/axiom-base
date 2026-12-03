@@ -12,3 +12,9 @@ export const LANDING_HERO_PRICE =
 
 export const LANDING_HERO_CLAIM = "Claim Your Storefront — $1 First Month";
 export const LANDING_HERO_PROOF = "See Live Before / After";
+
+/** Looping hero video (served from public/media); the console still is its poster and error fallback. */
+export const LANDING_HERO_LOOP = "/media/hero-loop.mp4";
+
+/** Last-resort hero plate: #050507 obsidian, #00ffcc frame, #FFE500 corner ticks. */
+export const LANDING_HERO_FALLBACK = "/media/axiom-noir-hero-panel.svg";
