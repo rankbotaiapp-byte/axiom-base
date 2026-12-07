@@ -1,6 +1,6 @@
 import { env } from "@/lib/env.server";
 import { paramsFromUrlSearch, verifyTwilioSignature } from "@/lib/axiom/twilio-signature";
-import { resolvePublicAppOrigin } from "@/lib/axiom/public-app-url";
+import { twilioWebhookSignUrlFromRequest } from "@/lib/axiom/twilio-webhook-url";
 import { ensureSmsOptOut } from "@/lib/axiom/legal-notices";
 
 export const runtime = "nodejs";
@@ -40,9 +40,7 @@ async function parseForm(request: Request): Promise<URLSearchParams> {
 
 function webhookUrl(request: Request): string {
   try {
-    const origin = resolvePublicAppOrigin(new URL(request.url).origin);
-    const incoming = new URL(request.url);
-    return `${origin.replace(/\/$/, "")}${incoming.pathname}${incoming.search}`;
+    return twilioWebhookSignUrlFromRequest(request);
   } catch {
     return request.url;
   }

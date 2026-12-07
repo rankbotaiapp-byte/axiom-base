@@ -92,6 +92,7 @@ export function StorefrontHelpFab({
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="storefront-help-fab"
+        data-axiom-help-fab=""
         onClick={() => setOpen(true)}
       >
         HELP

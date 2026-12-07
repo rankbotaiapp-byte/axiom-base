@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useState, Suspense } from "react";
 import type { CSSProperties } from "react";
 import type { BeforeAfterProject, TenantStorefrontConfig } from "@/lib/schemas/tenant";
 import { DefaultAssetPlaceholder } from "@/components/default-asset-placeholder";
@@ -8,18 +9,96 @@ import { ConversionDrawer } from "./ConversionDrawer";
 import { HeroMediaSlot } from "./HeroMediaSlot";
 import { CinematicMediaFrame } from "./CinematicMediaFrame";
 import { StorefrontHelpFab } from "./StorefrontHelpFab";
-import { IntentAssist } from "./IntentAssist";
+
+const IntentAssist = dynamic(
+  () => import("./IntentAssist").then((mod) => ({ default: mod.IntentAssist })),
+  { ssr: false },
+);
+const ConciergeHost = dynamic(
+  () => import("@/components/concierge/ConciergeHost").then((mod) => ({ default: mod.ConciergeHost })),
+  { ssr: false },
+);
+const StorefrontProofSlots = dynamic(
+  () => import("./StorefrontProofSlots").then((mod) => ({ default: mod.StorefrontProofSlots })),
+  { ssr: false },
+);
+const TestDriveDispatchPanel = dynamic(
+  () => import("./TestDriveDispatchPanel").then((mod) => ({ default: mod.TestDriveDispatchPanel })),
+  { ssr: false },
+);
 import { isFunnelContext, type FunnelContext } from "@/lib/axiom/intent-timeline";
 import { resolveCinemaGrade } from "@/lib/axiom/cinematic-media";
-import { UnlockCheckoutButton } from "./UnlockCheckoutButton";
+import { UnlockTrialSetupDrawer } from "./UnlockTrialSetupDrawer";
 import type { UnlockPhase } from "@/lib/axiom/hydrate-storefront";
-import { BarberOutreachLive } from "@/components/barber/barber-outreach-landing";
-import { DEFAULT_BARBER_OUTREACH, isBarberCampaign } from "@/lib/axiom/barber-outreach";
+import { BarberHero } from "@/components/barber/BarberHero";
+import { TattooHero } from "@/components/tattoo/TattooHero";
+import {
+  BARBER_UNLOCK_CTA,
+  barberDefaultHeroDefaults,
+  isBarberCampaign,
+  mergeBarberDefaultHero,
+} from "@/lib/axiom/barber-outreach";
+import {
+  TATTOO_UNLOCK_CTA,
+  isTattooCampaign,
+  mergeTattooDefaultHero,
+  tattooDefaultHeroDefaults,
+} from "@/lib/axiom/tattoo-outreach";
+import {
+  autoRepairSignCopy,
+  autoRepairSignOverlayStyle,
+  electricalNameplateCopy,
+  electricalNameplateOverlayStyle,
+  fishingGuideHullCopy,
+  fishingGuideSignOverlayStyle,
+  barberPlaqueCopy,
+  barberSignOverlayStyle,
+  tattooPlaqueCopy,
+  tattooSignOverlayStyle,
+  huntingGuideCrestCopy,
+  huntingGuideSignOverlayStyle,
+  hvacBillboardCopy,
+  hvacBillboardOverlayStyle,
+  hvacVanOverlayStyle,
+  hvacVanPanelCopy,
+} from "@/lib/axiom/landing-preview";
+import {
+  autoRepairDefaultHeroMedia,
+  electricalDefaultHeroMedia,
+  fishingGuideDefaultHeroMedia,
+  barberDefaultHeroMedia,
+  tattooDefaultHeroMedia,
+  huntingGuideDefaultHeroMedia,
+  formatVanCallout,
+  hvacDefaultHeroMedia,
+  nicheDefaultHeroConfig,
+} from "@/lib/axiom/niche-default-heroes";
+import { AutoRepairHero } from "@/components/auto-repair/AutoRepairHero";
+import { FishingGuideHero } from "@/components/fishing-guide/FishingGuideHero";
+import { HuntingGuideHero } from "@/components/hunting-guide/HuntingGuideHero";
+import { ElectricianHero } from "@/components/electrician/ElectricianHero";
+import { HvacHero } from "@/components/hvac/HvacHero";
+import {
+  autoRepairHeroDefaults,
+  isAutoRepairCampaign,
+  mergeAutoRepairHero,
+} from "@/lib/axiom/auto-repair-outreach";
+import {
+  FISHING_GUIDE_UNLOCK_CTA,
+  fishingGuideHeroDefaults,
+  isFishingGuideCampaign,
+  mergeFishingGuideHero,
+} from "@/lib/axiom/fishing-guide-outreach";
+import {
+  HUNTING_GUIDE_UNLOCK_CTA,
+  huntingGuideHeroDefaults,
+  isHuntingGuideCampaign,
+  mergeHuntingGuideHero,
+} from "@/lib/axiom/hunting-guide-outreach";
 import { electricianHeroDefaults, isElectricalCampaign, mergeElectricianHero } from "@/lib/axiom/electrician-outreach";
+import { hvacHeroDefaults, isHvacCampaign, mergeHvacHero } from "@/lib/axiom/hvac-outreach";
 import { emptyOutreachTenant, isPlumbingCampaign } from "@/lib/axiom/plumber-outreach";
 import HeroLoop, { mergePlumbingHero, plumbingHeroDefaults } from "@/components/HeroLoop";
-import { ElectricianHero } from "@/components/electrician/ElectricianHero";
-import { StorefrontProofSlots } from "./StorefrontProofSlots";
 import type { ShopProofSlots } from "@/lib/axiom/shop-proof-slots";
 
 type StorefrontRendererProps = {
@@ -82,43 +161,243 @@ export function StorefrontRenderer({
     (isElectricalCampaign(config.slug) ||
       isElectricalCampaign(config.hero.media.videoUrl) ||
       isElectricalCampaign(config.hero.media.alt));
+  const hvacLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    (isHvacCampaign(config.slug) ||
+      isHvacCampaign(config.hero.media.videoUrl) ||
+      isHvacCampaign(config.hero.media.alt) ||
+      isHvacCampaign(config.hero.eyebrow));
+  const autoRepairLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    !hvacLoop &&
+    (isAutoRepairCampaign(config.slug) ||
+      isAutoRepairCampaign(config.hero.media.videoUrl) ||
+      isAutoRepairCampaign(config.hero.media.alt) ||
+      isAutoRepairCampaign(config.hero.media.posterUrl) ||
+      isAutoRepairCampaign(config.hero.eyebrow));
+  const fishingGuideLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    !hvacLoop &&
+    !autoRepairLoop &&
+    (isFishingGuideCampaign(config.slug) ||
+      isFishingGuideCampaign(config.hero.media.videoUrl) ||
+      isFishingGuideCampaign(config.hero.media.alt) ||
+      isFishingGuideCampaign(config.hero.media.posterUrl) ||
+      isFishingGuideCampaign(config.hero.eyebrow));
+  const huntingGuideLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    !hvacLoop &&
+    !autoRepairLoop &&
+    !fishingGuideLoop &&
+    (isHuntingGuideCampaign(config.slug) ||
+      isHuntingGuideCampaign(config.hero.media.videoUrl) ||
+      isHuntingGuideCampaign(config.hero.media.alt) ||
+      isHuntingGuideCampaign(config.hero.media.posterUrl) ||
+      isHuntingGuideCampaign(config.hero.eyebrow));
   const barberLoop =
     !plumbingLoop &&
     !electricalLoop &&
+    !hvacLoop &&
+    !autoRepairLoop &&
+    !fishingGuideLoop &&
+    !huntingGuideLoop &&
     (isBarberCampaign(config.slug) ||
       isBarberCampaign(config.hero.media.videoUrl) ||
-      isBarberCampaign(config.hero.media.alt));
+      isBarberCampaign(config.hero.media.alt) ||
+      isBarberCampaign(config.hero.media.posterUrl) ||
+      isBarberCampaign(config.hero.eyebrow));
+  const tattooLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    !hvacLoop &&
+    !autoRepairLoop &&
+    !fishingGuideLoop &&
+    !huntingGuideLoop &&
+    !barberLoop &&
+    (isTattooCampaign(config.slug) ||
+      isTattooCampaign(config.hero.media.videoUrl) ||
+      isTattooCampaign(config.hero.media.alt) ||
+      isTattooCampaign(config.hero.media.posterUrl) ||
+      isTattooCampaign(config.hero.eyebrow));
 
   const ownerHero = proofSlots?.heroUrl || "";
-
-  if (barberLoop) {
-    const tenant = {
-      ...emptyOutreachTenant(config.slug),
-      business: config.businessName,
-      phone: conversion.displayPhone,
-      city: conversion.serviceCities[0] || "",
-    };
-    return (
-      <>
-        <BarberOutreachLive tenant={tenant} config={DEFAULT_BARBER_OUTREACH} />
-        {proofSlots ? <StorefrontProofSlots slots={proofSlots} bookHref={`/${config.slug}/book`} /> : null}
-      </>
-    );
-  }
+  const fishingHull = fishingGuideHullCopy(config.businessName, conversion.displayPhone);
+  const huntingCrest = huntingGuideCrestCopy(config.businessName, conversion.displayPhone);
+  const barberPlaque = barberPlaqueCopy(config.businessName, conversion.displayPhone);
+  const tattooPlaque = tattooPlaqueCopy(config.businessName, conversion.displayPhone);
+  const guideUnlockCta = tattooLoop
+    ? { niche: "tattoo" as const, label: TATTOO_UNLOCK_CTA }
+    : barberLoop
+      ? { niche: "barber" as const, label: BARBER_UNLOCK_CTA }
+      : fishingGuideLoop
+        ? { niche: "fishing_guide" as const, label: FISHING_GUIDE_UNLOCK_CTA }
+        : huntingGuideLoop
+          ? { niche: "hunting_guide" as const, label: HUNTING_GUIDE_UNLOCK_CTA }
+          : null;
 
   return (
     <div style={style} className="relative min-h-dvh bg-[#050507] text-[#f4f7fb]">
+      {tattooLoop ? (
+        <TattooHero
+          {...mergeTattooDefaultHero(undefined, {
+            ...tattooDefaultHeroDefaults,
+            ...tattooDefaultHeroMedia(),
+            videoSrc: ownerHero ? "" : config.hero.media.videoUrl || tattooDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || tattooDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || tattooDefaultHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            plaqueBusinessLine: tattooPlaque.businessLine,
+            plaquePhoneLine: tattooPlaque.phoneLine,
+            plaqueOverlayStyle: tattooSignOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || tattooDefaultHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || tattooDefaultHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {barberLoop ? (
+        <BarberHero
+          {...mergeBarberDefaultHero(undefined, {
+            ...barberDefaultHeroDefaults,
+            ...barberDefaultHeroMedia(),
+            videoSrc: ownerHero ? "" : config.hero.media.videoUrl || barberDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || barberDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || barberDefaultHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            plaqueBusinessLine: barberPlaque.businessLine,
+            plaquePhoneLine: barberPlaque.phoneLine,
+            plaqueOverlayStyle: barberSignOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || barberDefaultHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || barberDefaultHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {huntingGuideLoop ? (
+        <HuntingGuideHero
+          {...mergeHuntingGuideHero(undefined, {
+            ...huntingGuideHeroDefaults,
+            ...huntingGuideDefaultHeroMedia(),
+            videoSrc: ownerHero
+              ? ""
+              : config.hero.media.videoUrl || huntingGuideDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || huntingGuideDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || huntingGuideHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            crestBusinessLine: huntingCrest.businessLine,
+            crestPhoneLine: huntingCrest.phoneLine,
+            crestOverlayStyle: huntingGuideSignOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || huntingGuideHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || huntingGuideHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {fishingGuideLoop ? (
+        <FishingGuideHero
+          {...mergeFishingGuideHero(undefined, {
+            ...fishingGuideHeroDefaults,
+            ...fishingGuideDefaultHeroMedia(),
+            videoSrc: ownerHero
+              ? ""
+              : config.hero.media.videoUrl || fishingGuideDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || fishingGuideDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || fishingGuideHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            hullBusinessLine: fishingHull.businessLine,
+            hullPhoneLine: fishingHull.phoneLine,
+            hullOverlayStyle: fishingGuideSignOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || fishingGuideHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || fishingGuideHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {autoRepairLoop ? (
+        <AutoRepairHero
+          {...mergeAutoRepairHero(undefined, {
+            ...autoRepairHeroDefaults,
+            ...autoRepairDefaultHeroMedia(),
+            videoSrc: ownerHero
+              ? ""
+              : config.hero.media.videoUrl || autoRepairDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || autoRepairDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || autoRepairHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            signText: autoRepairSignCopy(config.businessName, conversion.displayPhone),
+            signOverlayStyle: autoRepairSignOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || autoRepairHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || autoRepairHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {hvacLoop ? (
+        <HvacHero
+          {...mergeHvacHero(undefined, {
+            ...hvacHeroDefaults,
+            ...hvacDefaultHeroMedia(),
+            videoSrc: ownerHero ? "" : config.hero.media.videoUrl || hvacDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || hvacDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || hvacHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            billboardText: hvacBillboardCopy(config.businessName),
+            vanPanelText: hvacVanPanelCopy(config.businessName, conversion.displayPhone),
+            billboardOverlayStyle: hvacBillboardOverlayStyle(),
+            vanOverlayStyle: hvacVanOverlayStyle(),
+            primaryCta: { label: conversion.emergencyCtaLabel || hvacHeroDefaults.primaryCta.label },
+            secondaryCta: { label: config.hero.primaryCtaLabel || hvacHeroDefaults.secondaryCta.label, href: "#book" },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
       {electricalLoop ? (
         <ElectricianHero
           {...mergeElectricianHero(undefined, {
             ...electricianHeroDefaults,
-            videoSrc: ownerHero ? "" : config.hero.media.videoUrl || electricianHeroDefaults.videoSrc,
-            poster: ownerHero || config.hero.media.posterUrl || electricianHeroDefaults.poster,
+            ...electricalDefaultHeroMedia(),
+            videoSrc: ownerHero
+              ? ""
+              : config.hero.media.videoUrl || electricalDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || electricalDefaultHeroMedia().posterUrl,
             tagline: config.hero.eyebrow || electricianHeroDefaults.tagline,
             headline: config.hero.headline,
             subhead: config.hero.subheadline,
             businessName: config.businessName,
             phone: conversion.displayPhone,
+            nameplateText: electricalNameplateCopy(config.businessName, conversion.displayPhone),
+            nameplateOverlayStyle: electricalNameplateOverlayStyle(),
             primaryCta: { label: conversion.emergencyCtaLabel || electricianHeroDefaults.primaryCta.label },
             secondaryCta: { label: config.hero.primaryCtaLabel || electricianHeroDefaults.secondaryCta.label, href: "#book" },
             bg: theme.canvasBg || "#050507",
@@ -132,8 +411,14 @@ export function StorefrontRenderer({
             { name: config.businessName, phone: conversion.displayPhone, hero: undefined },
             {
               ...plumbingHeroDefaults,
-              videoSrc: ownerHero ? "" : config.hero.media.videoUrl || plumbingHeroDefaults.videoSrc,
-              poster: ownerHero || config.hero.media.posterUrl || plumbingHeroDefaults.poster,
+              videoSrc: ownerHero
+                ? ""
+                : config.hero.media.videoUrl || nicheDefaultHeroConfig("plumbing").videoUrl || plumbingHeroDefaults.videoSrc,
+              poster:
+                ownerHero ||
+                config.hero.media.posterUrl ||
+                nicheDefaultHeroConfig("plumbing").posterUrl ||
+                plumbingHeroDefaults.poster,
               tagline: config.hero.eyebrow || plumbingHeroDefaults.tagline,
               headline: config.hero.headline,
               subhead: config.hero.subheadline,
@@ -142,26 +427,47 @@ export function StorefrontRenderer({
               businessName: config.businessName,
               phone: conversion.displayPhone,
               billboardText: config.businessName,
-              vanCallout: conversion.displayPhone,
+              vanCallout: formatVanCallout(config.businessName, conversion.displayPhone),
               bg: theme.canvasBg || "#050507",
             },
           )}
         />
       ) : null}
-      {electricalLoop && phase === "locked" ? (
+      {(electricalLoop ||
+        hvacLoop ||
+        autoRepairLoop ||
+        fishingGuideLoop ||
+        huntingGuideLoop ||
+        barberLoop ||
+        tattooLoop) &&
+      phase === "locked" ? (
         <div className="pointer-events-none absolute right-4 top-3 z-50 sm:right-6">
-          <div className="pointer-events-auto">
-            <UnlockCheckoutButton
+          <div className="pointer-events-auto max-w-[min(100vw-2rem,280px)]">
+            <UnlockTrialSetupDrawer
               slug={config.slug}
               businessName={config.businessName}
+              niche={guideUnlockCta?.niche}
               phone={conversion.displayPhone}
               email={conversion.notificationEmail}
               city={conversion.serviceCities[0]}
+              unlockLabel={guideUnlockCta?.label}
+              className={
+                guideUnlockCta
+                  ? "[&_button]:text-left [&_button]:text-xs [&_button]:leading-snug sm:[&_button]:text-sm"
+                  : undefined
+              }
             />
           </div>
         </div>
       ) : null}
-      {electricalLoop || (plumbingLoop && phase === "published") ? null : (
+      {electricalLoop ||
+      hvacLoop ||
+      autoRepairLoop ||
+      fishingGuideLoop ||
+      huntingGuideLoop ||
+      barberLoop ||
+      tattooLoop ||
+      (plumbingLoop && phase === "published") ? null : (
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[var(--canvasBg)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
@@ -175,7 +481,7 @@ export function StorefrontRenderer({
             </p>
           </div>
           {phase === "locked" ? (
-            <UnlockCheckoutButton
+            <UnlockTrialSetupDrawer
               slug={config.slug}
               businessName={config.businessName}
               phone={conversion.displayPhone}
@@ -199,8 +505,17 @@ export function StorefrontRenderer({
       </header>
       )}
 
+      {phase === "locked" || phase === "draft" ? (
+        <TestDriveDispatchPanel
+          slug={config.slug}
+          businessName={config.businessName}
+          niche={config.licenseBadge}
+          variant="bar"
+        />
+      ) : null}
+
       <main>
-        {plumbingLoop || electricalLoop ? null : (
+        {plumbingLoop || electricalLoop || hvacLoop ? null : (
         <section data-axiom-section="hero" className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[1.05fr_0.95fr] md:items-center md:py-12">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primaryAccent)]">{config.hero.eyebrow}</p>
@@ -370,6 +685,16 @@ export function StorefrontRenderer({
         onBook={() => openBooking()}
         onEmergency={() => openEmergency()}
       />
+      <Suspense fallback={null}>
+        <ConciergeHost
+          shopName={config.businessName}
+          slug={config.slug}
+          niche={config.licenseBadge}
+          bookHref={`/${config.slug}/book`}
+          blocked={drawer !== null || helpOpen}
+          onBook={() => openBooking()}
+        />
+      </Suspense>
     </div>
   );
 }

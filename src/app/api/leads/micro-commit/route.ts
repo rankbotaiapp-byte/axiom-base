@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { honorSimulatedBooking } from "@/lib/axiom/booking-simulation";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const BodySchema = z.object({
+  slug: z.string().min(1).max(80),
+  tenantId: z.string().min(1).max(80).optional(),
+  mode: z.enum(["instant-booking", "quote-request", "hybrid-dispatch"]).default("hybrid-dispatch"),
+  phone: z.string().min(7).max(28),
+  issue: z.string().min(3).max(400),
+  zipOrCity: z.string().min(2).max(80),
+  isSimulated: z.boolean().optional(),
+});
+
+export async function POST(request: Request) {
+  const raw = await request.json().catch(() => null);
+  const parsed = BodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: "Add phone, issue, and ZIP or city." }, { status: 400 });
+  }
+  const body = parsed.data;
+  const { hasMasterBypass } = await import("@/lib/axiom/autopilot.server");
+  const isSimulated = honorSimulatedBooking({
+    masterAttached: hasMasterBypass(request),
+    clientFlag: body.isSimulated === true,
+  });
+  const idempotencyKey = (request.headers.get("idempotency-key") || "").trim().slice(0, 120);
+
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { destinationSuppressed } = await import("@/lib/axiom/outreach-suppression.server");
+    const sql = await getSql();
+    if (
+      await destinationSuppressed(sql, {
+        leadSlug: body.slug,
+        phone: body.phone.trim(),
+        email: "",
+      })
+    ) {
+      return NextResponse.json({ ok: false, error: "This number cannot receive texts." }, { status: 400 });
+    }
+    const { resolveShopIdBySlug } = await import("@/lib/axiom/lifecycle.server");
+    const {
+      persistMicroCommitStep1,
+      fireContractorJobLeadSms,
+    } = await import("@/lib/axiom/storefront-job-lead.server");
+    const shop = await resolveShopIdBySlug(body.slug);
+    const stored = await persistMicroCommitStep1({
+      shopId: shop?.id ?? null,
+      slug: body.slug,
+      phone: body.phone.trim(),
+      issue: body.issue.trim(),
+      zipOrCity: body.zipOrCity.trim(),
+      mode: body.mode,
+      isSimulated,
+      idempotencyKey,
+    });
+    if (!stored.leadId) {
+      return NextResponse.json({ ok: false, error: "Could not persist your request. Try again." }, { status: 503 });
+    }
+    if (shop && !isSimulated && !stored.duplicate) {
+      await fireContractorJobLeadSms({
+        shopId: shop.id,
+        shopName: shop.name,
+        slug: body.slug,
+        guestPhone: body.phone.trim(),
+        guestName: "",
+        city: body.zipOrCity.trim(),
+        issueSummary: body.issue.trim(),
+        timeWindow: "Pending — pick a window",
+        claimToken: stored.claimToken,
+        isSimulated,
+      }).catch(() => ({ sent: false }));
+    }
+    return NextResponse.json({
+      ok: true,
+      leadId: stored.leadId,
+      claimToken: stored.claimToken,
+      step: 1,
+      job_lead_status: "pending_slot",
+      duplicate: stored.duplicate || undefined,
+      is_simulated: isSimulated,
+    });
+  } catch {
+    return NextResponse.json({ ok: false, error: "Could not save your request. Try again." }, { status: 502 });
+  }
+}
