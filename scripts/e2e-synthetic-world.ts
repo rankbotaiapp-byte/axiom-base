@@ -570,13 +570,14 @@ async function main() {
         env: {
           ...process.env,
           E2E_CANARY_SLUG: SLUG,
-          E2E_UI_SLUG: process.env.E2E_UI_SLUG || "cascade-electric",
+          // Always exercise the seeded canary storefront (not demo slugs from .env).
+          E2E_UI_SLUG: SLUG,
           E2E_APPROVAL_TOKEN: TOKEN,
           E2E_BASE_URL: base,
         },
         stdio: "inherit",
         shell: true,
-        timeout: 180_000,
+        timeout: 240_000,
       },
     );
     record("Playwright UI stages 2/6/9/10", pw.status === 0, `exit ${pw.status}${pw.signal ? ` signal=${pw.signal}` : ""}`);

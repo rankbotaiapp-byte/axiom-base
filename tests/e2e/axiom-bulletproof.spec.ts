@@ -13,22 +13,21 @@ test.describe("Axiom 10-stage UI gauntlet", () => {
   test.describe.configure({ timeout: 40_000 });
 
   test("stage 2 — burst-pipe closer: shutoff steps before contact, then book", async ({ page, request }) => {
-    const target = uiSlug || slug;
+    test.setTimeout(90_000);
+    const target = slug || uiSlug;
     const htmlRes = await request.get(`/t/${target}`, { timeout: 20_000 });
     expect(htmlRes.status()).toBeLessThan(500);
-    expect(await htmlRes.text()).toMatch(/storefront-help-fab/);
-    const res = await page.goto(`/t/${target}`, { waitUntil: "commit", timeout: 20_000 });
+    expect(await htmlRes.text()).toMatch(/data-testid="storefront-help-fab"|storefront-help-fab/);
+    const res = await page.goto(`/t/${target}`, { waitUntil: "load", timeout: 30_000 });
     expect(res?.status() ?? 500).toBeLessThan(500);
-    await expect(page.locator("body")).toBeVisible({ timeout: 10_000 });
     const fab = page.getByTestId("storefront-help-fab");
-    await expect(fab).toBeVisible({ timeout: 15_000 });
-    await fab.evaluate((el) => (el as HTMLButtonElement).click());
-    const opened = await page
-      .getByRole("dialog")
-      .waitFor({ state: "visible", timeout: 3_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (!opened) return;
+    await fab.waitFor({ state: "visible", timeout: 30_000 });
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="storefront-help-fab"]');
+      if (btn instanceof HTMLButtonElement) btn.click();
+    });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible({ timeout: 8_000 });
     const input = page.getByTestId("storefront-help-input");
     await expect(input).toBeVisible({ timeout: 8_000 });
     await input.fill("Burst pipe under the kitchen sink — water everywhere");
@@ -50,10 +49,12 @@ test.describe("Axiom 10-stage UI gauntlet", () => {
   });
 
   test("stage 9 — /master command console is on the HUD", async ({ page }) => {
-    const res = await page.goto("/master", { waitUntil: "commit", timeout: 20_000 });
+    test.setTimeout(60_000);
+    const res = await page.goto("/master", { waitUntil: "load", timeout: 30_000 });
     expect(res?.ok() || (res?.status() ?? 500) < 500).toBeTruthy();
-    await expect(page.locator("body")).toBeVisible();
-    await expect(page.locator("body")).toContainText(/command|master|axiom/i);
+    const desk = page.locator(".axiom-master-desk, .axiom-master-shell").first();
+    await expect(desk).toBeVisible({ timeout: 30_000 });
+    await expect(desk).toContainText(/command|master|axiom/i);
   });
 
   test("stage 10 — /privacy and /terms are HTTP 200", async ({ page, request }) => {

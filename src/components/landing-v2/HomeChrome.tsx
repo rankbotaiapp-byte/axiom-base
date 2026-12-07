@@ -11,11 +11,13 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 export default function HomeChrome({ children }: { children: ReactNode }) {
   const path = usePathname();
   const home = path === "/";
+  const tenantStorefront = Boolean(path && /^\/t\/[^/]+/.test(path));
+  const showLandingChrome = !home && !tenantStorefront;
   return (
     <>
       <PreviewHostBridge />
-      {home ? null : <Atmosphere />}
-      {home ? null : <AxiomStarfieldBackground />}
+      {showLandingChrome ? <Atmosphere /> : null}
+      {showLandingChrome ? <AxiomStarfieldBackground /> : null}
       <div className={home ? "relative z-10 min-h-dvh bg-[#050507]" : "relative z-10 min-h-dvh bg-transparent"}>
         {children}
       </div>
