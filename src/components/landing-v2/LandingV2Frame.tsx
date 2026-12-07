@@ -5,13 +5,14 @@ import { useSearchParams } from "next/navigation";
 /** Full-bleed host for the exact landing-v2 document (carousel, HELP demo, calculator). */
 export default function LandingV2Frame() {
   const search = useSearchParams();
-  const qs = search.toString();
-  const src = qs ? `/landing-v2.html?${qs}` : "/landing-v2.html";
+  const params = new URLSearchParams(search.toString());
+  params.set("criticalChrome", "1");
+  const src = `/landing-v2.html?${params.toString()}`;
   return (
     <iframe
       title="AXIOM"
       src={src}
-      className="fixed inset-0 z-[80] h-[100dvh] w-full border-0 bg-[#050507]"
+      className="fixed left-0 right-0 top-[var(--landing-critical-h,138px)] bottom-[var(--landing-thumb-h,76px)] z-[80] h-auto w-full border-0 bg-[#050507] md:bottom-0"
       referrerPolicy="strict-origin-when-cross-origin"
       allow="fullscreen"
     />

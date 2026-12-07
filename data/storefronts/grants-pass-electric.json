@@ -1,0 +1,106 @@
+{
+  "tenantId": "tenant_grants_pass_electric",
+  "slug": "grants-pass-electric",
+  "businessName": "Grants Pass Electric",
+  "licenseBadge": "CCB licensed · Rogue Valley",
+  "theme": {
+    "canvasBg": "#050507",
+    "surfaceBg": "#0B0D12",
+    "primaryAccent": "#00f2fe",
+    "secondaryAccent": "#ff2a3d"
+  },
+  "hero": {
+    "eyebrow": "Grants Pass · Electrical",
+    "headline": "Power back on before the next outage costs you.",
+    "subheadline": "Panel work, lighting, and after-hours troubleshooting with the price confirmed before we dispatch.",
+    "responseSlaBadge": "Emergency reply under 15 min",
+    "primaryCtaLabel": "Book a visit",
+    "secondaryCtaLabel": "Dispatch now",
+    "media": {
+      "kind": "image",
+      "posterUrl": "/media/grants-pass-electric.png",
+      "alt": "Grants Pass Electric crew at switchgear",
+      "focalPoint": { "x": 55, "y": 44 }
+    }
+  },
+  "trust": {
+    "licenseNumber": "CCB 214908",
+    "insuredAndBonded": true,
+    "yearsInBusiness": 16,
+    "warrantyHeadline": "Workmanship warranty on every panel",
+    "ratingSummary": { "score": 4.9, "count": 112, "label": "Google reviews" }
+  },
+  "services": [
+    {
+      "id": "panel",
+      "title": "Panel upgrade",
+      "summary": "200-amp changeouts with permit and inspection scheduled.",
+      "startingPriceLabel": "From $2,400",
+      "estimatedDuration": "1 day",
+      "isEmergencyEligible": false
+    },
+    {
+      "id": "outage",
+      "title": "Outage & troubleshooting",
+      "summary": "Dead circuits, tripping breakers, burning smell at the panel.",
+      "startingPriceLabel": "Dispatch fee $89",
+      "estimatedDuration": "Same day",
+      "isEmergencyEligible": true
+    },
+    {
+      "id": "lighting",
+      "title": "Lighting & dedicated circuits",
+      "summary": "Shop lights, EV circuits, kitchen splits that stop nuisance trips.",
+      "startingPriceLabel": "From $480",
+      "estimatedDuration": "Half day",
+      "isEmergencyEligible": false
+    }
+  ],
+  "projects": [
+    {
+      "id": "panel-swap",
+      "title": "Grants Pass panel swap",
+      "summary": "Federal Pacific out — new gear energized same day.",
+      "beforeUrl": "/media/grants-pass-electric.png",
+      "afterUrl": "/media/grants-pass-electric.png"
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "owner",
+      "quote": "Half the house was dark at dinner; they walked me through the shutoff and had power before bedtime.",
+      "author": "Sandra L.",
+      "detail": "Grants Pass"
+    }
+  ],
+  "conversion": {
+    "mode": "hybrid-dispatch",
+    "displayPhone": "(541) 660-3545",
+    "notificationEmail": "desk@grants-pass-electric.example",
+    "serviceCities": ["Grants Pass", "Medford", "Central Point", "Cave Junction"],
+    "primaryCtaLabel": "Book a visit",
+    "emergencyCtaLabel": "Dispatch now",
+    "intakeQuestions": [
+      {
+        "id": "service",
+        "label": "What needs power?",
+        "kind": "select",
+        "required": true,
+        "options": ["Panel upgrade", "Outage & troubleshooting", "Lighting & dedicated circuits", "Not sure"]
+      },
+      {
+        "id": "urgency",
+        "label": "How soon?",
+        "kind": "urgency",
+        "required": true,
+        "options": ["Right now", "Today", "This week"]
+      },
+      {
+        "id": "notes",
+        "label": "What should the crew know?",
+        "kind": "text",
+        "required": false
+      }
+    ]
+  }
+}

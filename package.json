@@ -15,6 +15,7 @@
     "verify:full-stack": "tsx scripts/verify-full-stack.ts",
     "test:bulletproof": "tsx scripts/e2e-synthetic-world.ts",
     "audit:competitive": "tsx scripts/competitive-benchmark-audit.ts",
+    "audit:human-ux": "tsx --env-file=.env.local --env-file=.env scripts/audit-human-ux.ts",
     "encode:hero": "bash scripts/encode-hero.sh",
     "upload-media": "tsx scripts/upload-media.ts",
     "slice:sheets": "tsx scripts/slice-niche-sheet.ts",

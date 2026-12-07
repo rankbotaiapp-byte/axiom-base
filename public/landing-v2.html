@@ -36,7 +36,23 @@ nav.top .wrap{display:flex;align-items:center;height:64px;gap:28px}
 .brand i{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;letter-spacing:0;color:#002a22;background:var(--cyan);box-shadow:0 0 22px rgba(0,255,204,.55);font-size:15px}
 nav.top .links{display:flex;gap:26px;margin-left:auto;font-size:14.5px;color:#c8ced5;font-weight:500}
 nav.top .links a:hover{color:#fff}
-@media(max-width:900px){nav.top .links{display:none}nav.top .btn{margin-left:auto}}
+nav.top .nav-menu-btn{display:none;align-items:center;justify-content:center;margin-left:auto;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:#dfe4e8;letter-spacing:.04em}
+nav.top .nav-drawer{display:none;flex-direction:column;gap:10px;position:fixed;top:64px;left:0;right:0;z-index:49;padding:14px 22px calc(14px + env(safe-area-inset-bottom));background:rgba(5,5,7,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav.top .nav-drawer.open{display:flex}
+nav.top .nav-drawer a{font-size:14px;color:#c8ced5;padding:8px 0;font-weight:600}
+nav.top .nav-drawer a:hover{color:#fff}
+@media(max-width:900px){nav.top .links{display:none}nav.top .btn[data-unlock]{margin-left:auto}}
+@media(max-width:767px){
+  html.critical-chrome-parent nav.top .links{display:none!important}
+  html.critical-chrome-parent nav.top .btn[data-unlock]{display:none!important}
+  html.critical-chrome-parent nav.top .nav-menu-btn{display:inline-flex}
+  html.critical-chrome-parent .hero{padding-top:72px}
+  html.critical-chrome-parent .hero .cta-row,
+  html.critical-chrome-parent #heroClaim,
+  html.critical-chrome-parent .sticky-claim{display:none!important}
+  html.critical-chrome-parent body.lead-focus .sticky-claim{display:none!important}
+  html.critical-chrome-parent #heroOffer{display:none}
+}
 
 /* ---------- hero ---------- */
 .hero{position:relative;padding:118px 0 0;text-align:center}
@@ -522,7 +538,16 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 <nav class="top"><div class="wrap">
   <a class="brand" href="#top" aria-label="Axiom home"><i>A</i>AXIOM</a>
   <div class="links"><a href="#why-axiom">Why Axiom</a><a href="#live-apps">Live apps</a><a href="#how">How it works</a><a href="#lost-job-calculator">Lost-job calculator</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <button type="button" class="nav-menu-btn" id="navMenuBtn" aria-expanded="false" aria-controls="navDrawer">Menu</button>
   <button class="btn gold sm" data-unlock>$1 Unlock</button>
+</div>
+<div class="nav-drawer" id="navDrawer" hidden>
+  <a href="#why-axiom">Why Axiom</a>
+  <a href="#live-apps">Live apps</a>
+  <a href="#how">How it works</a>
+  <a href="#lost-job-calculator">Lost-job calculator</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#faq">FAQ</a>
 </div></nav>
 
 <main id="top">
@@ -872,6 +897,7 @@ const TRADE_KEYS = {plumbing:'plumbing-night',plumber:'plumbing-night',hvac:'hva
   hunting:'hunting','guided-hunting':'hunting','hunting-guide':'hunting',outfitter:'hunting'};
 const TRADE_PARAM = {'plumbing-night':'plumbing',hvac:'hvac',electrician:'electrical',barbershop:'barber',tattoo:'tattoo',auto:'auto',salon:'salon',fishing:'fishing',hunting:'hunting'};
 const QS = new URLSearchParams(location.search);
+if (QS.get('criticalChrome') === '1') document.documentElement.classList.add('critical-chrome-parent');
 const clean = (v, max) => (v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 let qName = clean(QS.get('b') || QS.get('name') || QS.get('business') || QS.get('biz'), 60);
 let qCity = clean(QS.get('city'), 40);
@@ -892,6 +918,22 @@ if (leadFocus) document.body.classList.add('lead-focus');
 /* ==================================================================== */
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+(function bindNavDrawer() {
+  const btn = document.getElementById('navMenuBtn');
+  const drawer = document.getElementById('navDrawer');
+  if (!btn || !drawer) return;
+  btn.addEventListener('click', () => {
+    const open = drawer.hidden;
+    drawer.hidden = !open;
+    drawer.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  drawer.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+    drawer.hidden = true;
+    drawer.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }));
+})();
 const n = DEMOS.length, root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

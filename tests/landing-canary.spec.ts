@@ -24,8 +24,8 @@ test.describe("plumbing canary landing @ 390x844", () => {
     const landing = page.frameLocator('iframe[title="AXIOM"]');
     await expect(landing.locator("#heroH1")).toContainText("Miller Plumbing", { timeout: 20_000 });
     await expect(landing.locator("#heroH1")).toContainText("Medford");
-    await expect(landing.locator("#heroClaim")).toContainText("Claim Miller Plumbing — $1 Unlock");
-    await expect(landing.locator("#heroClaim")).toBeVisible();
+    const parentClaim = page.getByRole("button", { name: /Claim Miller Plumbing for \$1/i });
+    await expect(parentClaim).toBeVisible({ timeout: 20_000 });
     await expect(landing.locator("#openPreview")).toHaveCount(0);
 
     const demoCount = await landing.locator(".ph iframe").evaluateAll((nodes) =>
@@ -46,7 +46,7 @@ test.describe("plumbing canary landing @ 390x844", () => {
     expect(overflow).toBe(false);
     expect(errors.filter((line) => !/favicon|hydration/i.test(line))).toEqual([]);
 
-    await landing.locator("#heroClaim").click();
+    await parentClaim.click();
     await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 15_000 });
   });
 });

@@ -1,0 +1,106 @@
+{
+  "tenantId": "tenant_stedfast_plumbing_drain",
+  "slug": "stedfast-plumbing-drain",
+  "businessName": "STEDFAST PLUMBING & DRAIN",
+  "licenseBadge": "Fast Local Dispatch · Upfront Pricing",
+  "theme": {
+    "canvasBg": "#050507",
+    "surfaceBg": "#0B0D12",
+    "primaryAccent": "#00ffcc",
+    "secondaryAccent": "#ff2a3d"
+  },
+  "hero": {
+    "eyebrow": "Grants Pass · Plumbing & drain",
+    "headline": "Drain cleared before the flood spreads.",
+    "subheadline": "Stedfast answers burst pipes, sewer backups, and water heater failures with upfront pricing before we roll.",
+    "responseSlaBadge": "Live dispatch · under 45 min in Josephine County",
+    "primaryCtaLabel": "Book a plumber",
+    "secondaryCtaLabel": "Emergency dispatch",
+    "media": {
+      "kind": "image",
+      "posterUrl": "/media/stedfast-plumbing-drain.png",
+      "alt": "Stedfast Plumbing service van at night",
+      "focalPoint": { "x": 52, "y": 42 }
+    }
+  },
+  "trust": {
+    "licenseNumber": "",
+    "insuredAndBonded": true,
+    "yearsInBusiness": 12,
+    "warrantyHeadline": "Upfront price before the truck rolls",
+    "ratingSummary": { "score": 4.8, "count": 94, "label": "Local reviews" }
+  },
+  "services": [
+    {
+      "id": "drain",
+      "title": "Drain cleaning",
+      "summary": "Kitchen, main line, and floor drains cleared same day with camera verify when needed.",
+      "startingPriceLabel": "From $149",
+      "estimatedDuration": "1–2 hrs",
+      "isEmergencyEligible": true
+    },
+    {
+      "id": "burst",
+      "title": "Burst pipe & leak stop",
+      "summary": "Shutoff help, line repair, and dry-out guidance before drywall damage spreads.",
+      "startingPriceLabel": "Dispatch $89",
+      "estimatedDuration": "Same day",
+      "isEmergencyEligible": true
+    },
+    {
+      "id": "heater",
+      "title": "Water heater",
+      "summary": "Tank and tankless repair, swap, and permit-ready installs.",
+      "startingPriceLabel": "From $1,850 installed",
+      "estimatedDuration": "Same day swap",
+      "isEmergencyEligible": false
+    }
+  ],
+  "projects": [
+    {
+      "id": "main-line",
+      "title": "Main line clear · Grants Pass",
+      "summary": "Root intrusion cut out and flow restored before dinner.",
+      "beforeUrl": "/media/stedfast-plumbing-drain.png",
+      "afterUrl": "/media/stedfast-plumbing-drain.png"
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "homeowner",
+      "quote": "They picked up while I was bailing the laundry room and had a tech rolling in under an hour.",
+      "author": "Mike R.",
+      "detail": "Grants Pass"
+    }
+  ],
+  "conversion": {
+    "mode": "hybrid-dispatch",
+    "displayPhone": "(541) 660-3545",
+    "notificationEmail": "desk@stedfast.example",
+    "serviceCities": ["Grants Pass", "Medford", "Central Point", "Cave Junction"],
+    "primaryCtaLabel": "Book a plumber",
+    "emergencyCtaLabel": "Emergency dispatch",
+    "intakeQuestions": [
+      {
+        "id": "service",
+        "label": "What is going on?",
+        "kind": "select",
+        "required": true,
+        "options": ["Drain backup", "Burst pipe / leak", "Water heater", "Not sure"]
+      },
+      {
+        "id": "urgency",
+        "label": "How soon?",
+        "kind": "urgency",
+        "required": true,
+        "options": ["Right now", "Today", "This week"]
+      },
+      {
+        "id": "notes",
+        "label": "Anything else?",
+        "kind": "text",
+        "required": false
+      }
+    ]
+  }
+}
