@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { bypassConfigured, bypassSecret, acceptMasterKey } from "@/lib/axiom/master-bypass.server";
 import { MASTER_MAX_AGE_SECONDS, MASTER_UNLOCK_MAX_AGE_SECONDS } from "@/lib/axiom/master-owner";
 import { failClosedMasterSession } from "@/lib/axiom/master-session-response";
-import { attachMasterCookie, resolveMasterSessionGet } from "@/lib/axiom/master-session.server";
+import {
+  attachMasterCookie,
+  resolveMasterSessionGet,
+} from "@/lib/axiom/master-session.server";
+import {
+  readMasterKeyFromRequest,
+  requestHasMasterBypass,
+  requestHasMasterCookie,
+} from "@/lib/axiom/master-bypass.server";
 import { setAmbientRequest } from "@/lib/tanstack-start-server-shim";
 
 export const runtime = "nodejs";
@@ -27,8 +35,27 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   setAmbientRequest(request);
   try {
+    if (requestHasMasterBypass(request)) {
+      const response = NextResponse.json(
+        {
+          ok: true,
+          attached: true,
+          bypass: true,
+          configured: true,
+          access: "bypass",
+          session: { ok: true },
+          user: { ok: true },
+        },
+        { headers: NO_STORE },
+      );
+      if (!requestHasMasterCookie(request)) {
+        attachMasterCookie(response, request, MASTER_UNLOCK_MAX_AGE_SECONDS);
+      }
+      return response;
+    }
+
     const body = (await request.json().catch(() => ({}))) as { key?: unknown; unlock?: unknown };
-    const key = String(body.key ?? "").trim();
+    const key = String(body.key ?? readMasterKeyFromRequest(request)).trim();
     if (!bypassSecret()) {
       return NextResponse.json(
         { error: "Master bypass is not configured", session: null, user: null },
@@ -47,6 +74,7 @@ export async function POST(request: Request) {
       {
         ok: true,
         attached: true,
+        bypass: true,
         configured: true,
         access: "bypass",
         session: { ok: true },

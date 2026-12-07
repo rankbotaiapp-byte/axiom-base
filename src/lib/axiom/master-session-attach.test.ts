@@ -34,6 +34,33 @@ test("localhost dev auto-attach: loopback only, never production", async () => {
   }
 });
 
+test("GET resolves Bearer and x-master-key without touching the database", async () => {
+  const prev = env.NODE_ENV;
+  const prevDb = env.DATABASE_URL;
+  env.DATABASE_URL = "postgres://u:p@db.example.com:5432/x";
+  try {
+    env.NODE_ENV = "production";
+    const { resolveMasterSessionGet } = await import("./master-session.server.ts");
+    const bearer = await resolveMasterSessionGet(
+      req("https://rankbotapp.com/api/master/session", {
+        host: "rankbotapp.com",
+        authorization: `Bearer ${KEY}`,
+      }),
+    );
+    const bearerBody = await bearer.json();
+    assert.equal(bearerBody.attached, true);
+    assert.equal(bearerBody.bypass, true);
+
+    const header = await resolveMasterSessionGet(
+      req("https://rankbotapp.com/api/master/session", { host: "rankbotapp.com", "x-master-key": KEY }),
+    );
+    assert.equal((await header.json()).bypass, true);
+  } finally {
+    env.NODE_ENV = prev;
+    env.DATABASE_URL = prevDb;
+  }
+});
+
 test("GET resolves a signed cookie and localhost without touching the database", async () => {
   const prev = env.NODE_ENV;
   const prevDb = env.DATABASE_URL;

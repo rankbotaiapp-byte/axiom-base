@@ -822,17 +822,35 @@ async function persistDeliveryToSupabase(
   }).catch(() => undefined);
 }
 
+async function readOutboundEngineArmed(sql: Awaited<ReturnType<typeof getSql>>) {
+  try {
+    const rows = await sql<{ cron_enabled: boolean; paused: boolean }>`
+      select coalesce(cron_enabled, false) as cron_enabled, coalesce(paused, true) as paused
+      from outbound_engine_state
+      where id = ${"master"}
+      limit 1
+    `;
+    const row = rows[0];
+    if (!row) return null;
+    return { cronEnabled: row.cron_enabled === true, paused: row.paused === true };
+  } catch {
+    return null;
+  }
+}
+
 export async function publishQueuedSocialPosts(limit = 12): Promise<{
   published: number;
   failed: number;
   deliveries: number;
 }> {
-  if (parseOutreachMode(env("OUTREACH_MODE")) !== "live") {
-    return { published: 0, failed: 0, deliveries: 0 };
-  }
+  const { parseSocialPublishMode, socialLivePublishAllowed } = await import("./social-publish-mode.ts");
+  const socialMode = parseSocialPublishMode(env("SOCIAL_PUBLISH_MODE"));
   let rows: PostRow[] = [];
   try {
     const sql = await getSql();
+    if (!socialLivePublishAllowed(socialMode, await readOutboundEngineArmed(sql))) {
+      return { published: 0, failed: 0, deliveries: 0 };
+    }
     rows = await sql<PostRow>`
       select id, shop_id, asset_id, caption, channels, status, delivered, scheduled_for
       from shop_social_posts

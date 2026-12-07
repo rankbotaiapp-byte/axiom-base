@@ -36,6 +36,16 @@ export const NICHE_ACTION_MAP: Record<CatalogNiche, NicheActions> = {
       { title: "Full detail", detail: "Paint correction and interior reset.", priceLabel: "$320" },
     ),
   },
+  auto_repair: {
+    primaryCta: "Book a diagnostic",
+    secondaryCta: "Hold a bay slot",
+    badge: "Bay open",
+    services: cards(
+      { title: "Diagnostic", detail: "Codes, brakes, and the first fault.", priceLabel: "$129" },
+      { title: "Brake service", detail: "Pads, rotors, and a road test.", priceLabel: "$189" },
+      { title: "Oil and fluids", detail: "Change, filter, and top-off.", priceLabel: "$89" },
+    ),
+  },
   barber: {
     primaryCta: "Book the chair",
     secondaryCta: "Hold a walk-in block",
@@ -106,6 +116,16 @@ export const NICHE_ACTION_MAP: Record<CatalogNiche, NicheActions> = {
       { title: "Custom bracket", detail: "One-off fixture from your sketch.", priceLabel: "$140" },
     ),
   },
+  fishing_guide: {
+    primaryCta: "Book a trip",
+    secondaryCta: "Hold a drift day",
+    badge: "Boat on the book",
+    services: cards(
+      { title: "Half-day drift", detail: "Boat, gear, and a river slot.", priceLabel: "$349" },
+      { title: "Full-day float", detail: "Lunch stop, flies, and the takeout.", priceLabel: "$549" },
+      { title: "Instruction block", detail: "Casting, presentation, and water reading.", priceLabel: "$199" },
+    ),
+  },
   forestry: {
     primaryCta: "Book a stand day",
     secondaryCta: "Mark a timber line",
@@ -114,6 +134,16 @@ export const NICHE_ACTION_MAP: Record<CatalogNiche, NicheActions> = {
       { title: "Stand walk", detail: "Mark trees and the skid path.", priceLabel: "$160" },
       { title: "Cord drop", detail: "Cut, split, and stack at the drive.", priceLabel: "$280" },
       { title: "Crew day", detail: "A full day on the marked stand.", priceLabel: "$740" },
+    ),
+  },
+  hunting_guide: {
+    primaryCta: "Book a hunt",
+    secondaryCta: "Hold a camp week",
+    badge: "Camp on the book",
+    services: cards(
+      { title: "Day hunt", detail: "Guide, transport, and field dressing.", priceLabel: "$495" },
+      { title: "Three-day package", detail: "Camp, meals, and the tag help.", priceLabel: "$1,850" },
+      { title: "Scout day", detail: "Glass, sign, and the route plan.", priceLabel: "$275" },
     ),
   },
   glasswork: {
@@ -204,6 +234,16 @@ export const NICHE_ACTION_MAP: Record<CatalogNiche, NicheActions> = {
       { title: "Course repair", detail: "Reset the loose face and repoint.", priceLabel: "$220" },
       { title: "New veneer", detail: "Layout, mortar, and the first course.", priceLabel: "$480" },
       { title: "Hardscape day", detail: "A crew day on steps or a wall.", priceLabel: "$720" },
+    ),
+  },
+  tattoo: {
+    primaryCta: "Book a session",
+    secondaryCta: "Hold a consult",
+    badge: "Chair open",
+    services: cards(
+      { title: "Consult", detail: "Placement, size, and the stencil.", priceLabel: "$0" },
+      { title: "Session block", detail: "Two hours on the booked chair.", priceLabel: "$240" },
+      { title: "Touch-up", detail: "Heal check and line refresh.", priceLabel: "$95" },
     ),
   },
   taxidermy: {

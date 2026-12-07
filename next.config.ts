@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+/** Same-origin phone carousel + embed storefronts (landing-v2 nests iframes). */
+const FRAME_SAME_ORIGIN_HEADERS = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+] as const;
+
 const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
@@ -42,8 +48,6 @@ const nextConfig: NextConfig = {
       "companion",
       "content-creator",
       "private-protection",
-      "rogue-river-fishing",
-      "rogue-hunting-guides",
     ].map((path) => ({
       source: `/${path}`,
       destination: "/",
@@ -73,6 +77,10 @@ const nextConfig: NextConfig = {
         source: "/media/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      { source: "/landing-v2.html", headers: [...FRAME_SAME_ORIGIN_HEADERS] },
+      { source: "/demos/:path*", headers: [...FRAME_SAME_ORIGIN_HEADERS] },
+      { source: "/rogue-river-fishing", headers: [...FRAME_SAME_ORIGIN_HEADERS] },
+      { source: "/rogue-hunting-guides", headers: [...FRAME_SAME_ORIGIN_HEADERS] },
     ];
   },
 };

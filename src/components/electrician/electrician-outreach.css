@@ -127,6 +127,31 @@
 .eo-corners .c { bottom: 40px; left: 16px; border-width: 0 0 3px 3px; }
 .eo-corners .d { bottom: 40px; right: 16px; border-width: 0 3px 3px 0; }
 
+.eo-nameplate {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15em 0.35em;
+  box-sizing: border-box;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transform-origin: center center;
+}
+
+.eo-nameplate-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  hyphens: auto;
+}
+
 .eo-hero-copy {
   position: relative;
   z-index: 3;

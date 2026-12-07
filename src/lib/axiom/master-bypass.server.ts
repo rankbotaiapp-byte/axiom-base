@@ -4,7 +4,8 @@ import { masterKeyUsable, masterKeysMatch, signMasterPass, verifyMasterPass } fr
 import { MASTER_COOKIE, MASTER_MAX_AGE_SECONDS } from "./master-owner";
 
 export function bypassSecret(): string | undefined {
-  const value = env("MASTER_ADMIN_BYPASS_KEY");
+  const raw = env("MASTER_ADMIN_BYPASS_KEY");
+  const value = typeof raw === "string" ? raw.trim() : raw;
   return masterKeyUsable(value) ? value : undefined;
 }
 
@@ -38,12 +39,19 @@ export function requestHasMasterCookie(request: Request, nowSeconds = Math.floor
   }
 }
 
-/** Cookie pass, or the raw key sent as `Authorization: Bearer`. No DB. */
+/** Raw owner key from `x-master-key` or `Authorization: Bearer` (no DB). */
+export function readMasterKeyFromRequest(request: Request): string {
+  const fromHeader = request.headers.get("x-master-key")?.trim() ?? "";
+  if (fromHeader) return fromHeader;
+  const header = request.headers.get("authorization") ?? "";
+  return /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1]?.trim() ?? "";
+}
+
+/** Signed cookie, `x-master-key`, or `Authorization: Bearer` match. No DB. */
 export function requestHasMasterBypass(request: Request): boolean {
   if (requestHasMasterCookie(request)) return true;
-  const header = request.headers.get("authorization") ?? "";
-  const bearer = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1] ?? "";
-  return Boolean(bearer && acceptMasterKey(bearer));
+  const candidate = readMasterKeyFromRequest(request);
+  return Boolean(candidate && acceptMasterKey(candidate));
 }
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "::ffff:127.0.0.1"]);
@@ -113,8 +121,9 @@ export function refreshMasterCookie(): void {
 
 export function acceptMasterKey(key: string): boolean {
   const secret = bypassSecret();
-  if (!secret || !masterKeyUsable(key)) return false;
-  return masterKeysMatch(key, secret);
+  const trimmed = key.trim();
+  if (!secret || !masterKeyUsable(trimmed)) return false;
+  return masterKeysMatch(trimmed, secret);
 }
 
 export function readMasterEntry(): { access: "bypass" | "signed-out"; configured: boolean } {

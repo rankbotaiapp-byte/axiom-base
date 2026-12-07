@@ -10,6 +10,8 @@ interface SyncedHeroPlayerProps {
   children: ReactNode;
   /** Fired when the hero video paints its first frame (for live caustic tint). */
   onTintSample?: (rgb: [number, number, number]) => void;
+  /** Landing phone carousel iframes: keep hero playing without IntersectionObserver. */
+  alwaysVisible?: boolean;
 }
 
 const OBSIDIAN = "#050507";
@@ -19,6 +21,7 @@ export default function SyncedHeroPlayer({
   posterSrc,
   children,
   onTintSample,
+  alwaysVisible = false,
 }: SyncedHeroPlayerProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -78,14 +81,19 @@ export default function SyncedHeroPlayer({
       frame = requestAnimationFrame(tick);
     };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        if (visible) play();
-        else if (!userPaused.current) video.pause();
-      },
-      { threshold: 0.15 },
-    );
+    let observer: IntersectionObserver | null = null;
+    if (alwaysVisible) {
+      visible = true;
+    } else {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          visible = entry.isIntersecting;
+          if (visible) play();
+          else if (!userPaused.current) video.pause();
+        },
+        { threshold: 0.15 },
+      );
+    }
 
     let lastTintAt = 0;
     const sampleAmbi = () => {
@@ -162,7 +170,7 @@ export default function SyncedHeroPlayer({
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("loadeddata", play);
     video.addEventListener("canplay", play);
-    observer.observe(section);
+    observer?.observe(section);
     play();
     frame = requestAnimationFrame(tick);
     reflectFrame = requestAnimationFrame(ambiLoop);
@@ -171,11 +179,11 @@ export default function SyncedHeroPlayer({
       video.removeEventListener("timeupdate", onTime);
       video.removeEventListener("loadeddata", play);
       video.removeEventListener("canplay", play);
-      observer.disconnect();
+      observer?.disconnect();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(reflectFrame);
     };
-  }, [videoSrc, onTintSample]);
+  }, [videoSrc, onTintSample, alwaysVisible]);
 
   const togglePlayback = () => {
     haptic("tap");

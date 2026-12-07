@@ -223,14 +223,6 @@ export async function handleTwilioInboundSms(form: URLSearchParams) {
   }
 
   if (shop) {
-    const jobClaim = await import("./storefront-job-lead.server").then((mod) =>
-      mod.handleOwnerJobLeadAccept({ shopId: shop.id, from, body }).catch(() => ({
-        handled: false,
-        reply: "",
-      })),
-    );
-    if (jobClaim.handled) return { ok: true, reply: jobClaim.reply, booked: false };
-
     const testDrive = await import("./test-drive.server").then((mod) =>
       mod.handleTestDriveInbound({ shopId: shop.id, shopSlug: shop.slug, from, body }).catch(() => ({
         handled: false,
@@ -238,6 +230,14 @@ export async function handleTwilioInboundSms(form: URLSearchParams) {
       })),
     );
     if (testDrive.handled) return { ok: true, reply: testDrive.reply, booked: false };
+
+    const jobClaim = await import("./storefront-job-lead.server").then((mod) =>
+      mod.handleOwnerJobLeadAccept({ shopId: shop.id, from, body }).catch(() => ({
+        handled: false,
+        reply: "",
+      })),
+    );
+    if (jobClaim.handled) return { ok: true, reply: jobClaim.reply, booked: false };
 
     const closed = await import("./closed-job.server");
     const quote = await closed.handleOwnerQuoteSms({ shopId: shop.id, from, body }).catch(() => ({

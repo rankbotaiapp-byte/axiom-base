@@ -7,6 +7,7 @@ import {
 } from "./stripe-webhook-crypto";
 import { stripeEventClaimed } from "./stripe-event-claim";
 import { env } from "@/lib/env.server";
+import { parseOutreachMode } from "./outreach-queue";
 import { resolveStripeKeys } from "@/lib/stripe/keys";
 import { stampCheckoutSessionShare } from "@/lib/stripe/connect-fee";
 import { newId } from "@/lib/utils";
@@ -983,6 +984,18 @@ export async function settlePaidIntent(paymentIntentId: string) {
 
 const recentStripeEventIds = new Map<string, number>();
 
+export class StripeEventsUnavailableError extends Error {
+  constructor(message = "stripe_events claim unavailable") {
+    super(message);
+    this.name = "StripeEventsUnavailableError";
+  }
+}
+
+function stripeEventsClaimRequired(): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  return parseOutreachMode(env("OUTREACH_MODE")) === "live";
+}
+
 async function claimDurableStripeEvent(eventId: string): Promise<"claimed" | "duplicate" | "skipped"> {
   const id = eventId.trim();
   if (!id) return "skipped";
@@ -997,9 +1010,12 @@ async function claimDurableStripeEvent(eventId: string): Promise<"claimed" | "du
     return "claimed";
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    if (/stripe_events/i.test(message) && /does not exist|undefined table/i.test(message)) {
-      return "skipped";
+    const missingTable =
+      /stripe_events/i.test(message) && /does not exist|undefined table|undefined_table/i.test(message);
+    if (stripeEventsClaimRequired()) {
+      throw new StripeEventsUnavailableError(missingTable ? "stripe_events table missing" : message.slice(0, 200));
     }
+    if (missingTable) return "skipped";
     throw err;
   }
 }
@@ -1071,15 +1087,20 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   const object = event.data?.object;
 
   if (event.id && stripeEventIsDuplicate(recentStripeEventIds, event.id)) {
-    await fireUnlockWelcomeSms(object);
     return Response.json({ received: true, duplicate: true, eventId: event.id });
   }
 
   let durableClaim: "claimed" | "duplicate" | "skipped" = "skipped";
   if (event.id) {
-    durableClaim = await claimDurableStripeEvent(event.id);
+    try {
+      durableClaim = await claimDurableStripeEvent(event.id);
+    } catch (err) {
+      if (err instanceof StripeEventsUnavailableError) {
+        return Response.json({ error: "stripe_events unavailable", code: "stripe_events_unavailable" }, { status: 503 });
+      }
+      throw err;
+    }
     if (durableClaim === "duplicate") {
-      await fireUnlockWelcomeSms(object);
       return Response.json({ received: true, duplicate: true, eventId: event.id });
     }
   }
@@ -1227,9 +1248,9 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
               err instanceof Error ? err.message.slice(0, 200) : err,
             );
           }
-          await fireUnlockWelcomeSms(object, settled);
-        } else {
-          await fireUnlockWelcomeSms(object, settled);
+          if (durableClaim === "claimed" && settled.shopId && !settled.already) {
+            await fireUnlockWelcomeSms(object, settled);
+          }
         }
         void import("./growth-engine.server")
           .then((mod) =>

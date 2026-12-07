@@ -45,6 +45,7 @@ export function attachMasterCookie(response: NextResponse, request: Request, max
 function bypassAttached(extra: Record<string, unknown> = {}) {
   return noStoreJson({
     attached: true,
+    bypass: true,
     configured: true,
     access: "bypass" as const,
     session: { ok: true },

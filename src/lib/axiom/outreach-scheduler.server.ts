@@ -11,6 +11,7 @@ import {
 } from "./outreach-scheduler";
 import { canDispatchNow, evaluateDispatchGate, getNextTrickleDelayMs } from "./autopilot-limits.ts";
 import { parseOutreachMode } from "./outreach-queue";
+import { destinationSuppressed } from "./outreach-suppression.server";
 import { env } from "@/lib/env.server";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
@@ -398,30 +399,7 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
   return tallies;
 }
 
-async function destinationSuppressed(
-  sql: Sql,
-  target: { leadSlug: string; phone: string; email: string },
-): Promise<boolean> {
-  const slug = (target.leadSlug ?? "").trim();
-  const email = (target.email ?? "").trim().toLowerCase();
-  const digits = (target.phone ?? "").replace(/\D/g, "");
-  const tail = digits.length >= 10 ? digits.slice(-10) : "";
-  try {
-    const rows = await sql<{ hit: number }>`
-      select 1 as hit from outreach_suppressions
-      where (${email} <> '' and lower(email) = ${email})
-         or (${tail} <> '' and btrim(phone) <> '' and right(regexp_replace(phone, '\\D', '', 'g'), 10) = ${tail})
-      union all
-      select 1 as hit from outreach_lead_quarantine
-      where ${slug} <> '' and lead_slug = ${slug}
-      limit 1
-    `;
-    return rows.length > 0;
-  } catch {
-    // Tables missing in an old snapshot: do not block the legacy queue.
-    return false;
-  }
-}
+export { destinationSuppressed };
 
 function decisionRateLimited(channel: OutreachQueueChannel, used: number): boolean {
   return decideDispatch(channel, used).status === "rate_limited" || isRateLimited(used, channel);

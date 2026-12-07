@@ -8,9 +8,19 @@ import { checkDispatchMobile, emptyOutreachTenant, formatPhone, type OutreachTen
 export { checkDispatchMobile, emptyOutreachTenant, formatPhone };
 export type { OutreachTenant };
 
-export const BARBER_GENERIC_NAME = "";
+export const BARBER_GENERIC_NAME = "YOUR BARBERSHOP";
+export const BARBER_UNLOCK_CTA = "$1 14-Day Trial / First Booked Cut";
+
+/** Legacy demo still / mask (full landing handoff). */
 export const BARBER_HERO = "/media/hero-poster.jpg";
 export const BARBER_MASK = "/media/hero-poster.jpg";
+
+/** Dynamic outreach defaults — keep in sync with `niche-default-heroes.ts` (no import). */
+export const BARBER_DEFAULT_HERO_LOOP = "/media/barber-default.mp4";
+export const BARBER_DEFAULT_HERO_POSTER = "/media/barber-default-hero.jpg";
+export const BARBER_DEFAULT_HERO_LOOP_FALLBACK = "";
+export const BARBER_DEFAULT_HERO_POSTER_FALLBACK = BARBER_DEFAULT_HERO_POSTER;
+
 export const BARBER_PLACEHOLDER_TEL = "+15415550142";
 
 export function isBarberCampaign(value?: string | null): boolean {
@@ -18,9 +28,17 @@ export function isBarberCampaign(value?: string | null): boolean {
   if (!v) return false;
   return (
     v === "barber" ||
+    v === "barbershop" ||
+    v === "barber_shop" ||
+    v === "mens_grooming" ||
     v.includes("barber") ||
     v.includes("barbershop") ||
-    v.includes("barber-shop")
+    v.includes("barber-shop") ||
+    v.includes("barber_shop") ||
+    v.includes("mens grooming") ||
+    v.includes("mens-grooming") ||
+    v.includes("mens_grooming") ||
+    v.includes("barber-default")
   );
 }
 
@@ -70,6 +88,43 @@ export const barberHeroDefaults: BarberHeroConfig = {
   bookLabel: "BOOK A CUT",
   callLabel: "CALL THE SHOP",
 };
+
+export type BarberDefaultHeroConfig = {
+  videoSrc: string;
+  poster: string;
+  businessName: string;
+  phone: string;
+  plaqueBusinessLine: string;
+  plaquePhoneLine: string;
+  plaqueOverlayStyle?: Record<string, string>;
+  tagline: string;
+  primaryCta: { label: string; href?: string };
+  secondaryCta: { label: string; href: string };
+  bg: string;
+};
+
+export const barberDefaultHeroDefaults: BarberDefaultHeroConfig = {
+  videoSrc: BARBER_DEFAULT_HERO_LOOP,
+  poster: BARBER_DEFAULT_HERO_POSTER,
+  businessName: BARBER_GENERIC_NAME,
+  phone: "",
+  plaqueBusinessLine: BARBER_GENERIC_NAME,
+  plaquePhoneLine: "",
+  tagline: "PRECISION CUTS · HOT TOWEL SHAVES",
+  primaryCta: { label: "CALL" },
+  secondaryCta: { label: "BOOK A CUT", href: "#book" },
+  bg: "#050507",
+};
+
+export function mergeBarberDefaultHero(
+  tenantHero?: Partial<BarberDefaultHeroConfig> | null,
+  overrides?: Partial<BarberDefaultHeroConfig> | null,
+): BarberDefaultHeroConfig {
+  const merged = { ...barberDefaultHeroDefaults, ...compactDefined(tenantHero), ...compactDefined(overrides) };
+  const businessName = (merged.businessName || BARBER_GENERIC_NAME).trim() || BARBER_GENERIC_NAME;
+  const phone = (merged.phone || "").trim();
+  return { ...merged, businessName, phone };
+}
 
 export function mergeBarberHero(
   tenantHero?: Partial<BarberHeroConfig> | null,

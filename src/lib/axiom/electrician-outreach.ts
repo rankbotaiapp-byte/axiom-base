@@ -10,11 +10,14 @@ export type { OutreachTenant };
 
 export const ELECTRICIAN_OUTREACH_SLUG = "electricians-outreach";
 export const ELECTRICIAN_GENERIC_NAME = "YOUR ELECTRIC CO.";
+export const ELECTRICIAN_UNLOCK_CTA = "$1 14-Day Trial";
 
-export const ELECTRICIAN_HERO_LOOP = "/media/electrician-hero-loop.mp4";
-export const ELECTRICIAN_HERO_POSTER = "/media/hero-poster.jpg";
-export const ELECTRICIAN_HERO_LOOP_FALLBACK = "/media/hero-loop.mp4";
-export const ELECTRICIAN_HERO_POSTER_FALLBACK = "/media/hero-poster.jpg";
+/** Keep in sync with `niche-default-heroes.ts` (no import — avoids outreach batch cycle). */
+export const ELECTRICIAN_HERO_LOOP = "/media/electrical-hero-animation.mp4";
+export const ELECTRICIAN_HERO_POSTER = "/media/electrical-default-hero.jpg";
+/** When the MP4 loop is absent, the hero stays on the default poster. */
+export const ELECTRICIAN_HERO_LOOP_FALLBACK = "";
+export const ELECTRICIAN_HERO_POSTER_FALLBACK = ELECTRICIAN_HERO_POSTER;
 
 export function isElectricalCampaign(value?: string | null): boolean {
   const v = (value ?? "").trim().toLowerCase();
@@ -55,6 +58,9 @@ export type ElectricianHeroConfig = {
   poster: string;
   businessName: string;
   phone: string;
+  /** Centered on the switchgear nameplate (business · phone). */
+  nameplateText?: string;
+  nameplateOverlayStyle?: Record<string, string>;
   tagline: string;
   headline: string;
   subhead: string;

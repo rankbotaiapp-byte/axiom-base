@@ -850,7 +850,7 @@ $('#yr').textContent = new Date().getFullYear();
 const track = $('#track');
 track.innerHTML = DEMOS.map((d, i) => `
   <div class="ph" data-i="${i}" style="--pc:${d.pc}">
-    <div class="frame rim"><div class="load">LOADING</div><iframe title="${esc(d.trade)} live storefront demo" loading="lazy" tabindex="-1"></iframe><div class="isl"></div><div class="shine"></div></div>
+    <div class="frame rim"><div class="load">LOADING</div><iframe title="${esc(d.trade)} live storefront demo" loading="eager" tabindex="-1"></iframe><div class="isl"></div><div class="shine"></div></div>
     <div class="refl"></div>
     <button class="catch" aria-label="Show the ${esc(d.trade)} demo"></button>
     <button class="open" tabindex="-1">⤢ OPEN FULL STOREFRONT</button>
@@ -876,8 +876,11 @@ const load = i => { if (loaded.has(i)) return; loaded.add(i); const f = phones[i
 function demoSrc(slug, play) {
   if (slug === 'fishing') return '/rogue-river-fishing?embed=1';
   if (slug === 'hunting') return '/rogue-hunting-guides?embed=1';
-  const q = slug === 'plumbing-night' ? (play ? '?play=1' : '?poster=1') : '';
-  return `demos/${slug}/index.html${q}`;
+  const q = new URLSearchParams();
+  if (slug === 'plumbing-night') q.set(play ? 'play' : 'poster', '1');
+  else q.set('carousel', '1');
+  const qs = q.toString();
+  return `/demos/${slug}/index.html${qs ? `?${qs}` : ''}`;
 }
 
 /* ---------------- carousel physics ---------------- */
@@ -1524,6 +1527,7 @@ $$('.reveal').forEach(el => {
 
 /* ---------------- start ---------------- */
 fitFrames(); layout();
+requestAnimationFrame(() => { fitFrames(); layout(); });
 applyHero();
 if (qName || qPhone) lead.idx = active;
 if (qPhone) $('#pbPhone').value = phoneDigits(qPhone).length === 10 ? fmtPhone(qPhone) : qPhone;

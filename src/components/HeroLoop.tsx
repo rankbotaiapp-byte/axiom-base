@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { clampInlayBusinessName, formatInlayVanCallout } from "@/lib/axiom/hero-inlay-copy";
 import "./HeroLoop.css";
 
 export type HeroLoopConfig = {
@@ -30,8 +31,8 @@ export type HeroLoopConfig = {
 };
 
 export const plumbingHeroDefaults: Omit<HeroLoopConfig, "businessName" | "phone"> = {
-  videoSrc: "/media/hero-loop.mp4",
-  poster: "/media/hero-poster.jpg",
+  videoSrc: "/media/axio-plumber-hero.mp4",
+  poster: "/media/axio-plumber-hero.jpg",
   tagline: "24/7 Plumbing & Heating",
   headline: "Leak? No hot water? We're on the way.",
   subhead: "Repairs, drains and water heaters. Book online in 60 seconds or call for a live dispatcher.",
@@ -88,14 +89,19 @@ function billboardSize(name: string): string {
 export default function HeroLoop(props: HeroLoopConfig) {
   const c = { ...plumbingHeroDefaults, ...props };
   const bg = c.bg!;
+  const [showVideo, setShowVideo] = useState(Boolean(c.videoSrc?.trim()));
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLElement>(null);
   const tel = `tel:${c.phone.replace(/[^\d+]/g, "")}`;
 
-  const billboard = overlayCopy(c.billboardText, c.businessName);
+  const businessDisplay = clampInlayBusinessName(c.businessName);
+  const billboard = clampInlayBusinessName(overlayCopy(c.billboardText, c.businessName));
   const showBillboard = overlayOn(c.billboardText, c.showBillboard) && billboard.length > 0;
-  const vanText = overlayCopy(c.vanCallout ?? c.vanPhone, c.phone);
+  const vanText = overlayCopy(
+    c.vanCallout ?? c.vanPhone,
+    formatInlayVanCallout(c.businessName, c.phone),
+  );
   const showVan = overlayOn(c.vanCallout ?? c.vanPhone, c.showVanCallout) && vanText.length > 0;
   const vanHref = looksLikePhone(vanText) ? `tel:${vanText.replace(/[^\d+]/g, "")}` : undefined;
 
@@ -212,17 +218,22 @@ export default function HeroLoop(props: HeroLoopConfig) {
     <section ref={rootRef} className="hl" style={{ ["--hl-bg"]: bg } as CSSProperties}>
       <canvas ref={canvasRef} className="hl-cv" aria-hidden="true" />
       <div className="hl-media" aria-hidden="true">
-        <video
-          ref={videoRef}
-          src={c.videoSrc}
-          poster={c.poster}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-        />
+        <img className="hl-poster" src={c.poster} alt="" />
+        {showVideo && c.videoSrc?.trim() ? (
+          <video
+            ref={videoRef}
+            className="hl-loop"
+            src={c.videoSrc}
+            poster={c.poster}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onError={() => setShowVideo(false)}
+          />
+        ) : null}
       </div>
       <div className="hl-shade" />
 
@@ -246,7 +257,7 @@ export default function HeroLoop(props: HeroLoopConfig) {
 
       <header className="hl-hdr">
         {c.logoSrc ? <img className="hl-logo" src={c.logoSrc} alt="" /> : null}
-        <span className="hl-brand">{c.businessName}</span>
+        <span className="hl-brand">{businessDisplay}</span>
         {c.phone ? (
           <a className="hl-ph" href={tel} aria-label={`Call ${c.businessName}`}>
             <PhoneIcon />

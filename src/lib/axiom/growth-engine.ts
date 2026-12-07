@@ -41,6 +41,7 @@ export type FunnelEventInput = {
   variantId?: string;
   dwellMs?: number;
   revenueCents?: number;
+  meta?: Record<string, unknown>;
 };
 
 export function parseFunnelEvent(raw: unknown): FunnelEventKind | null {

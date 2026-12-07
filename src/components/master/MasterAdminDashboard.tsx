@@ -10,8 +10,8 @@ import { AxiomTelemetryProvider, useAxiomTelemetry } from "@/context/AxiomTeleme
 import { useMasterSessionClaim } from "@/hooks/use-master-session-claim";
 import { masterDeskError, masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { claimMasterSession, fetchMasterSession } from "@/lib/axiom/master-session-client";
-import { OutreachDesk } from "@/components/master/outreach-desk";
-import { PrimeLeadCommand } from "@/components/master/prime-lead-command";
+import { hasStoredMasterBypassKey, readMasterBypassKey } from "@/lib/axiom/master-desk-client";
+import { DatasetBrowser } from "@/components/master/dataset-browser";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
 import { SocialTokenHealthStrip } from "@/components/master/SocialTokenHealthStrip";
@@ -19,6 +19,9 @@ import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
 import { MasterKeyInput } from "@/components/master/MasterKeyInput";
+import { AutopilotCollageStudio } from "@/components/master/AutopilotCollageStudio";
+import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAutopilotWorkspace";
+import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const CREDIT_CENTS = 4;
@@ -117,6 +120,14 @@ function MasterAdminDashboardInner() {
     const tenants = ok(tenantsRes);
     const denied = [telemetry, tenants].find((res) => res && (res.status === 401 || res.status === 403));
     if (denied) {
+      if (hasStoredMasterBypassKey()) {
+        setNumbers((prev) => ({
+          ...prev,
+          note: "Session attached. Telemetry auth is slow or offline — counts may stay blank until refresh.",
+          sessionError: "",
+        }));
+        return;
+      }
       const message = await masterDeskError(denied);
       setPhase(denied.status === 401 ? "need-key" : "denied");
       setNumbers({ ...EMPTY, note: message, sessionError: message });
@@ -149,14 +160,45 @@ function MasterAdminDashboardInner() {
       }
     }
     if (!telemetry?.ok && !tenants?.ok) {
-      next.note = "Session attached. Telemetry is slow or offline, so counts stay blank (a $1 trial never shows a fake profit). Refresh to retry.";
-      next.sessionError = "Telemetry unavailable";
+      next.note = "Session attached. Telemetry is slow or offline — counts stay blank until refresh.";
     }
     setNumbers(next);
   }, []);
 
+  const attachDeskSurface = useCallback(() => {
+    setPhase("attached");
+    setSection("leads");
+    setNumbers({ ...EMPTY, note: "Session attached. Loading live counts…", sessionError: "" });
+    void loadTelemetry().catch(() =>
+      setNumbers((prev) => ({
+        ...prev,
+        note: "Session attached. Telemetry is slow — counts may stay blank until refresh.",
+        sessionError: "",
+      })),
+    );
+  }, [loadTelemetry]);
+
   const loadDesk = useCallback(async (claimKey?: string, unlock = false) => {
     const urlKey = claimKey?.trim() ?? "";
+    const storedBypass = readMasterBypassKey().length >= MASTER_KEY_MIN;
+    if (!urlKey.length && storedBypass) {
+      setConfigured(true);
+      attachDeskSurface();
+      void fetchMasterSession()
+        .then((session) => {
+          setConfigured(session.configured);
+          if (!session.attached && !hasStoredMasterBypassKey()) {
+            setPhase("need-key");
+            setNumbers({
+              ...EMPTY,
+              note: "Desk session expired. Re-attach with your master key.",
+              sessionError: "",
+            });
+          }
+        })
+        .catch(() => undefined);
+      return;
+    }
     setPhase("loading");
     try {
       if (urlKey.length >= MASTER_KEY_MIN) {
@@ -176,13 +218,7 @@ function MasterAdminDashboardInner() {
           return;
         }
       }
-      // Attach first. Telemetry fills in behind it and can't hang the session.
-      setPhase("attached");
-      setSection("leads");
-      setNumbers({ ...EMPTY, note: "Session attached. Loading live counts…" });
-      void loadTelemetry().catch(() =>
-        setNumbers({ ...EMPTY, note: "Session attached. Telemetry failed to load; refresh to retry.", sessionError: "Telemetry unavailable" }),
-      );
+      attachDeskSurface();
     } catch (err) {
       const message = err instanceof Error ? err.message : "The desk is offline.";
       setPhase("need-key");
@@ -192,7 +228,7 @@ function MasterAdminDashboardInner() {
         sessionError: message,
       });
     }
-  }, [loadTelemetry]);
+  }, [attachDeskSurface]);
 
   useMasterSessionClaim(loadDesk);
 
@@ -220,6 +256,8 @@ function MasterAdminDashboardInner() {
             </button>
           ))}
         </nav>
+
+        <AutopilotSwitchesCard attached={live} />
 
         <main className="min-w-0">
           <header className="mb-6">
@@ -345,38 +383,20 @@ function MasterAdminDashboardInner() {
           ) : null}
 
           {section === "studio" ? (
-            <Panel title="Studio & branding">
-              <p className="text-sm text-white/70">
-                This desk is internal. Client shops do not get companion-face customizers or AI generation studios.
-                They upload a hero clip and proof-of-work photos from <span className="font-mono text-white/80">/[slug]/admin</span>.
-              </p>
-              <p className="mt-3 text-sm text-white/55">
-                Assigned default heroes stay on the storefront until the owner uploads a replacement or resets the slot.
-              </p>
-            </Panel>
-          ) : null}
-
-          {section === "leads" ? (
             <>
-              <PrimeLeadCommand sessionAttached={live} />
-              <OutreachDesk attached={live} />
-              <Panel title="Autopilot leads">
-                {numbers.states.length === 0 ? (
-                  <p className="text-sm text-white/60">No state breakdown yet. A dry sweep will not invent leads.</p>
-                ) : (
-                  <ul className="grid gap-2">
-                    {numbers.states.map((row) => (
-                      <li key={row.state} className="flex items-center justify-between font-mono text-xs">
-                        <span>{row.state}</span>
-                        <span className="text-[#00ffcc]">{row.count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-4 text-sm text-white/55">{sweep}</p>
+              <AxiomBrandAutopilotWorkspace attached={live} />
+              <AutopilotCollageStudio attached={live} />
+              <Panel title="Owner hero uploads">
+                <p className="text-sm text-white/70">
+                  Client shops upload a hero clip and proof-of-work photos from{" "}
+                  <span className="font-mono text-white/80">/[slug]/admin</span>. This desk does not expose
+                  companion-face customizers on tenant surfaces.
+                </p>
               </Panel>
             </>
           ) : null}
+
+          {section === "leads" ? <DatasetBrowser attached={live} /> : null}
 
           {section === "trials" ? (
             <Panel title="Stripe trials at $1">

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarberOutreachLive } from "@/components/barber/barber-outreach-landing";
+import { BarberOutreachDemoLive } from "@/components/barber/barber-outreach-landing";
 import { parseFunnelSearch } from "@/lib/axiom/funnel";
 import { BARBER_HERO, DEFAULT_BARBER_OUTREACH } from "@/lib/axiom/barber-outreach";
 import { emptyOutreachTenant } from "@/lib/axiom/plumber-outreach";
@@ -34,7 +34,7 @@ function BarberDemo() {
     county: search.county || "",
   };
   return (
-    <BarberOutreachLive
+    <BarberOutreachDemoLive
       tenant={tenant}
       config={DEFAULT_BARBER_OUTREACH}
       studio={search.studio === "1"}

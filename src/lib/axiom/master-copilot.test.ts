@@ -85,6 +85,6 @@ test("copilot server is read-only diagnostics plus confirmed writes only", () =>
   assert.match(ui, /#050507/);
   assert.match(ui, /#00ffcc/);
   assert.match(ui, /#FFE500/);
-  const dash = readFileSync(join(root, "src/components/axiom/MasterAdminDashboard.tsx"), "utf8");
+  const dash = readFileSync(join(root, "src/components/master/MasterAdminDashboard.tsx"), "utf8");
   assert.match(dash, /MasterCommandConsole/);
 });

@@ -141,7 +141,13 @@ function FeatureRow({
   );
 }
 
-export default function GuidedFishingStorefront({ initialConfig }: { initialConfig: GuidedFishingConfig }) {
+export default function GuidedFishingStorefront({
+  initialConfig,
+  carouselEmbed = false,
+}: {
+  initialConfig: GuidedFishingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { config, isPreview } = useStudioPreview(initialConfig);
   const { business, hero, stats, pricing, guide, fleet, gear, success, lead } = config;
 
@@ -171,6 +177,7 @@ export default function GuidedFishingStorefront({ initialConfig }: { initialConf
         videoSrc={hero.videoSrc}
         posterSrc={hero.posterSrc}
         onTintSample={setCausticTint}
+        alwaysVisible={carouselEmbed}
       >
         <div className="mx-auto max-w-6xl px-5 pb-14 pt-8 sm:px-8 sm:pb-20">
           <p

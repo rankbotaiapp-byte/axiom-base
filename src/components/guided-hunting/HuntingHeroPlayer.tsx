@@ -9,11 +9,20 @@ interface HuntingHeroPlayerProps {
   plaqueName: string;
   plaqueField?: Record<string, string>;
   children: ReactNode;
+  /** Landing phone carousel iframes: keep hero playing without IntersectionObserver. */
+  alwaysVisible?: boolean;
 }
 
 const OBSIDIAN = "#050507";
 
-export default function HuntingHeroPlayer({ videoSrc, posterSrc, plaqueName, plaqueField, children }: HuntingHeroPlayerProps) {
+export default function HuntingHeroPlayer({
+  videoSrc,
+  posterSrc,
+  plaqueName,
+  plaqueField,
+  children,
+  alwaysVisible = false,
+}: HuntingHeroPlayerProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -59,19 +68,24 @@ export default function HuntingHeroPlayer({ videoSrc, posterSrc, plaqueName, pla
       frame = requestAnimationFrame(tick);
     };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        if (visible) play();
-        else if (!userPaused.current) video.pause();
-      },
-      { threshold: 0.15 },
-    );
+    let observer: IntersectionObserver | null = null;
+    if (alwaysVisible) {
+      visible = true;
+    } else {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          visible = entry.isIntersecting;
+          if (visible) play();
+          else if (!userPaused.current) video.pause();
+        },
+        { threshold: 0.15 },
+      );
+    }
 
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("loadeddata", play);
     video.addEventListener("canplay", play);
-    observer.observe(section);
+    observer?.observe(section);
     play();
     frame = requestAnimationFrame(tick);
 
@@ -79,10 +93,10 @@ export default function HuntingHeroPlayer({ videoSrc, posterSrc, plaqueName, pla
       video.removeEventListener("timeupdate", onTime);
       video.removeEventListener("loadeddata", play);
       video.removeEventListener("canplay", play);
-      observer.disconnect();
+      observer?.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [videoSrc]);
+  }, [videoSrc, alwaysVisible]);
 
   const togglePlayback = () => {
     haptic("tap");

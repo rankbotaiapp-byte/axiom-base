@@ -334,6 +334,11 @@ function migratePostgresOnce(): Promise<void> {
  * Local/dev keeps the pool tiny and recycles idle clients quickly so a dead
  * pooler socket cannot pin the process.
  */
+/** Shared `pg` pool for hosted Postgres (alias for scripts that must not open a second pool). */
+export function getPool(): Pool {
+  return getHostedPgPool();
+}
+
 export function getHostedPgPool(): Pool {
   if (!databaseUrl) {
     throw new DatabaseConfigError("DATABASE_URL is not set");

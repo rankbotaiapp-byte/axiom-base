@@ -21,7 +21,13 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
-export default function GuidedHuntingStorefront({ initialConfig }: { initialConfig: GuidedHuntingConfig }) {
+export default function GuidedHuntingStorefront({
+  initialConfig,
+  carouselEmbed = false,
+}: {
+  initialConfig: GuidedHuntingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { config, isPreview } = useStudioPreview(initialConfig);
   const { business, hero, stats, pricing, outfitter, faq, lead } = config;
 
@@ -53,6 +59,7 @@ export default function GuidedHuntingStorefront({ initialConfig }: { initialConf
         posterSrc={hero.posterSrc}
         plaqueName={business.name}
         plaqueField={field('business.name')}
+        alwaysVisible={carouselEmbed}
       >
         <div className="mx-auto max-w-6xl px-5 pb-14 pt-6 sm:px-8 sm:pb-20">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#00ffcc]">

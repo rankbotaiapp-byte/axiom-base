@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import TenantFrame from "@/components/axiom-landing/TenantFrame";
-import { BarberOutreachLive } from "@/components/barber/barber-outreach-landing";
+import { BarberOutreachDemoLive } from "@/components/barber/barber-outreach-landing";
 import { ElectricianOutreachLive } from "@/components/electrician/electrician-outreach-landing";
 import { FounderIntroHero, PLUMBING_DEMO_ANCHOR } from "@/components/plumbing/founder-intro-hero";
 import { PlumberOutreachLive } from "@/components/plumbing/plumber-outreach-landing";
@@ -134,7 +134,7 @@ function TenantSite() {
 
   if (loaded.kind === "barber-outreach") {
     return (
-      <BarberOutreachLive
+      <BarberOutreachDemoLive
         tenant={{
           ...loaded.tenant,
           business: search.biz || search.business || loaded.tenant.business,

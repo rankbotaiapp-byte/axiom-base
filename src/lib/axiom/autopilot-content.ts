@@ -78,6 +78,7 @@ export type BrandedStockComposition = {
 /** Search phrases for commercially free stock APIs, keyed by catalog niche. */
 const TRADE_KEYWORDS: Record<CatalogNiche, readonly string[]> = {
   auto: ["auto repair garage", "emergency auto repair", "car mechanic workshop", "24/7 vehicle roadside"],
+  auto_repair: ["auto repair shop", "mechanic service bay", "brake repair garage", "diagnostic auto shop"],
   barber: ["barbershop chair", "barber fade haircut", "classic barbershop interior"],
   "beauty-salon": ["beauty salon studio", "hair color salon", "spa treatment room"],
   "bow-tech": ["archery bow workshop", "compound bow bench", "custom bow crafting"],
@@ -85,7 +86,9 @@ const TRADE_KEYWORDS: Record<CatalogNiche, readonly string[]> = {
   contractor: ["home construction site", "general contractor tools", "residential remodel"],
   electrical: ["emergency electrician", "24/7 electrical service call", "electrician panel work", "wiring installation"],
   fabrication: ["metal fabrication shop", "welding workshop", "custom steel build"],
+  fishing_guide: ["fly fishing guide", "drift boat river", "fishing charter boat"],
   forestry: ["forestry logging work", "firewood splitting", "tree service crew"],
+  hunting_guide: ["hunting outfitter camp", "guided big game hunt", "hunting guide truck"],
   glasswork: ["glassblowing studio", "stained glass workshop", "glass artisan bench"],
   hvac: ["emergency hvac repair", "24/7 air conditioning service", "furnace repair", "hvac technician service"],
   landscaping: ["landscaping garden design", "lawn care crew", "outdoor hardscape"],
@@ -96,6 +99,7 @@ const TRADE_KEYWORDS: Record<CatalogNiche, readonly string[]> = {
   roofing: ["roofing contractor install", "residential roof shingles", "roofer on rooftop"],
   security: ["home security install", "security camera technician", "locksmith service"],
   "stone-masonry": ["stone masonry wall", "brick mason work", "natural stone patio"],
+  tattoo: ["tattoo studio chair", "tattoo artist workspace", "custom ink session"],
   taxidermy: ["wildlife taxidermy studio", "taxidermy workshop", "hunting lodge interior"],
   "tool-repair": ["tool repair bench", "power tool workshop", "equipment repair shop"],
   "water-systems": ["water treatment system", "well pump service", "plumbing water filtration"],

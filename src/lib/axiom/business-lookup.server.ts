@@ -173,21 +173,26 @@ export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadReco
       const visual = await sql<{
         hero_image_url: string | null;
         hero_video_url: string | null;
+        custom_hero_url: string | null;
+        hero_status: string | null;
         visual_mode: string | null;
         visual_status: string | null;
       }>`
-        select hero_image_url, hero_video_url, visual_mode, visual_status
+        select hero_image_url, hero_video_url, coalesce(custom_hero_url, '') as custom_hero_url,
+          coalesce(hero_status, '') as hero_status, visual_mode, visual_status
         from preloaded_leads where id = ${id} limit 1
       `;
       const row = visual[0];
       if (row) {
+        const customHero = String(row.custom_hero_url ?? "").trim();
         hero = resolveLeadHero({
           leadSlug: record.slug,
           niche: record.category || "plumbing",
           visualMode: row.visual_mode,
           visualStatus: row.visual_status,
-          heroImageUrl: row.hero_image_url,
+          heroImageUrl: customHero || row.hero_image_url,
           heroVideoUrl: row.hero_video_url,
+          heroStatus: row.hero_status,
           businessName: record.businessName,
           phone: record.phone,
         });

@@ -289,9 +289,11 @@ $("brandPh").textContent = C.phone; $("brandPh").href = tel;
 const shield = '<svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
 $("trust").innerHTML = C.trust.map(() => `<div class="tile">${shield}<span></span></div>`).join("");
 [...$("trust").querySelectorAll("span")].forEach((s, i) => s.textContent = C.trust[i]);
-const playMedia = new URLSearchParams(location.search).get("play") === "1";
+const qsHero = new URLSearchParams(location.search);
+const playMedia = qsHero.get("play") === "1";
+const posterCarousel = qsHero.get("poster") === "1" || qsHero.get("carousel") === "1";
 /* Playback never starts here: ignite() owns it so the lights come on from 0.0s. */
-document.querySelectorAll("video").forEach((v) => { v.preload = playMedia ? "auto" : "none"; });
+document.querySelectorAll("video").forEach((v) => { v.preload = playMedia || posterCarousel ? "auto" : "none"; });
 
 
 /* ===== scrollable sections ===== */
@@ -466,6 +468,27 @@ function ignite() {
   }
 }
 function pulse() { if (!ignited) return ignite(); if (!reduce) setPower("pulse"); }
+/* Carousel / landing phone iframes: IntersectionObserver often never fires when nested + scaled. */
+function holdCarouselPoster() {
+  ignited = true;
+  onScreen = true;
+  const v = active();
+  hl.setAttribute("data-power", "on");
+  const hold = () => {
+    try { v.currentTime = 5; } catch (e) {}
+    setLight(5);
+    setPower("on");
+    v.pause();
+  };
+  v.preload = "auto";
+  v.addEventListener("error", () => { setPower("on"); setLight(1); }, { once: true });
+  if (v.readyState >= 1) hold();
+  else { v.addEventListener("loadedmetadata", hold, { once: true }); v.load(); }
+}
+function bootstrapHero() {
+  if (posterCarousel && !playMedia) { holdCarouselPoster(); return; }
+  if (posterCarousel || playMedia) { onScreen = true; if (!ignited) ignite(); }
+}
 function applyScene({ name, phone } = {}, { quietly = false } = {}) {
   const nextName = name == null ? sceneName : qClean(name, 60);
   const nextPhone = phone == null ? scenePhone : fmtPhone(phone);
@@ -487,10 +510,13 @@ window.AXIOM_SCENE = { set: applyScene, ignite, pulse, format: fmtPhone, tel: te
 renderScene();
 
 mq.addEventListener("change", () => { renderScene(); if (ignited) ignite(); });
-new IntersectionObserver(([e]) => {
-  onScreen = e.isIntersecting;
-  if (onScreen && !ignited) ignite(); else sync();
-}).observe(hl);
+if (posterCarousel || playMedia) bootstrapHero();
+else {
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (onScreen && !ignited) ignite(); else sync();
+  }).observe(hl);
+}
 addEventListener("touchstart", sync, { once: true, passive: true });
 if (reduce) for (const v of Object.values(vids)) v.removeAttribute("autoplay");
 }

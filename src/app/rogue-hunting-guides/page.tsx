@@ -29,7 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function StorefrontBody({ config }: { config: GuidedHuntingConfig }) {
+function StorefrontBody({
+  config,
+  carouselEmbed,
+}: {
+  config: GuidedHuntingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { business, pricing, seo } = config;
   const digits = business.phone.replace(/\D/g, "");
   const jsonLd = {
@@ -64,7 +70,7 @@ function StorefrontBody({ config }: { config: GuidedHuntingConfig }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <GuidedHuntingStorefront initialConfig={config} />
+      <GuidedHuntingStorefront initialConfig={config} carouselEmbed={carouselEmbed} />
     </div>
   );
 }
@@ -79,7 +85,7 @@ export default async function RogueHuntingGuidesPage({
   const embed = sp.embed === "1";
 
   if (embed) {
-    return <StorefrontBody config={config} />;
+    return <StorefrontBody config={config} carouselEmbed />;
   }
 
   return (

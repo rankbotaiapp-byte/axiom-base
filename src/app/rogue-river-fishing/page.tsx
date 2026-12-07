@@ -29,7 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function StorefrontBody({ config }: { config: GuidedFishingConfig }) {
+function StorefrontBody({
+  config,
+  carouselEmbed,
+}: {
+  config: GuidedFishingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { business, pricing, seo } = config;
   const digits = business.phone.replace(/\D/g, "");
   const jsonLd = {
@@ -59,7 +65,7 @@ function StorefrontBody({ config }: { config: GuidedFishingConfig }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <GuidedFishingStorefront initialConfig={config} />
+      <GuidedFishingStorefront initialConfig={config} carouselEmbed={carouselEmbed} />
     </div>
   );
 }
@@ -74,7 +80,7 @@ export default async function RogueRiverFishingPage({
   const embed = sp.embed === "1";
 
   if (embed) {
-    return <StorefrontBody config={config} />;
+    return <StorefrontBody config={config} carouselEmbed />;
   }
 
   return (

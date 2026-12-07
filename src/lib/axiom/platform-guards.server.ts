@@ -8,17 +8,21 @@ export async function recordDeadLetter(input: {
   payload?: Record<string, unknown>;
   testRunId?: string;
 }): Promise<void> {
-  const sql = await getSql();
-  await sql`
-    insert into axiom_dead_letters (id, source, reason, payload, test_run_id)
-    values (
-      ${newId("dl")},
-      ${String(input.source || "").slice(0, 80)},
-      ${String(input.reason || "").slice(0, 240)},
-      ${JSON.stringify(input.payload || {})}::jsonb,
-      ${String(input.testRunId || "").slice(0, 80)}
-    )
-  `.catch(() => undefined);
+  try {
+    const sql = await getSql();
+    await sql`
+      insert into axiom_dead_letters (id, source, reason, payload, test_run_id)
+      values (
+        ${newId("dl")},
+        ${String(input.source || "").slice(0, 80)},
+        ${String(input.reason || "").slice(0, 240)},
+        ${JSON.stringify(input.payload || {})}::jsonb,
+        ${String(input.testRunId || "").slice(0, 80)}
+      )
+    `.catch(() => undefined);
+  } catch {
+    // Dead-letter logging must never block outbound fail-closed paths.
+  }
 }
 
 export async function gateOrDeadLetter(

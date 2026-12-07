@@ -1,10 +1,10 @@
 "use client";
 
-import { authClient, getBearerToken } from "@/lib/auth/client";
+import { getBearerToken } from "@/lib/auth/client";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const MASTER_BYPASS_STORAGE = "axiom_master_bypass";
-const MASTER_DESK_REQUEST_TIMEOUT_MS = 60_000;
+export const MASTER_DESK_REQUEST_TIMEOUT_MS = 60_000;
 
 export function rememberMasterBypassKey(key: string): void {
   const value = key.trim();
@@ -18,6 +18,21 @@ export function readMasterBypassKey(): string {
   } catch {
     return "";
   }
+}
+
+export function hasStoredMasterBypassKey(): boolean {
+  return readMasterBypassKey().length >= MASTER_KEY_MIN;
+}
+
+function applyMasterDeskAuthHeaders(headers: Headers): void {
+  const bypass = readMasterBypassKey();
+  const token = bypass || getBearerToken();
+  if (bypass) {
+    headers.set("Authorization", `Bearer ${bypass}`);
+    headers.set("x-master-key", bypass);
+    return;
+  }
+  if (token) headers.set("Authorization", `Bearer ${token}`);
 }
 
 export async function fetchMasterDeskRequest(
@@ -49,24 +64,19 @@ export async function fetchMasterDeskRequest(
   }
 }
 
-/** Same-origin desk calls. Cookies ride along; master bypass key or Better Auth token is sent as Bearer. */
+/**
+ * Same-origin desk calls. Cookies ride along; master bypass is sent as Bearer
+ * and `x-master-key`. Better Auth bearer (preview only) is attached when
+ * present — we never await `getSession()` here so a slow pooler cannot block
+ * cookie- or bypass-based master auth.
+ */
 export async function masterDeskFetch(
   input: string,
   init: RequestInit = {},
   timeout?: { ms: number; reason: string },
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  const bypass = readMasterBypassKey();
-  let token = bypass || getBearerToken();
-  if (!token) {
-    try {
-      const session = await authClient.getSession();
-      token = session.data?.session?.token ?? null;
-    } catch {
-      token = null;
-    }
-  }
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  applyMasterDeskAuthHeaders(headers);
   return fetchMasterDeskRequest(
     input,
     {

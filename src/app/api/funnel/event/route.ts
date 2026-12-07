@@ -16,6 +16,11 @@ export async function POST(request: Request) {
   if (!(PUBLIC_FUNNEL_EVENTS as readonly string[]).includes(event)) {
     return NextResponse.json({ ok: false, error: "event not allowed" }, { status: 403 });
   }
+  const metaRaw = body?.meta;
+  const meta =
+    metaRaw && typeof metaRaw === "object" && !Array.isArray(metaRaw)
+      ? (metaRaw as Record<string, unknown>)
+      : undefined;
   await recordFunnelEvent({
     leadId,
     event,
@@ -25,6 +30,7 @@ export async function POST(request: Request) {
     variantId: String(body?.variantId || body?.variant_id || ""),
     dwellMs: Number(body?.dwellMs || body?.dwell_ms) || 0,
     revenueCents: Number(body?.revenueCents) || 0,
+    meta,
   });
   return NextResponse.json({ ok: true });
 }

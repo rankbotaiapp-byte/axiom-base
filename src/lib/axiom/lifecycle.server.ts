@@ -1,5 +1,5 @@
 import "server-only";
-import { getSql, withTransaction } from "@/lib/db";
+import { dbSource, getPool, getSql, withTransaction } from "@/lib/db";
 import { newId } from "@/lib/utils";
 import { notifyShop } from "./notify.server";
 import type { NotifyShopResult } from "./notify-dispatch";
@@ -465,15 +465,25 @@ export async function isSuppressed(email: string, phone: string): Promise<boolea
 }
 
 export async function suppressContact(input: { email?: string; phone?: string; reason: string }): Promise<void> {
+  const id = newId("unsub");
+  const email = (input.email || "").trim().toLowerCase();
+  const phone = (input.phone || "").trim();
+  const reason = input.reason.slice(0, 80);
+  if (dbSource === "neon") {
+    try {
+      await getPool().query(
+        `insert into outreach_suppressions (id, email, phone, reason) values ($1, $2, $3, $4)`,
+        [id, email, phone, reason],
+      );
+    } catch {
+      /* idempotent / optional */
+    }
+    return;
+  }
   const sql = await getSql();
   await sql`
     insert into outreach_suppressions (id, email, phone, reason)
-    values (
-      ${newId("unsub")},
-      ${(input.email || "").trim().toLowerCase()},
-      ${(input.phone || "").trim()},
-      ${input.reason.slice(0, 80)}
-    )
+    values (${id}, ${email}, ${phone}, ${reason})
   `.catch(() => undefined);
 }
 

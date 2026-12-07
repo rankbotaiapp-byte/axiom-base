@@ -27,10 +27,10 @@ const NOW = Date.parse("2026-11-30T17:00:00Z");
 const FUTURE = "2027-01-30T00:00:00Z";
 const PAST = "2026-11-01T00:00:00Z";
 
-test("plumbing is primary and has two 4x4 sheets = 32 unique tiles", () => {
+test("plumbing is primary and has three 4x4 sheets = 48 unique tiles", () => {
   assert.equal(PRIMARY_NICHE, "plumbing");
   const sheets = NICHE_SHEETS.plumbing!;
-  assert.equal(sheets.length, 2);
+  assert.equal(sheets.length, 3);
   for (const sheet of sheets) {
     assert.equal(sheet.rows, 4);
     assert.equal(sheet.cols, 4);
@@ -43,10 +43,11 @@ test("plumbing is primary and has two 4x4 sheets = 32 unique tiles", () => {
     }
   }
   const ids = tilesForNiche("plumbing").map((t) => t.id);
-  assert.equal(new Set(ids).size, 32);
+  assert.equal(new Set(ids).size, 48);
   assert.equal(sheetTileById("plumbing_r1_c0")?.tile.category, "emergency");
   assert.equal(sheetTileById("plumbing2_r3_c3")?.tile.category, "fleet");
-  assert.equal(tilesForNiche("plumber").length, 32);
+  assert.equal(sheetTileById("plumbing3_r0_c0")?.tile.sheetId, "plumbing3");
+  assert.equal(tilesForNiche("plumber").length, 48);
 });
 
 test("tile bounds cover the sheet exactly, no gap/overlap, odd sizes too", () => {
@@ -86,8 +87,9 @@ test("tile URLs are publishable stills and exist on disk after slicing", () => {
 });
 
 test("rotation: unused tiles first, never same sheet back-to-back, LRU when exhausted", () => {
+  const pool = tilesForNiche("plumbing");
   const recent: string[] = [];
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < pool.length; i++) {
     const pick = selectSheetTile({ niche: "plumbing", recentTileIds: recent, daySeed: i * 7 });
     assert.ok(pick);
     assert.equal(pick.reason, "unused");
@@ -95,7 +97,7 @@ test("rotation: unused tiles first, never same sheet back-to-back, LRU when exha
     if (recent[0]) assert.notEqual(pick.tile.sheetId, sheetTileById(recent[0])!.tile.sheetId);
     recent.unshift(pick.tile.id);
   }
-  assert.equal(new Set(recent).size, 32);
+  assert.equal(new Set(recent).size, pool.length);
   const next = selectSheetTile({ niche: "plumbing", recentTileIds: recent });
   assert.equal(next?.reason, "least_recent");
   assert.equal(next?.tile.id, recent[recent.length - 1]);

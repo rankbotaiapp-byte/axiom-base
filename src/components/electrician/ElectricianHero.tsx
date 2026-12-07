@@ -41,7 +41,7 @@ export function ElectricianHero(props: ElectricianHeroProps) {
             playsInline
             autoPlay
             onError={() => {
-              if (videoSrc !== ELECTRICIAN_HERO_LOOP_FALLBACK) {
+              if (ELECTRICIAN_HERO_LOOP_FALLBACK && videoSrc !== ELECTRICIAN_HERO_LOOP_FALLBACK) {
                 setVideoSrc(ELECTRICIAN_HERO_LOOP_FALLBACK);
                 return;
               }
@@ -56,6 +56,11 @@ export function ElectricianHero(props: ElectricianHeroProps) {
           <span className="c" />
           <span className="d" />
         </div>
+        {props.nameplateText?.trim() ? (
+          <div className="eo-nameplate" style={props.nameplateOverlayStyle} aria-hidden="true">
+            <span className="eo-nameplate-text">{props.nameplateText.trim()}</span>
+          </div>
+        ) : null}
       </div>
       <div className="eo-hero-copy">
         <p className="eo-pill">
