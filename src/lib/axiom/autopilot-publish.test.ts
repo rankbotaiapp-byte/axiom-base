@@ -102,11 +102,13 @@ test("simulation adapter records payloads and never calls live Graph stubs", asy
   assert.ok(adapter.log.every((row) => /No external API called/.test(row.detail)));
   const oauth = createMemoryOAuthStore();
   const live = createLiveSocialAdapterStub(oauth);
-  const skipped = live.publish({
-    target: "facebook",
-    bundle,
-    payload: { channel: "facebook" },
-  });
+  const skipped = await Promise.resolve(
+    live.publish({
+      target: "facebook",
+      bundle,
+      payload: { channel: "facebook" },
+    }),
+  );
   assert.equal(live.mode, "live");
   assert.equal(skipped.status, "skipped");
   assert.match(skipped.detail, /OAuth/);
@@ -227,5 +229,7 @@ test("shop autopilot tick stays on the session-auth path and does not flip outre
   assert.match(hook, /runPublishPlan/);
   assert.match(hook, /createSimulationSocialAdapter/);
   assert.match(hook, /createLiveSocialAdapter/);
+  assert.match(hook, /SOCIAL_PUBLISH_MODE/);
+  assert.match(hook, /socialLivePublishAllowed/);
   assert.doesNotMatch(tick, /OUTREACH_MODE\s*=\s*"live"/);
 });

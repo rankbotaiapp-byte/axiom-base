@@ -113,4 +113,5 @@ test("P0-4: OUTREACH_MODE live alone does not enable social publish", () => {
     publish,
     /publishQueuedSocialPosts[\s\S]{0,400}parseOutreachMode\(env\("OUTREACH_MODE"\)\) !== "live"/,
   );
+  assert.match(publish, /parseSocialPublishMode\(env\("SOCIAL_PUBLISH_MODE"\)\)/);
 });

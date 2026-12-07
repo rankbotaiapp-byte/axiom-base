@@ -33,7 +33,6 @@ import {
   type SocialPublishReceipt,
   type TenantPublishBundle,
 } from "./autopilot-publish";
-import { parseOutreachMode } from "./outreach-queue";
 
 type PublishShop = {
   id: string;
@@ -316,7 +315,23 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
   }
   bundle.copy.caption = generated.caption;
   const ledger = await loadLedger(shop.id);
-  const live = parseOutreachMode(env("OUTREACH_MODE")) === "live";
+  const { parseSocialPublishMode, socialLivePublishAllowed } = await import("./social-publish-mode.ts");
+  const socialMode = parseSocialPublishMode(env("SOCIAL_PUBLISH_MODE"));
+  let engineArmed: { cronEnabled: boolean; paused: boolean } | null = null;
+  try {
+    const sql = await getSql();
+    const rows = await sql<{ cron_enabled: boolean; paused: boolean }>`
+      select coalesce(cron_enabled, false) as cron_enabled, coalesce(paused, true) as paused
+      from outbound_engine_state
+      where id = ${"master"}
+      limit 1
+    `;
+    const row = rows[0];
+    if (row) engineArmed = { cronEnabled: row.cron_enabled === true, paused: row.paused === true };
+  } catch {
+    engineArmed = null;
+  }
+  const live = socialLivePublishAllowed(socialMode, engineArmed);
   let adapter: SocialChannelAdapter = createSimulationSocialAdapter();
   if (live) {
     const { publishSocialPostForShop, persistSocialDelivery } = await import("./social-publish.server");

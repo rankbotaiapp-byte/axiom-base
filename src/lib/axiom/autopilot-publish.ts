@@ -126,6 +126,10 @@ export type SocialOAuthToken = {
   accessToken: string;
   refreshToken?: string;
   expiresAt?: string;
+  pageId?: string;
+  igUserId?: string;
+  gbpAccountId?: string;
+  gbpLocationId?: string;
 };
 
 export type SocialOAuthTokenHook = {
@@ -493,11 +497,11 @@ export function livePublishCounted(receipts: readonly SocialPublishReceipt[], ad
   return receipts.some((row) => row.status === "published");
 }
 
-/** Live Graph/GBP until OAuth tokens are stored per shop. Never used from simulation. */
+/** Live Meta Graph + GBP via OAuth token hook. Requires SOCIAL_PUBLISH_MODE=live for network calls. */
 export function createLiveSocialAdapterStub(oauth: SocialOAuthTokenHook): SocialChannelAdapter {
   return {
     mode: "live",
-    publish(intent) {
+    async publish(intent) {
       if (intent.target === "web_storefront") {
         return {
           target: intent.target,
@@ -508,7 +512,8 @@ export function createLiveSocialAdapterStub(oauth: SocialOAuthTokenHook): Social
           payload: intent.payload,
         };
       }
-      const token = oauth.readToken(intent.bundle.shopId, intent.target as SocialNetworkTarget) as SocialOAuthToken | null;
+      const target = intent.target as SocialNetworkTarget;
+      const token = (await Promise.resolve(oauth.readToken(intent.bundle.shopId, target))) as SocialOAuthToken | null;
       if (!token?.accessToken) {
         return {
           target: intent.target,
@@ -518,13 +523,62 @@ export function createLiveSocialAdapterStub(oauth: SocialOAuthTokenHook): Social
           recordedAt: new Date().toISOString(),
         };
       }
-      return {
-        target: intent.target,
-        status: "skipped",
-        idempotencyKey: intent.bundle.idempotencyKey,
-        detail: "Live Graph/GBP publish hook is stubbed. Simulation adapter is the default.",
-        recordedAt: new Date().toISOString(),
+      const { parseSocialPublishMode } = await import("./social-publish-mode.ts");
+      const socialMode = parseSocialPublishMode(
+        typeof process !== "undefined" ? process.env?.SOCIAL_PUBLISH_MODE : undefined,
+      );
+      if (socialMode !== "live") {
+        return {
+          target: intent.target,
+          status: "skipped",
+          idempotencyKey: intent.bundle.idempotencyKey,
+          detail: "SOCIAL_PUBLISH_MODE is not live — simulation remains the safe default.",
+          recordedAt: new Date().toISOString(),
+        };
+      }
+      const payload = intent.payload as {
+        imageUrl?: string;
+        caption?: string;
+        link?: string;
+        summary?: string;
       };
+      const imageUrl = String(payload.imageUrl ?? intent.bundle.asset.stillUrl ?? "").trim();
+      const caption = String(payload.caption ?? intent.bundle.copy.caption ?? "").trim();
+      const storefrontUrl = intent.bundle.copy.claimUrl || intent.bundle.copy.bookUrl;
+      try {
+        const { publishAutopilotSocialIntent } = await import("./social-graph-live.ts");
+        const externalPostId = await publishAutopilotSocialIntent({
+          shopId: intent.bundle.shopId,
+          target: intent.target as "facebook" | "instagram" | "google_business",
+          caption,
+          imageUrl,
+          storefrontUrl,
+          pageId: token.pageId,
+          igUserId: token.igUserId,
+          gbpAccountId: token.gbpAccountId,
+          gbpLocationId: token.gbpLocationId,
+          accessToken: token.accessToken,
+        });
+        return {
+          target: intent.target,
+          status: "published",
+          idempotencyKey: intent.bundle.idempotencyKey,
+          detail: `Published to ${intent.target}.`,
+          recordedAt: new Date().toISOString(),
+          payload: intent.payload,
+          externalPostId,
+        };
+      } catch (err) {
+        const failureReason = err instanceof Error ? err.message.slice(0, 240) : "Live publish failed";
+        return {
+          target: intent.target,
+          status: "failed",
+          idempotencyKey: intent.bundle.idempotencyKey,
+          detail: failureReason,
+          failureReason,
+          recordedAt: new Date().toISOString(),
+        };
+      }
     },
   };
 }

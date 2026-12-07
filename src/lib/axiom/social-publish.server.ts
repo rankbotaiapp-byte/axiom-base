@@ -21,20 +21,16 @@ import {
 import { shopMediaPath } from "./media-slots";
 import { composeSocialPublishJob } from "./autopilot-content.ts";
 import { calendarPublishIdempotencyKey } from "./autopilot-publish.ts";
-import { parseOutreachMode } from "./outreach-queue.ts";
+import {
+  fetchPublishWithRetry,
+  graphApiJson,
+  publishFacebookLive,
+  publishGbpLive,
+  publishInstagramLive,
+  type LiveSocialAccount,
+} from "./social-graph-live.ts";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
-
-async function fetchPublishWithRetry(url: string | URL, init?: RequestInit): Promise<Response> {
-  let last: Response | null = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, init);
-    if (res.status !== 429 && res.status < 500) return res;
-    last = res;
-    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
-  }
-  return last ?? new Response("", { status: 503 });
-}
 
 export type SocialAccountRow = {
   id: string;
@@ -71,18 +67,20 @@ function missingRelation(err: unknown, table: string): boolean {
 }
 
 async function graphJson(res: Response, label: string): Promise<Record<string, unknown>> {
-  const text = await res.text();
-  let body: Record<string, unknown> = {};
-  try {
-    body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
-  } catch {
-    body = { raw: text.slice(0, 200) };
-  }
-  if (!res.ok) {
-    const err = body.error && typeof body.error === "object" ? (body.error as { message?: string }) : {};
-    throw new Error(`${label} ${res.status}: ${(err.message || text).slice(0, 280)}`);
-  }
-  return body;
+  return graphApiJson(res, label);
+}
+
+function toLiveAccount(account: SocialAccountRow): LiveSocialAccount {
+  return {
+    shop_id: account.shop_id,
+    platform: account.platform,
+    page_id: account.page_id,
+    ig_user_id: account.ig_user_id,
+    gbp_account_id: account.gbp_account_id,
+    gbp_location_id: account.gbp_location_id,
+    access_token: account.access_token,
+    refresh_token: account.refresh_token,
+  };
 }
 
 function supabaseRest(): { url: string; key: string } | null {
@@ -487,61 +485,17 @@ export async function refreshExpiringSocialTokens(): Promise<{ refreshed: number
 
 async function publishFacebook(account: SocialAccountRow, payload: GraphFeedPayload): Promise<string> {
   const live = await ensureFreshSocialToken(account);
-  const body = new URLSearchParams({ ...payload.body, access_token: live.access_token });
-  const res = await fetchPublishWithRetry(payload.endpoint, { method: "POST", body, signal: AbortSignal.timeout(20_000) });
-  const json = await graphJson(res, "Facebook");
-  const id = String(json.id ?? "").trim();
-  if (!id) throw new Error("Facebook did not return a post id");
-  return id;
+  return publishFacebookLive({ ...toLiveAccount(live), access_token: live.access_token }, payload);
 }
 
 async function publishInstagram(account: SocialAccountRow, payload: InstagramMediaPayload): Promise<string> {
-  if (!/^https:\/\//i.test(payload.imageUrl)) {
-    throw new Error("Instagram needs a public HTTPS image URL");
-  }
   const live = await ensureFreshSocialToken(account);
-  const created = await graphJson(
-    await fetchPublishWithRetry(payload.createEndpoint, {
-      method: "POST",
-      body: new URLSearchParams({
-        image_url: payload.imageUrl,
-        caption: payload.caption,
-        access_token: live.access_token,
-      }),
-      signal: AbortSignal.timeout(20_000),
-    }),
-    "Instagram media",
-  );
-  const creationId = String(created.id ?? "").trim();
-  if (!creationId) throw new Error("Instagram did not return a creation id");
-  const published = await graphJson(
-    await fetchPublishWithRetry(payload.publishEndpoint, {
-      method: "POST",
-      body: new URLSearchParams({ creation_id: creationId, access_token: live.access_token }),
-      signal: AbortSignal.timeout(20_000),
-    }),
-    "Instagram publish",
-  );
-  const id = String(published.id ?? "").trim();
-  if (!id) throw new Error("Instagram did not return a post id");
-  return id;
+  return publishInstagramLive({ ...toLiveAccount(live), access_token: live.access_token }, payload);
 }
 
 async function publishGbp(account: SocialAccountRow, payload: GbpLocalPostPayload): Promise<string> {
   const live = await ensureFreshSocialToken(account);
-  const res = await fetchPublishWithRetry(payload.endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${live.access_token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(payload.body),
-    signal: AbortSignal.timeout(20_000),
-  });
-  const json = await graphJson(res, "GBP");
-  const id = String(json.name ?? json.id ?? "").trim();
-  if (!id) throw new Error("Google Business did not return a post id");
-  return id;
+  return publishGbpLive({ ...toLiveAccount(live), access_token: live.access_token }, payload);
 }
 
 async function imageUrlForPost(origin: string, assetId: string | null): Promise<string> {
@@ -639,7 +593,8 @@ export async function publishSocialPostForShop(input: {
   origin?: string;
   postDateLocal?: string;
 }): Promise<{ delivered: SocialDelivery[]; pending: PublishPlatform[]; lastError: string }> {
-  if (parseOutreachMode(env("OUTREACH_MODE")) !== "live") {
+  const { parseSocialPublishMode } = await import("./social-publish-mode.ts");
+  if (parseSocialPublishMode(env("SOCIAL_PUBLISH_MODE")) !== "live") {
     const already = parseDeliveredJson(input.existing);
     return { delivered: already, pending: parsePublishPlatforms(input.channels), lastError: "simulation_mode" };
   }
