@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import { BarberOutreachLive } from "@/components/barber/barber-outreach-landing";
+import { BarberOutreachLive } from "@/components/barber/barber-outreach-live";
+import { TattooOutreachLive } from "@/components/tattoo/tattoo-outreach-live";
 import { ElectricianOutreachLive } from "@/components/electrician/electrician-outreach-landing";
+import { AutoRepairOutreachLive } from "@/components/auto-repair/auto-repair-outreach-landing";
+import { FishingGuideOutreachLive } from "@/components/fishing-guide/fishing-guide-outreach-landing";
+import { HuntingGuideOutreachLive } from "@/components/hunting-guide/hunting-guide-outreach-landing";
+import { HvacOutreachLive } from "@/components/hvac/hvac-outreach-landing";
+import { StorefrontCriticalHero } from "@/components/storefront/StorefrontCriticalHero";
 import { StorefrontRenderer } from "@/components/storefront/StorefrontRenderer";
 import { featuredDemo, featuredShowcase } from "@/lib/axiom-landing/featured-demos";
 import { showcaseSrc } from "@/lib/axiom-landing/showcase";
@@ -11,11 +17,17 @@ import type { UnlockPhase } from "@/lib/axiom/hydrate-storefront";
 import { TenantStorefrontSchema } from "@/lib/schemas/tenant";
 import { loadTenantStorefrontConfig } from "@/lib/storefront/load-tenant-config";
 import { themeKeyFromSearch } from "@/lib/axiom/lifecycle";
-import { DEFAULT_BARBER_OUTREACH, isBarberCampaign } from "@/lib/axiom/barber-outreach";
+import { isBarberCampaign } from "@/lib/axiom/barber-outreach";
+import { isTattooCampaign } from "@/lib/axiom/tattoo-outreach";
 import { DEFAULT_ELECTRICIAN_OUTREACH, isElectricalCampaign } from "@/lib/axiom/electrician-outreach";
+import { isAutoRepairCampaign } from "@/lib/axiom/auto-repair-outreach";
+import { isFishingGuideCampaign } from "@/lib/axiom/fishing-guide-outreach";
+import { isHuntingGuideCampaign } from "@/lib/axiom/hunting-guide-outreach";
+import { isHvacCampaign } from "@/lib/axiom/hvac-outreach";
 import { showcaseTheme } from "@/lib/axiom/outreach-desk";
 import { emptyOutreachTenant } from "@/lib/axiom/plumber-outreach";
 import { loadShopProofSlots } from "@/lib/axiom/shop-proof-slots.server";
+import { loadPreloadedLeadStorefront } from "@/lib/axiom/preloaded-storefront.server";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -75,7 +87,14 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
   recordDemoVisit(slug, query);
   const niche = first(query.niche).toLowerCase();
   const electricalPreview = niche === "electrical" || isElectricalCampaign(slug);
-  const barberPreview = niche === "barber" || isBarberCampaign(slug);
+  const hvacPreview = niche === "hvac" || isHvacCampaign(slug);
+  const autoRepairPreview = niche === "auto_repair" || isAutoRepairCampaign(slug) || isAutoRepairCampaign(niche);
+  const fishingGuidePreview =
+    niche === "fishing_guide" || isFishingGuideCampaign(slug) || isFishingGuideCampaign(niche);
+  const huntingGuidePreview =
+    niche === "hunting_guide" || isHuntingGuideCampaign(slug) || isHuntingGuideCampaign(niche);
+  const barberPreview = niche === "barber" || isBarberCampaign(slug) || isBarberCampaign(niche);
+  const tattooPreview = niche === "tattoo" || isTattooCampaign(slug) || isTattooCampaign(niche);
   const desk = await readStorefrontDesk(slug);
   const proofSlots = await loadShopProofSlots(slug).catch(() => null);
   const loaded = await loadTenantStorefrontConfig(slug);
@@ -88,15 +107,59 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
       business: first(query.biz) || first(query.business) || "",
       city: first(query.city),
       county: first(query.county),
+      phone: first(query.phone),
     };
-    return (
-      <BarberOutreachLive
-        tenant={tenant}
-        config={DEFAULT_BARBER_OUTREACH}
-        studio={flag(query.studio)}
-        tracking={{ utmSource: first(query.utm_source), county: tenant.county, stopToken: first(query.t) }}
-      />
-    );
+    return <BarberOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (tattooPreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <TattooOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (hvacPreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <HvacOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (autoRepairPreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <AutoRepairOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (fishingGuidePreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <FishingGuideOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (huntingGuidePreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <HuntingGuideOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
   }
   if (electricalPreview && !parsed?.success) {
     const tenant = {
@@ -104,6 +167,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
       business: first(query.biz) || first(query.business) || "",
       city: first(query.city),
       county: first(query.county),
+      phone: first(query.phone),
     };
     return (
       <ElectricianOutreachLive
@@ -133,25 +197,45 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
         secondaryAccent: skin.call,
       };
     }
+    const renderConfig =
+      proofSlots?.heroUrl
+        ? {
+            ...config,
+            hero: {
+              ...config.hero,
+              media: { ...config.hero.media, kind: "image" as const, posterUrl: proofSlots.heroUrl, videoUrl: "" },
+            },
+          }
+        : config;
     return (
-      <StorefrontRenderer
-        config={
-          proofSlots?.heroUrl
-            ? {
-                ...config,
-                hero: {
-                  ...config.hero,
-                  media: { ...config.hero.media, kind: "image", posterUrl: proofSlots.heroUrl, videoUrl: "" },
-                },
-              }
-            : config
-        }
-        initialUrgency={flag(query.urgent) || flag(query.emergency)}
-        funnelContext={first(query.ctx) || null}
-        intentDebug={flag(query.intent_debug)}
-        phase={phase}
-        proofSlots={proofSlots}
-      />
+      <>
+        <StorefrontCriticalHero config={renderConfig} proofHeroUrl={proofSlots?.heroUrl} />
+        <StorefrontRenderer
+          config={renderConfig}
+          initialUrgency={flag(query.urgent) || flag(query.emergency)}
+          funnelContext={first(query.ctx) || null}
+          intentDebug={flag(query.intent_debug)}
+          phase={phase}
+          proofSlots={proofSlots}
+        />
+      </>
+    );
+  }
+
+  const preloaded = await loadPreloadedLeadStorefront(slug);
+  if (preloaded) {
+    return (
+      <>
+        <StorefrontCriticalHero config={preloaded} />
+        <StorefrontRenderer
+          config={preloaded}
+          initialUrgency={flag(query.urgent) || flag(query.emergency)}
+          funnelContext={first(query.ctx) || null}
+          intentDebug={flag(query.intent_debug)}
+          phase="locked"
+          proofSlots={null}
+        />
+      </>
     );
   }
 
