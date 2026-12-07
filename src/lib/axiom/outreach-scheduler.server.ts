@@ -206,12 +206,13 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     subject: string;
     body: string;
     variant_key: string;
+    touch_step: number;
   }> = [];
   try {
     due = await db`
       select id, channel, business_name, phone, email, niche, lead_slug, campaign_id,
              coalesce(subject, '') as subject, coalesce(body, '') as body,
-             coalesce(variant_key, '') as variant_key
+             coalesce(variant_key, '') as variant_key, coalesce(touch_step, 1)::int as touch_step
       from outreach_queue
       where status in ('pending', 'rate_limited') and scheduled_for <= now()
         and (
@@ -238,7 +239,7 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
           order by scheduled_for asc
           limit 20
         `
-      ).map((row) => ({ ...row, subject: "", body: "", variant_key: "" }));
+      ).map((row) => ({ ...row, subject: "", body: "", variant_key: "", touch_step: 0 }));
     } else {
       throw err;
     }
@@ -344,12 +345,19 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
         } else {
           const to = channel === "sms" ? row.phone : row.email;
           const { withBatchTimeout, ENGINE_PROVIDER_TIMEOUT_MS } = await import("./outbound-engine");
+          // Daily Cockpit leads: send the exact approved email (hero, CTA, footer, one-click unsubscribe).
+          const cockpit =
+            channel === "email" && row.touch_step === 1 && row.lead_slug
+              ? await import("./daily-cockpit.server").then((mod) => mod.cockpitEmailForSend(db, row.lead_slug))
+              : null;
           const result = await withBatchTimeout(
             deliverOutreachMessage({
               channel,
               to,
-              subject: row.subject || `${row.business_name} · Axiom`,
-              body: row.body || `Hi — ${row.business_name} has a booking page ready.`,
+              subject: cockpit?.subject || row.subject || `${row.business_name} · Axiom`,
+              body: cockpit?.text || row.body || `Hi — ${row.business_name} has a booking page ready.`,
+              html: cockpit?.html,
+              unsubscribeUrl: cockpit?.unsubscribeUrl,
             }),
             ENGINE_PROVIDER_TIMEOUT_MS,
             `provider ${channel} ${row.id}`,
@@ -375,6 +383,9 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     if (status === "sent") {
       tallies.sent += 1;
       lastSentAt = sentAt;
+      if (mode === "live" && channel === "email" && row.touch_step === 1 && row.lead_slug) {
+        await import("./daily-cockpit.server").then((mod) => mod.markCockpitEmailed(db, row.lead_slug)).catch(() => undefined);
+      }
       if (row.lead_slug) {
         await recordInteractionEvent({
           leadId: row.lead_slug,

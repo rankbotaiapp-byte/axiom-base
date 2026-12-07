@@ -14,6 +14,7 @@ export type LeadIntakePayload = {
   answers: Record<string, string>;
   sourceRoute: string;
   isSimulated?: boolean;
+  /** Unchecked-by-default SMS opt-in; never required to book. */
   smsConsent?: boolean;
 };
 

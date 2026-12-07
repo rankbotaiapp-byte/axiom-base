@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalCallout, LegalDocument, LegalSection } from "@/components/legal/LegalDocument";
 import {
   LEGAL_BUSINESS,
+  PRIVACY_MOBILE_SHARING_CLAUSE,
   SMS_OPT_OUT_KEYWORDS,
   SMS_PROGRAM_NAME,
   TERMS_AUTOPILOT_LIABILITY_CLAUSE,
@@ -71,6 +72,13 @@ export default function TermsPage() {
         <p>
           <strong>Carrier disclaimer:</strong> Wireless carriers are not liable for delayed or undelivered messages.
           Supported carriers may change without notice.
+        </p>
+        <p>
+          <strong>Privacy:</strong> {PRIVACY_MOBILE_SHARING_CLAUSE} See our{" "}
+          <a className="text-cyan-300 underline" href="/privacy">
+            Privacy Policy
+          </a>
+          .
         </p>
       </LegalSection>
 

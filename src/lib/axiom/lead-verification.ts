@@ -24,15 +24,54 @@ export function featuredCommandRank(businessName: string): number {
   return 90;
 }
 
+const US_STATES: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA", colorado: "CO", connecticut: "CT",
+  delaware: "DE", florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
+  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD", massachusetts: "MA", michigan: "MI",
+  minnesota: "MN", mississippi: "MS", missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", newhampshire: "NH",
+  newjersey: "NJ", newmexico: "NM", newyork: "NY", northcarolina: "NC", northdakota: "ND", ohio: "OH", oklahoma: "OK",
+  oregon: "OR", pennsylvania: "PA", rhodeisland: "RI", southcarolina: "SC", southdakota: "SD", tennessee: "TN",
+  texas: "TX", utah: "UT", vermont: "VT", virginia: "VA", washington: "WA", westvirginia: "WV", wisconsin: "WI", wyoming: "WY",
+};
+const STATE_CODES = new Set(Object.values(US_STATES));
+
+/** Letters and digits only, lower case: "Grants Pass" and "grantspass" both become "grantspass". */
+export function compactSearchKey(value: string | null | undefined): string {
+  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export type ParsedLeadSearch = { terms: string[]; state: string };
+
+/**
+ * "grantspass, oregon" → terms ["grantspass"], state "OR". Comma-separated parts; a part
+ * that is a US state name (or, after a comma, a 2-letter code) becomes the state filter.
+ */
+export function parseLeadSearch(search: string): ParsedLeadSearch {
+  const parts = String(search ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  const terms: string[] = [];
+  let state = "";
+  parts.forEach((part, index) => {
+    const key = compactSearchKey(part);
+    if (!key) return;
+    const byName = US_STATES[key];
+    const byCode = index > 0 && key.length === 2 && STATE_CODES.has(key.toUpperCase()) ? key.toUpperCase() : "";
+    if (!state && (byName || byCode)) state = byName || byCode;
+    else terms.push(key.slice(0, 60));
+  });
+  return { terms, state };
+}
+
 export function commandLeadMatchesSearch(
-  lead: { businessName?: string; city?: string; contactPhone?: string; contactName?: string; tradeType?: string },
+  lead: { businessName?: string; city?: string; contactPhone?: string; contactName?: string; tradeType?: string; state?: string },
   search: string,
 ): boolean {
-  const q = search.trim().toLowerCase();
-  if (!q) return true;
-  return [lead.businessName, lead.city, lead.contactPhone, lead.contactName, lead.tradeType]
-    .map((value) => String(value ?? "").toLowerCase())
-    .some((value) => value.includes(q));
+  const parsed = parseLeadSearch(search);
+  if (!parsed.terms.length && !parsed.state) return true;
+  if (parsed.state && String(lead.state ?? "").trim().toUpperCase() !== parsed.state) return false;
+  const hay = compactSearchKey(
+    [lead.businessName, lead.city, lead.contactPhone, lead.contactName, lead.tradeType].map((v) => String(v ?? "")).join(" "),
+  );
+  return parsed.terms.every((term) => hay.includes(term));
 }
 
 export function commandLeadMatchesNiche(

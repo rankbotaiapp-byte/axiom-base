@@ -107,7 +107,8 @@ function formatCountdown(seconds: number | null): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
-const clampBatch = (raw: string) => Math.min(50, Math.max(25, Math.round(Number(raw)) || 25));
+/** Warm-up: 1–20 approved leads per run (the server also caps the day at 20). */
+const clampBatch = (raw: string) => Math.min(20, Math.max(1, Math.round(Number(raw)) || 20));
 
 function timeOf(iso: string): string {
   const d = new Date(iso);
@@ -119,8 +120,8 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
   const [modeBusy, setModeBusy] = useState(false);
   const [step1Error, setStep1Error] = useState<string[]>([]);
   const [trickle, setTrickle] = useState<TrickleStatus | null>(null);
-  // Raw text so the operator can type "30" without each keystroke clamping to 25.
-  const [batchDraft, setBatchDraft] = useState("25");
+  // Raw text so the operator can type "15" without each keystroke clamping.
+  const [batchDraft, setBatchDraft] = useState("20");
   const batchSize = clampBatch(batchDraft);
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   /** Ticket expiry on this browser's clock (receipt + TTL), immune to client/server skew. */
@@ -445,8 +446,8 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
                   Size
                   <input
                     type="number"
-                    min={25}
-                    max={50}
+                    min={1}
+                    max={20}
                     inputMode="numeric"
                     value={batchDraft}
                     disabled={!step1Live || preflightBusy || firing}

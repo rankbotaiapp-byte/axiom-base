@@ -17,6 +17,7 @@ export function OnboardSuccessClient({ sessionId }: { sessionId: string | null }
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  // SMS consent is opt-in: never pre-checked.
   const [sms, setSms] = useState(false);
   const [emailChannel, setEmailChannel] = useState(true);
   const [push, setPush] = useState(true);

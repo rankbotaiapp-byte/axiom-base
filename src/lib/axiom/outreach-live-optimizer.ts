@@ -24,8 +24,9 @@ export type InteractionEventType = (typeof INTERACTION_EVENT_TYPES)[number];
 
 export type InteractionChannel = "" | "sms" | "email" | "web" | "voice" | "stripe";
 
-export const TRICKLE_BATCH_MIN = 25;
-export const TRICKLE_BATCH_MAX = 50;
+/** Warm-up: the trickle releases 1–20 approved cockpit leads (daily ceiling 20, see daily-cockpit.ts). */
+export const TRICKLE_BATCH_MIN = 1;
+export const TRICKLE_BATCH_MAX = 20;
 export const DEFAULT_DAILY_TRICKLE_CAP = 35;
 export const DEFAULT_TRICKLE_INTERVAL_MINUTES = 8;
 export const DEFAULT_SEQUENCE_VARIANT = "a";
@@ -249,9 +250,11 @@ export function hasRealEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && !/@(example\.(com|org|net)|test\.com)$/i.test(value);
 }
 
-/** SMS when there is a real non-555 phone, else email, else not qualified. */
+/**
+ * Email only. Prospects never opted in to texts, so the trickle never picks SMS
+ * (hard block; deliverOutreachMessage also refuses SMS without an opt-in on file).
+ */
 export function pickTrickleChannel(lead: Pick<TrickleCandidate, "phone" | "email">): TrickleChannelPick {
-  if (hasRealPhone(lead.phone)) return "sms";
   if (hasRealEmail(lead.email)) return "email";
   return null;
 }
@@ -266,7 +269,7 @@ export function qualifiesForTrickle(lead: TrickleCandidate): boolean {
   return pickTrickleChannel(lead) !== null;
 }
 
-/** Batch size: requested value clamped to 25–50, then capped by what is left of today's trickle cap. */
+/** Batch size: requested value clamped to 1–20, then capped by what is left of today's trickle cap. */
 export function resolveTrickleBatchSize(input: {
   requested?: number;
   dailyCap: number;

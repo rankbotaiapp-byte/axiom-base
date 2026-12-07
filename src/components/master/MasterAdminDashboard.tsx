@@ -17,7 +17,8 @@ import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQue
 import { SocialTokenHealthStrip } from "@/components/master/SocialTokenHealthStrip";
 import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
-import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
+import { DailyCockpit } from "@/components/master/DailyCockpit";
+import { ContentDraftQueue } from "@/components/master/ContentDraftQueue";
 import { MasterKeyInput } from "@/components/master/MasterKeyInput";
 import { AutopilotCollageStudio } from "@/components/master/AutopilotCollageStudio";
 import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAutopilotWorkspace";
@@ -305,10 +306,13 @@ function MasterAdminDashboardInner() {
 
           {section === "command" ? (
             <>
+              {/* Daily Outreach & Hero Upgrade Cockpit: Executive Summary + 4 steps (Step 4 holds the 3-button safety bar). */}
+              <DailyCockpit attached={live} />
               <MasterCommandConsole attached={live} />
-              <LiveOutreachOptimizer attached={live} />
             </>
           ) : null}
+
+          {section === "command" || section === "queue" ? <ContentDraftQueue attached={live} /> : null}
 
           {section === "command" || section === "queue" || section === "growth" ? (
             <>

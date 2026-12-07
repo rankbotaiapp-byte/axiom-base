@@ -62,7 +62,9 @@ function first(value: string | string[] | undefined): string {
 
 /** Outreach links (`?lead=` / `?b=` / `?src=trickle`) feed the /master Live Interaction Feed. */
 function recordDemoVisit(slug: string, query: Record<string, string | string[] | undefined>): void {
-  const leadId = first(query.lead) || first(query.b) || (first(query.src) === "trickle" ? slug : "");
+  // Daily Cockpit emails link /t/{slug}?niche=&greet=1, so greet=1 also counts as a preview open.
+  const leadId =
+    first(query.lead) || first(query.b) || (first(query.src) === "trickle" || first(query.greet) === "1" ? slug : "");
   if (!leadId) return;
   after(async () => {
     try {
@@ -79,6 +81,44 @@ function recordDemoVisit(slug: string, query: Record<string, string | string[] |
       /* feed is best-effort */
     }
   });
+}
+
+/**
+ * Unclaimed dataset leads have no tenant config yet: send /t/{slug} (the outreach CTA)
+ * to that lead's personalized preview, which shows its Axiom-upgraded hero.
+ */
+async function leadPreviewTarget(slug: string, query: Record<string, string | string[] | undefined>): Promise<string | null> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ id: string; business_name: string; trade_type: string; niche: string; county: string; city: string; contact_phone: string }>`
+      select id, business_name, coalesce(trade_type, '') as trade_type, coalesce(niche, '') as niche,
+             coalesce(county, '') as county, coalesce(city, '') as city, coalesce(contact_phone, '') as contact_phone
+      from preloaded_leads where lead_slug = ${slug} limit 1
+    `;
+    const lead = rows[0];
+    if (!lead) return null;
+    const { outreachDestination } = await import("@/lib/axiom/preview-link");
+    const { resolvePublicAppOrigin } = await import("@/lib/axiom/public-app-url");
+    const target = new URL(
+      outreachDestination(resolvePublicAppOrigin(), {
+        businessName: lead.business_name,
+        tradeType: first(query.niche) || lead.niche || lead.trade_type,
+        county: lead.county,
+        leadSlug: slug,
+        leadId: lead.id,
+        city: lead.city,
+        phone: lead.contact_phone,
+        greet: first(query.greet) === "1",
+      }),
+    );
+    // Never bounce back to this same route (that would loop).
+    if (target.pathname.replace(/\/$/, "") === `/t/${slug}`) return null;
+    if (first(query.greet) === "1") target.searchParams.set("greet", "1");
+    return target.toString();
+  } catch {
+    return null;
+  }
 }
 
 export default async function TenantStorefrontPage({ params, searchParams }: PageProps) {
@@ -177,6 +217,10 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
         tracking={{ utmSource: first(query.utm_source), county: tenant.county, stopToken: first(query.t) }}
       />
     );
+  }
+  if (!parsed?.success) {
+    const target = await leadPreviewTarget(slug, query);
+    if (target) redirect(target);
   }
   if (loaded.status === "invalid" && !parsed) notFound();
 

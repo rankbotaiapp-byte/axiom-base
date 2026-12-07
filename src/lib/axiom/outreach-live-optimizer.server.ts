@@ -38,6 +38,9 @@ import {
 } from "./outreach-live-optimizer.ts";
 import { isReserved555Number } from "./demand-radar";
 import { tenantPreviewUrl } from "./preview-link";
+import { effectiveDailyCap } from "./daily-cockpit";
+
+const NO_APPROVED_LEADS = "No approved leads waiting. Approve leads in Step 3 of the Daily Cockpit first.";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
 
@@ -346,12 +349,17 @@ type CandidateScan = {
   excludedNoChannel: number;
 };
 
+/**
+ * Only leads Eric approved in the Daily Cockpit (Step 3) and not yet emailed, oldest
+ * approval first. Nothing else in preloaded_leads is ever picked by the trickle.
+ */
 async function selectTrickleCandidates(sql: Sql, limit: number): Promise<CandidateScan> {
   const rows = await sql<CandidateRow>`
     select l.id, l.lead_slug, l.business_name, l.contact_email, l.contact_phone,
            coalesce(l.niche, '') as niche, coalesce(l.trade_type, '') as trade_type,
            coalesce(l.city, '') as city, coalesce(l.county, '') as county
     from preloaded_leads l
+    join cockpit_leads c on c.lead_slug = l.lead_slug and c.approved = true and c.emailed_at is null
     where l.claimed = false
       and coalesce(l.active, true) = true
       and btrim(coalesce(l.lead_slug, '')) <> ''
@@ -367,7 +375,7 @@ async function selectTrickleCandidates(sql: Sql, limit: number): Promise<Candida
            or (btrim(sp.phone) <> '' and right(regexp_replace(sp.phone, '\\D', '', 'g'), 10)
                 = right(regexp_replace(coalesce(l.contact_phone, ''), '\\D', '', 'g'), 10))
       )
-    order by coalesce(l.qa_approved, false) desc, coalesce(l.prime_score, 0) desc, l.lead_slug asc
+    order by c.approved_at asc nulls last, l.lead_slug asc
     limit ${limit * 3}
   `;
   const mapped: SelectedCandidate[] = rows.map((row) => ({
@@ -449,11 +457,13 @@ export async function preflightTrickleBatch(input: { size?: number }): Promise<T
   const window = trickleWindowStatus(now);
   const already = await trickleTouch1Today(sql);
   const status = await readTrickleStatus(sql);
-  const capLeft = Math.max(0, settings.dailyTrickleCap - already);
-  const requested = Math.min(TRICKLE_BATCH_MAX, Math.max(TRICKLE_BATCH_MIN, Math.round(input.size ?? TRICKLE_BATCH_MIN)));
+  // Warm-up ceiling: never more than 20 first-touch emails a day, whatever the runtime cap says.
+  const cap = effectiveDailyCap(settings.dailyTrickleCap);
+  const capLeft = Math.max(0, cap - already);
+  const requested = Math.min(TRICKLE_BATCH_MAX, Math.max(TRICKLE_BATCH_MIN, Math.round(input.size ?? TRICKLE_BATCH_MAX)));
   const size = resolveTrickleBatchSize({
     requested,
-    dailyCap: settings.dailyTrickleCap,
+    dailyCap: cap,
     sentOrQueuedToday: already,
   });
 
@@ -469,8 +479,8 @@ export async function preflightTrickleBatch(input: { size?: number }): Promise<T
   const blocked = await countBlockedLeads(sql);
   const batchSize = scan.candidates.length;
   const blockers: string[] = [];
-  if (capLeft <= 0) blockers.push(`Daily trickle cap reached (${settings.dailyTrickleCap}/day).`);
-  else if (batchSize === 0) blockers.push("No qualified leads left (555, opted-out and quarantined leads are excluded).");
+  if (capLeft <= 0) blockers.push(`Daily warm-up cap reached (${cap}/day). More go out tomorrow.`);
+  else if (batchSize === 0) blockers.push(NO_APPROVED_LEADS);
   if (!ticketSecret()) blockers.push("No signing key available for the preflight ticket.");
   if (settings.liveArmedAt == null) blockers.push("Live arm timestamp missing — flip to Simulation and back to Live.");
   if (!(await fireStampColumnReady(sql))) blockers.push(MIGRATION_0122_MESSAGE);
@@ -496,7 +506,7 @@ export async function preflightTrickleBatch(input: { size?: number }): Promise<T
     batchSize,
     requested,
     intervalMinutes: settings.trickleIntervalMinutes,
-    dailyCap: settings.dailyTrickleCap,
+    dailyCap: cap,
     capLeft,
     alreadyQueued: status.pending,
     spanMinutes: Math.max(0, batchSize - 1) * settings.trickleIntervalMinutes,
@@ -611,7 +621,7 @@ async function enqueueTrickleBatch(
   const size = Math.min(
     resolveTrickleBatchSize({
       requested: input.size,
-      dailyCap: settings.dailyTrickleCap,
+      dailyCap: effectiveDailyCap(settings.dailyTrickleCap),
       sentOrQueuedToday: already,
     }),
     Math.max(0, Math.floor(input.size ?? TRICKLE_BATCH_MAX)),
@@ -663,7 +673,14 @@ async function enqueueTrickleBatch(
       phone: lead.phone,
     });
     const url = preview ? withTrickleTracking(preview, variant) : trickleDemoUrl(origin, lead, variant);
-    const t1 = renderTouch(variant, 1, channel, lead, url);
+    // Touch 1 is the exact email approved in the Daily Cockpit (subject, opening, CTA, hero).
+    const { cockpitEmailForSend } = await import("./daily-cockpit.server");
+    const approved = channel === "email" ? await cockpitEmailForSend(sql, lead.leadSlug) : null;
+    if (!approved) {
+      skipped += 1;
+      continue;
+    }
+    const t1 = { subject: approved.subject, body: approved.text };
     let leadFollowUps = 0;
     await sql`savepoint trickle_lead`;
     try {

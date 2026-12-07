@@ -114,3 +114,18 @@ test("command desk pins Stedfast and Grants Pass Electric, plumbing first", () =
   );
   assert.equal(isPrimeCandidate({ contactPhone: "" }), false);
 });
+
+test("search parsing: spacing-insensitive terms and state names/codes", async () => {
+  const { parseLeadSearch, commandLeadMatchesSearch, compactSearchKey } = await import("./lead-verification");
+  assert.deepEqual(parseLeadSearch("grantspass, oregon"), { terms: ["grantspass"], state: "OR" });
+  assert.deepEqual(parseLeadSearch("Grants Pass"), { terms: ["grantspass"], state: "" });
+  assert.deepEqual(parseLeadSearch("Medford, OR"), { terms: ["medford"], state: "OR" });
+  assert.deepEqual(parseLeadSearch("Stedfast"), { terms: ["stedfast"], state: "" });
+  assert.equal(compactSearchKey("(541) 660-3545"), "5416603545");
+  const stedfast = { businessName: "Stedfast Plumbing & Drains LLC", city: "Grants Pass", state: "OR", contactPhone: "(541) 660-3545" };
+  assert.equal(commandLeadMatchesSearch(stedfast, "grantspass, oregon"), true);
+  assert.equal(commandLeadMatchesSearch(stedfast, "Grants Pass"), true);
+  assert.equal(commandLeadMatchesSearch(stedfast, "541-660"), true);
+  assert.equal(commandLeadMatchesSearch(stedfast, "grants pass, washington"), false);
+  assert.equal(commandLeadMatchesSearch({ ...stedfast, state: "" }, "grantspass, oregon"), false);
+});
