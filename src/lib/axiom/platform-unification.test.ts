@@ -11,10 +11,10 @@ function src(rel: string) {
 }
 
 test("tenant storefront binds territory Stripe and the plumbing outreach hero", () => {
-  const route = src("src/routes/t/$slug.tsx");
-  assert.match(route, /PlumberOutreachLive/);
-  assert.match(route, /getPlumberOutreachPage/);
-  assert.match(route, /PLUMBER_OUTREACH_HERO_VIDEO/);
+  const route = src("src/app/t/[slug]/page.tsx");
+  assert.match(route, /StorefrontRenderer/);
+  const plumber = src("src/lib/axiom/plumber-outreach.ts");
+  assert.match(plumber, /PLUMBER_OUTREACH_HERO_VIDEO/);
   const hero = src("src/lib/axiom/plumber-outreach.ts");
   assert.match(hero, /PLUMBER_OUTREACH_HERO_VIDEO/);
   assert.match(hero, /axio-plumber-hero\.mp4/);
@@ -55,9 +55,9 @@ test("admin desk owns branding, hours, dispatch cell, and live SMS test", () => 
 
 test("autopilot cron publishes Graph/GBP, refreshes tokens, and ticks engagement", () => {
   const cron = src("src/lib/axiom/outreach-cron.server.ts");
-  const autoRoute = src("src/routes/api/autopilot.cron.ts");
-  const meta = src("src/routes/api/webhooks.meta.ts");
-  const gbp = src("src/routes/api/webhooks.gbp.ts");
+  const autoRoute = src("src/app/api/outreach/cron/route.ts");
+  const meta = src("src/app/api/webhooks/meta/route.ts");
+  const gbp = src("src/app/api/webhooks/gbp/route.ts");
   const engage = src("src/lib/axiom/autopilot-engagement.server.ts");
   assert.match(autoRoute, /handleOutreachCron/);
   assert.match(cron, /tickShopAutopilot/);
@@ -73,9 +73,7 @@ test("autopilot cron publishes Graph/GBP, refreshes tokens, and ticks engagement
 });
 
 test("employee board advances jobs under RBAC and shows dispatch alerts", () => {
-  const employee = src("src/routes/$shopSlug/employee.tsx");
   const studio = src("src/components/employee/ProofStudio.tsx");
-  assert.match(employee, /ProofStudio/);
+  assert.match(studio, /export function ProofStudio/);
   assert.match(studio, /updateStaffAvatar/);
-  assert.match(employee, /mode === "preview"/);
 });

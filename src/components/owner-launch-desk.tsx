@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { Eye, ImagePlus, Play, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -254,8 +254,7 @@ export function OwnerLaunchDesk({
           </p>
         </div>
         <Link
-          to="/$shopSlug"
-          params={{ shopSlug: shop.slug }}
+          href={`/${shop.slug}`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex h-12 items-center gap-2 rounded-xl bg-fg px-5 text-sm font-medium text-bg"

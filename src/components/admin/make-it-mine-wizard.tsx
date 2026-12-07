@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { DefaultAssetDropzone } from "@/components/default-asset-placeholder";
 import { getBearerToken } from "@/lib/auth/client";
 import { isCustomStorefrontAsset } from "@/lib/axiom/gallery";
@@ -91,7 +91,7 @@ export function MakeItMineWizard({
 
   async function refreshPublic() {
     await revalidateStorefront({ data: shop.slug });
-    await router.invalidate();
+    router.refresh();
     onReload?.();
   }
 

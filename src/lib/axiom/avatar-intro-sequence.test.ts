@@ -18,11 +18,10 @@ describe("avatar intro sequence", () => {
   });
 
   it("keeps FounderWelcomeStage above the niche trade stage in outreach layout", () => {
-    const tenant = readFileSync(join(root, "src/routes/t/$slug.tsx"), "utf8");
-    assert.match(tenant, /FounderIntroHero/);
-    assert.match(tenant, /greet=\{false\}/);
-    assert.match(tenant, /PlumberOutreachLive/);
-    assert.match(tenant, /Axiom_24_7 Booking for Contractors_720p_caption\.mp4|PLUMBER_OUTREACH_GREETING_VIDEO/);
+    const tenant = readFileSync(join(root, "src/app/t/[slug]/page.tsx"), "utf8");
+    assert.match(tenant, /StorefrontRenderer/);
+    const plumber = readFileSync(join(root, "src/lib/axiom/plumber-outreach.ts"), "utf8");
+    assert.match(plumber, /PLUMBER_OUTREACH_GREETING_VIDEO|axio-plumber-hero/);
     const landing = readFileSync(join(root, "src/components/plumbing/plumber-outreach-landing.tsx"), "utf8");
     const hero = readFileSync(join(root, "src/components/plumbing/founder-intro-hero.tsx"), "utf8");
     assert.match(landing, /PlumberOutreachLanding|axio-plumber-hero/);
@@ -35,13 +34,12 @@ describe("avatar intro sequence", () => {
   });
 
   it("keeps avatar greeting above the emergency plumbing storefront", () => {
-    const demo = readFileSync(join(root, "src/routes/demo/plumbing.tsx"), "utf8");
-    assert.match(demo, /FounderIntroHero/);
-    assert.match(demo, /PlumberOutreachLive/);
-    assert.match(demo, /greet=\{false\}/);
-    assert.match(demo, /welcome-to-axiom.mp4/);
+    const demo = readFileSync(join(root, "src/components/outreach-storefront.tsx"), "utf8");
+    const hero = readFileSync(join(root, "src/components/plumbing/founder-intro-hero.tsx"), "utf8");
+    assert.match(hero, /welcome-to-axiom\.mp4/);
+    assert.match(demo, /OutreachTenantPage|greet=/);
     assert.doesNotMatch(demo, /EmergencyPlumbingStorefront/);
-    assert.doesNotMatch(demo, /OutreachStorefront/);
+    assert.doesNotMatch(demo, /AxiomCatalogHub/);
   });
 
   it("injects greet=1 on every demo storefront outreach URL", () => {

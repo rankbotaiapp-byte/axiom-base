@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { GROK_PROVIDERS, authClient, signIn } from "@/lib/auth/client";
 import {
   LOCAL_DEV_CHANNEL_TOKEN,
@@ -56,7 +56,7 @@ type SignInPortalProps = {
  * Local dev: any email + empty OTP provisions admin without Supabase OTP.
  */
 export function SignInPortal({ next, autoDevBypass = false }: SignInPortalProps = {}) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, isPending } = useCurrentUserState();
   const localDev = localDevAuthAllowedClient();
   // Bypass chrome only when local/dev runtime AND `?dev=1` (autoDevBypass). Never in production.
@@ -89,17 +89,17 @@ export function SignInPortal({ next, autoDevBypass = false }: SignInPortalProps 
         path === "/admin" ||
         path === "/master"
       ) {
-        if (path === "/shops") await navigate({ to: "/shops" });
-        else if (path === "/welcome") await navigate({ to: "/welcome" });
-        else if (path === "/onboard") await navigate({ to: "/onboard" });
+        if (path === "/shops") router.push("/shops");
+        else if (path === "/welcome") router.push("/welcome");
+        else if (path === "/onboard") router.push("/onboard");
         else if (path === ADMIN_DEST || path === "/admin" || path === "/master") {
-          await navigate({ to: "/admin/master-dashboard" });
+          router.push("/admin/master-dashboard");
         }
         return;
       }
       goToPath(path);
     },
-    [navigate],
+    [router],
   );
 
   const routeAuthorized = useCallback(

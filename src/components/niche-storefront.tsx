@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HeroTextCanvas } from "@/components/hero-text-canvas";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { CinematicHero } from "@/components/cinematic-hero";
 import { TacticalHero } from "@/components/tactical-hero";
 import { AUTO_HERO_POSTER, AUTO_HERO_SRC } from "@/lib/axiom/auto-sequence";
@@ -536,9 +536,7 @@ export function ServiceCards({
               ) : null}
               {slug ? (
                 <Link
-                  to="/$shopSlug/book"
-                  params={{ shopSlug: slug }}
-                  search={{ service: service.key }}
+                  href={`/${slug}/book?service=${encodeURIComponent(service.key)}`}
                   className="craft-button"
                   style={accent ? { color: accent } : undefined}
                   aria-label={`${service.name}, ${service.price}`}
@@ -584,8 +582,7 @@ function StaffRow({ people }: { people: readonly [StorefrontStaff, StorefrontSta
               <HoloCard className={`hud-card h-full rounded-[24px] p-3 ${index === 1 ? "lg:mt-12" : ""}`}>
                 {person.shopSlug && person.employeeId ? (
                   <Link
-                    to="/$shopSlug/staff/$employeeId"
-                    params={{ shopSlug: person.shopSlug, employeeId: person.employeeId }}
+                    href={`/${person.shopSlug}/staff/${person.employeeId}`}
                     className="flex h-full gap-4"
                   >
                     {body}

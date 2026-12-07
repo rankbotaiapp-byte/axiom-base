@@ -1,5 +1,5 @@
 import { useState, type FC, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { HoloCard } from "@/components/holo-card";
 import { StatusRow } from "@/components/status-pill";
 import { presetForShopNiche } from "@/config/nichePresets";
@@ -158,8 +158,7 @@ export const StorefrontAuditWidget: FC<StorefrontAuditWidgetProps> = ({
           </div>
           {bookSlug ? (
             <Link
-              to="/$shopSlug/book"
-              params={{ shopSlug: bookSlug }}
+              href={`/${bookSlug}/book`}
               className="inline-flex h-12 items-center justify-center rounded-xl bg-fg text-sm font-medium text-bg"
             >
               {preset.bookingCta}

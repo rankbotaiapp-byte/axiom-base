@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -17,8 +17,7 @@ export function TourOverlay({ slug }: { slug: string }) {
           Dummy staff, services, and a hero are in. Open Admin to put your face on it, then book a test chair.
         </p>
         <Link
-          to="/$shopSlug/admin"
-          params={{ shopSlug: slug }}
+          href={`/${slug}/admin`}
           className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-fg text-sm font-medium text-bg"
         >
           Open Admin
@@ -44,9 +43,11 @@ export function LoopOverlay({ slug, employeeId }: { slug: string; employeeId?: s
           Book with the person you just invited. Pay with Gear Guardian (mock). Watch the edge light.
         </p>
         <Link
-          to="/$shopSlug/book"
-          params={{ shopSlug: slug }}
-          search={employeeId ? { employee: employeeId } : {}}
+          href={
+            employeeId
+              ? `/${slug}/book?employee=${encodeURIComponent(employeeId)}`
+              : `/${slug}/book`
+          }
           className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-fg text-sm font-medium text-bg"
         >
           Book a test appointment

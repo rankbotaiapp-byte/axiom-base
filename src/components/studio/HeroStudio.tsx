@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useRouter } from "@tanstack/react-router";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AiContentAutopilotToggle } from "@/components/admin/ai-content-autopilot";
 import { SyncedHeroPlayer } from "@/components/studio/SyncedHeroPlayer";
@@ -120,7 +121,7 @@ export function HeroStudio({ shop, readonly }: { shop: Shop; readonly: boolean }
       }
       await persistHeroToSupabase(shop.slug, draft);
       await revalidateStorefront({ data: shop.slug });
-      await router.invalidate();
+      router.refresh();
       setStatus("Cinematic loop is live. Mobile visitors get the matching LRA pulse.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not publish");
@@ -197,7 +198,7 @@ export function HeroStudio({ shop, readonly }: { shop: Shop; readonly: boolean }
         <div className="flex flex-col gap-4 rounded-2xl border border-line bg-obsidian/80 p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[11px] uppercase tracking-[0.22em] text-hud">Hero studio</p>
-            <Link to="/$shopSlug/admin" params={{ shopSlug: shop.slug }} className="text-sm text-muted hover:text-hud">
+            <Link href={`/${shop.slug}/admin`} className="text-sm text-muted hover:text-hud">
               Desk
             </Link>
           </div>

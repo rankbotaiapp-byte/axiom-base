@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { StudioCinematicHero } from "@/components/studio-cinematic-hero";
@@ -380,7 +380,7 @@ export function AxiomStudio({
             Lock the logo first. One upload comes back with that mark built in. Put it on the hero or the proof wall, or turn it into the intro your customers scroll through.
           </p>
         </div>
-        <Link to="/$shopSlug" params={{ shopSlug: shop.slug }} className="text-sm text-accent">
+        <Link href={`/${shop.slug}`} className="text-sm text-accent">
           View the shop
         </Link>
       </header>

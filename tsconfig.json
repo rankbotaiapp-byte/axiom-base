@@ -57,9 +57,7 @@
   "exclude": [
     "node_modules",
     "server",
-    "src/routes",
     "src/server.ts",
-    "src/routeTree.gen.ts",
     "src/components/aether",
     "src/components/drone-hub",
     "src/components/AskEricAvatar.tsx",

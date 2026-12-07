@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { AxiomStarfieldBackground } from "@/components/AxiomStarfieldBackground";
 import { Atmosphere } from "@/app/atmosphere";
 import { ConciergeHost } from "@/components/concierge/ConciergeHost";
+import { PreviewHostBridge } from "@/components/preview-host-bridge";
 
 /** Home `/` is the landing document iframe — skip WebGL chrome that delays LCP. */
 export default function HomeChrome({ children }: { children: ReactNode }) {
@@ -12,6 +13,7 @@ export default function HomeChrome({ children }: { children: ReactNode }) {
   const home = path === "/";
   return (
     <>
+      <PreviewHostBridge />
       {home ? null : <Atmosphere />}
       {home ? null : <AxiomStarfieldBackground />}
       <div className={home ? "relative z-10 min-h-dvh bg-[#050507]" : "relative z-10 min-h-dvh bg-transparent"}>

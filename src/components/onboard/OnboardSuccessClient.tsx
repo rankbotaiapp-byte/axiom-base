@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { Bell, LoaderCircle, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import { PwaInstallButton } from "@/components/onboard/pwa-install-button";
@@ -7,33 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { getOnboardSuccess, grantOnboardLaunch } from "@/lib/axiom/plumber-outreach.functions";
 import { checkDispatchMobile } from "@/lib/axiom/plumber-outreach";
-import { isCheckoutSessionId, shopDay1Href, type OnboardSuccessRead } from "@/lib/axiom/onboard-success";
+import { shopDay1Href, type OnboardSuccessRead } from "@/lib/axiom/onboard-success";
 import { isNotifyEmail } from "@/lib/axiom/notify-target";
 
-type Search = { session_id?: string };
-
-export const Route = createFileRoute("/onboard/success")({
-  validateSearch: (search: Record<string, unknown>): Search => {
-    const raw = typeof search.session_id === "string" ? search.session_id.trim() : "";
-    return isCheckoutSessionId(raw) ? { session_id: raw } : {};
-  },
-  head: () => ({
-    meta: [
-      { title: "Launch your shop desk — Axiom" },
-      { name: "robots", content: "noindex" },
-      { name: "theme-color", content: "#030712" },
-    ],
-  }),
-  component: OnboardSuccess,
-});
-
-function OnboardSuccess() {
-  const { session_id: sessionId } = Route.useSearch();
+export function OnboardSuccessClient({ sessionId }: { sessionId: string | null }) {
   const [page, setPage] = useState<OnboardSuccessRead | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  // SMS consent is opt-in: never pre-checked.
   const [sms, setSms] = useState(false);
   const [emailChannel, setEmailChannel] = useState(true);
   const [push, setPush] = useState(true);
@@ -105,7 +88,7 @@ function OnboardSuccess() {
           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">Checkout</p>
           <h1 className="mt-3 font-display text-2xl font-bold tracking-tight">Finish payment first</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">This launch desk only opens after Stripe confirms the $1 trial.</p>
-          <Link to="/onboard" className="mt-6 inline-flex text-sm text-accent underline-offset-4 hover:underline">
+          <Link href="/onboard" className="mt-6 inline-flex text-sm text-accent underline-offset-4 hover:underline">
             Back to onboarding
           </Link>
         </div>

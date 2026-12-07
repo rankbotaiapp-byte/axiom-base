@@ -45,12 +45,12 @@ describe("outreach visit routing", () => {
   });
 
   it("keeps founder welcome and the single-trade HUD off the catalog grid", () => {
-    const home = readFileSync(join(root, "src/routes/index.tsx"), "utf8");
+    const home = readFileSync(join(root, "src/app/page.tsx"), "utf8");
     const founder = readFileSync(join(root, "src/components/founder-welcome-stage.tsx"), "utf8");
     const stage = readFileSync(join(root, "src/components/shop-film-stage.tsx"), "utf8");
     const tenant = readFileSync(join(root, "src/app/[shopSlug]/page.tsx"), "utf8");
     const landing = readFileSync(join(root, "src/components/outreach-storefront.tsx"), "utf8");
-    assert.match(home, /isOutreachVisit|PlumberOutreachLive|FounderIntroHero/);
+    assert.match(home, /LandingV2Frame/);
     assert.doesNotMatch(landing, /AxiomCatalogHub/);
     assert.doesNotMatch(tenant, /AxiomCatalogHub/);
     assert.match(founder, /FOUNDER_WELCOME_SRC|axiom-greeting/);

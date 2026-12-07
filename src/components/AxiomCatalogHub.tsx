@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { Car, Fence, PawPrint, Sparkles, Zap } from "lucide-react";
 import {
   MASTER_CATEGORY_CARDS,
@@ -298,13 +298,13 @@ function CatalogLink({
 }) {
   if (linkTo === "onboard") {
     return (
-      <Link to="/onboard" search={{ niche: entry.seedNiche }} className={className}>
+      <Link href={`/onboard?niche=${encodeURIComponent(entry.seedNiche)}`} className={className}>
         {children}
       </Link>
     );
   }
   return (
-    <Link to="/demo/$niche" params={{ niche: entry.seedNiche }} className={className}>
+    <Link href={`/demo/${entry.seedNiche}`} className={className}>
       {children}
     </Link>
   );

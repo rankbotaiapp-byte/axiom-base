@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Drawer } from "vaul";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { CheckCircle2, LoaderCircle, Lock, Mail, X } from "lucide-react";
@@ -41,7 +41,7 @@ type Stage =
  */
 export function LaunchCheckoutDrawer({ plan, onClose }: { plan: LaunchPlan | null; onClose: () => void }) {
   const open = plan !== null;
-  const navigate = useNavigate();
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const opened = useRef<string | null>(null);
   const routeTimer = useRef(0);
@@ -83,10 +83,10 @@ export function LaunchCheckoutDrawer({ plan, onClose }: { plan: LaunchPlan | nul
       window.dispatchEvent(new CustomEvent("axiom-tactile", { detail: { cue: "stripe" } }));
       setStage({ kind: "success", next });
       routeTimer.current = window.setTimeout(() => {
-        void navigate({ href: next });
+        router.push(next);
       }, 1900);
     },
-    [navigate],
+    [router],
   );
 
   const onComplete = useCallback(() => {

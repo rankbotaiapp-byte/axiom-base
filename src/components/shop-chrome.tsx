@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { nicheCopy } from "@/lib/axiom/niches";
@@ -19,11 +19,7 @@ export function ShopNav({
   const copy = nicheCopy(shop.niche);
   return (
     <header className="glass-panel mx-3 mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:mx-6 sm:px-5">
-      <Link
-        to="/$shopSlug"
-        params={{ shopSlug: shop.slug }}
-        className="min-w-0"
-      >
+      <Link href={`/${shop.slug}`} className="min-w-0">
         <p className="truncate text-[11px] uppercase tracking-[0.22em] text-muted">
           Automated by Axiom
         </p>
@@ -32,8 +28,7 @@ export function ShopNav({
       <nav className="flex items-center gap-1 sm:gap-2">
         <IntroFxToggle className="hidden sm:inline-flex" />
         <Link
-          to="/$shopSlug/book"
-          params={{ shopSlug: shop.slug }}
+          href={`/${shop.slug}/book`}
           className="hidden h-11 items-center rounded-xl px-3 text-sm text-muted transition-[color] duration-150 hover:text-fg sm:inline-flex"
         >
           {copy.bookLabel}
@@ -41,8 +36,7 @@ export function ShopNav({
         {mode === "owner" || mode === "preview" || highlightAdmin ? (
           <Link
             id="tour-admin"
-            to="/$shopSlug/admin"
-            params={{ shopSlug: shop.slug }}
+            href={`/${shop.slug}/admin`}
             className={cn(
               "inline-flex h-11 items-center rounded-xl px-3 text-sm transition-[color,box-shadow] duration-150",
               highlightAdmin
@@ -55,8 +49,7 @@ export function ShopNav({
         ) : null}
         {mode === "employee" ? (
           <Link
-            to="/$shopSlug/employee"
-            params={{ shopSlug: shop.slug }}
+            href={`/${shop.slug}/employee`}
             className="inline-flex h-11 items-center rounded-xl px-3 text-sm text-muted hover:text-fg"
           >
             Station
@@ -66,7 +59,7 @@ export function ShopNav({
           {user ? (
             <UserButton />
           ) : (
-            <Link to="/login" className="inline-flex h-11 items-center px-3 text-sm text-muted hover:text-fg">
+            <Link href="/login" className="inline-flex h-11 items-center px-3 text-sm text-muted hover:text-fg">
               Sign in
             </Link>
           )}
@@ -78,7 +71,7 @@ export function ShopNav({
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <Link to="/" className={cn("inline-flex items-center gap-2", className)}>
+    <Link href="/" className={cn("inline-flex items-center gap-2", className)}>
       <span className="grid size-7 place-items-center rounded-full shadow-[0_0_0_1px_rgba(243,241,235,0.16)]">
         <span className="size-2 rounded-full bg-accent" />
       </span>

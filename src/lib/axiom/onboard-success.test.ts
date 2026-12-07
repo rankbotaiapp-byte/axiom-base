@@ -33,7 +33,7 @@ test("territory checkout success lands on the PWA handshake", () => {
 test("stripe, embedded checkout, and Grant & Launch are wired to onboard success", () => {
   const payments = readFileSync(join(root, "lib/axiom/payments.server.ts"), "utf8");
   const modal = readFileSync(join(root, "lib/axiom/onboard-success.ts"), "utf8");
-  const page = readFileSync(join(root, "routes/onboard.success.tsx"), "utf8");
+  const page = readFileSync(join(root, "components/onboard/OnboardSuccessClient.tsx"), "utf8");
   const pwa = readFileSync(join(root, "components/onboard/pwa-install-button.tsx"), "utf8");
   const grant = readFileSync(join(root, "lib/axiom/plumber-outreach.functions.ts"), "utf8");
   assert.match(payments, /territoryCheckoutSuccessUrl/);
