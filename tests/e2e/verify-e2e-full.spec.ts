@@ -49,11 +49,7 @@ test("owner test-drive + CallForwardingSetupCard on welcome", async ({ page }) =
     timeout: 25_000,
   });
 
-  const panel = page
-    .getByRole("main")
-    .getByTestId("test-drive-dispatch-panel")
-    .filter({ has: page.getByTestId("test-drive-submit") })
-    .first();
+  const panel = page.getByRole("main").getByTestId("test-drive-dispatch-panel").first();
   await expect(panel).toBeVisible();
   const phoneInput = panel.getByTestId("test-drive-phone");
   await expect(phoneInput).toBeVisible();
