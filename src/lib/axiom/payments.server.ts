@@ -10,6 +10,7 @@ import { env } from "@/lib/env.server";
 import { parseOutreachMode } from "./outreach-queue";
 import { resolveStripeKeys } from "@/lib/stripe/keys";
 import { stampCheckoutSessionShare } from "@/lib/stripe/connect-fee";
+import { buildDepositHoldCheckoutParams } from "@/lib/stripe/deposit-hold";
 import { newId } from "@/lib/utils";
 import { ONBOARD_SUCCESS_SESSION_PLACEHOLDER, territoryCheckoutSuccessUrl } from "./onboard-success";
 import { GEAR_GUARDIAN_BPS, gearGuardianFeeCents } from "./merchant-pricing";
@@ -529,6 +530,59 @@ export async function createConnectCheckout(opts: {
   return { id: session.id, url: session.url, feeCents };
 }
 
+/** Job-lead priority line deposit — manual capture Connect checkout (does not graduate SaaS billing). */
+export async function createConnectDepositHoldCheckout(opts: {
+  destination: string;
+  amountCents: number;
+  feeCents?: number;
+  serviceName: string;
+  shopId: string;
+  appointmentId: string;
+  leadId: string;
+  shopSlug: string;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  const feeCents = resolveApplicationFee(opts.amountCents, opts.feeCents);
+  const params = buildDepositHoldCheckoutParams({ ...opts, feeCents });
+  const session = await stripeFetch("checkout/sessions", params);
+  if (!session.id || !session.url) throw new Error("Stripe did not return a checkout session");
+  return { id: session.id, url: session.url, feeCents };
+}
+
+export async function createConnectDepositHoldPaymentIntent(opts: {
+  destination: string;
+  amountCents: number;
+  feeCents?: number;
+  shopId: string;
+  appointmentId: string;
+  leadId: string;
+  shopSlug: string;
+}) {
+  const feeCents = resolveApplicationFee(opts.amountCents, opts.feeCents);
+  const params = new URLSearchParams({
+    amount: String(opts.amountCents),
+    currency: "usd",
+    capture_method: "manual",
+    "automatic_payment_methods[enabled]": "true",
+    "transfer_data[destination]": opts.destination,
+    on_behalf_of: opts.destination,
+    "metadata[kind]": "deposit_hold",
+    "metadata[shop_id]": opts.shopId,
+    "metadata[appointment_id]": opts.appointmentId,
+    "metadata[lead_id]": opts.leadId,
+    "metadata[shop_slug]": opts.shopSlug,
+    "metadata[gear_guardian_bps]": String(GEAR_GUARDIAN_BPS),
+    "metadata[gear_guardian_cents]": String(feeCents),
+  });
+  if (feeCents > 0 && feeCents < opts.amountCents) {
+    params.set("application_fee_amount", String(feeCents));
+  }
+  const intent = await stripeFetch("payment_intents", params);
+  if (!intent.id || !intent.client_secret) throw new Error("Stripe did not return a payment");
+  return { id: intent.id, clientSecret: intent.client_secret, feeCents };
+}
+
 /**
  * Platform SaaS checkout: Name Your Price (month 1 → $150/mo) or Founder's Lifetime.
  * Metadata always carries shopSlug + user_id for post-payment provisioning.
@@ -868,6 +922,27 @@ async function recordPlatformFee(opts: {
   }
 }
 
+/** Marks a manual-capture deposit hold as authorized (checkout complete, not yet captured). */
+async function recordDepositHoldAuthorized(session: StripeObject) {
+  const meta = session.metadata ?? {};
+  if (meta.kind !== "deposit_hold") return { skipped: true as const };
+  const appointmentId = meta.appointment_id;
+  const shopId = meta.shop_id;
+  const sessionId = session.id;
+  if (!appointmentId || !shopId || !sessionId) throw new Error("Deposit hold is missing booking details");
+
+  const sql = await getSql();
+  await sql`
+    update appointments
+    set payment_ref = ${sessionId},
+        payment_status = 'processing',
+        status = 'pending'
+    where id = ${appointmentId} and shop_id = ${shopId}
+      and payment_status is distinct from 'paid'
+  `;
+  return { appointmentId, shopId, sessionId };
+}
+
 export async function settlePaidSession(sessionId: string) {
   if (!sessionId.startsWith("cs_")) throw new Error("Invalid session");
   const session = await stripeFetch(`checkout/sessions/${encodeURIComponent(sessionId)}`);
@@ -1168,6 +1243,19 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
       const customerId = stripeCustomerIdFromSession(object);
       const billingStatus = checkoutBillingStatus(object);
       const plan = meta.plan_id || meta.plan || "axiom_pro";
+
+      if (meta.kind === "deposit_hold" && object.id) {
+        try {
+          await recordDepositHoldAuthorized(object);
+        } catch (err) {
+          if (!benignCheckoutError(err)) throw err;
+        }
+        return Response.json({
+          received: true,
+          kind: "deposit_hold",
+          payment_status: object.payment_status || "unknown",
+        });
+      }
 
       if (meta.kind === "booking" && object.payment_status === "paid") {
         try {

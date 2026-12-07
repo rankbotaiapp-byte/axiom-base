@@ -16,8 +16,92 @@ import {
 import { destinationSuppressed } from "./outreach-suppression.server";
 import { resolvePublicAppOrigin } from "./public-app-url";
 import { last10Digits } from "./outreach-live-optimizer.ts";
+import { JOB_LEAD_DEPOSIT_HOLD_CENTS } from "@/lib/stripe/deposit-hold";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
+
+export type JobLeadDepositHoldResult =
+  | {
+      ok: true;
+      available: true;
+      checkoutUrl: string;
+      sessionId: string;
+      depositCents: number;
+      appointmentId: string;
+    }
+  | { ok: true; available: false; reason: "connect_not_ready" | "stripe_not_configured" | "stripe_hold_unavailable" }
+  | { ok: false; error: string; code: "not_found" | "lead_not_found" };
+
+export async function createJobLeadDepositHold(input: {
+  slug: string;
+  leadId: string;
+  origin: string;
+}): Promise<JobLeadDepositHoldResult> {
+  const { stripeConfigured, requestOrigin, createConnectDepositHoldCheckout } = await import("./payments.server");
+  const { resolveShopIdBySlug } = await import("./lifecycle.server");
+  if (!stripeConfigured()) {
+    return { ok: true, available: false, reason: "stripe_not_configured" };
+  }
+
+  const sql = await getSql();
+  const shop = await resolveShopIdBySlug(input.slug);
+  if (!shop) return { ok: false, error: "Shop not found.", code: "not_found" };
+
+  const billing = await sql<{ stripe_account_id: string | null; stripe_charges_enabled: boolean | null }>`
+    select stripe_account_id, stripe_charges_enabled from shop_billing where shop_id = ${shop.id} limit 1
+  `;
+  const destination = billing[0]?.stripe_account_id?.trim() || "";
+  if (!destination || !billing[0]?.stripe_charges_enabled) {
+    return { ok: true, available: false, reason: "connect_not_ready" };
+  }
+
+  const lead = await sql<{ contact_phone: string; contact_name: string }>`
+    select contact_phone, contact_name from consumer_leads where id = ${input.leadId}::uuid limit 1
+  `;
+  if (!lead[0]) return { ok: false, error: "Lead not found.", code: "lead_not_found" };
+
+  const appointmentId = newId("apt");
+  const depositCents = JOB_LEAD_DEPOSIT_HOLD_CENTS;
+  const origin = (input.origin || requestOrigin()).replace(/\/$/, "");
+  const successUrl = `${origin}/t/${encodeURIComponent(input.slug)}?deposit=ok`;
+  const cancelUrl = `${origin}/t/${encodeURIComponent(input.slug)}?deposit=cancel`;
+
+  let session: { id: string; url: string };
+  try {
+    session = await createConnectDepositHoldCheckout({
+      destination,
+      amountCents: depositCents,
+      serviceName: "Priority dispatch deposit hold",
+      shopId: shop.id,
+      appointmentId,
+      leadId: input.leadId,
+      shopSlug: input.slug,
+      successUrl,
+      cancelUrl,
+    });
+  } catch {
+    return { ok: true, available: false, reason: "stripe_hold_unavailable" };
+  }
+
+  await sql`
+    insert into appointments (
+      id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
+    ) values (
+      ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
+      ${new Date(Date.now() + 24 * 3600_000).toISOString()},
+      'pending', 'unpaid', ${depositCents}, ${session.id}, false
+    )
+  `.catch(() => undefined);
+
+  return {
+    ok: true,
+    available: true,
+    checkoutUrl: session.url,
+    sessionId: session.id,
+    depositCents,
+    appointmentId,
+  };
+}
 
 function phonesMatch(a: string, b: string): boolean {
   const da = last10Digits(a);

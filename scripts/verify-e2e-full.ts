@@ -30,6 +30,8 @@ import {
   pgPoolOptions,
   preferIpv4DatabaseUrl,
 } from "./migrate-url.mjs";
+import { resolveStripeKeys } from "../src/lib/stripe/keys.ts";
+import { isStripeCheckoutUrl } from "../src/lib/stripe/deposit-hold.ts";
 
 const DEFAULT_VERIFY_PORT = 3005;
 
@@ -67,6 +69,60 @@ const HOURS = JSON.stringify({
 
 const TINY_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z38BQwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/** Set in main before seed — drives deposit-hold expectations. */
+let verifyStripeReady = false;
+let verifyConnectAccountId: string | null = null;
+
+function readStripeKeySet() {
+  try {
+    return resolveStripeKeys();
+  } catch {
+    return null;
+  }
+}
+
+async function ensureVerifyConnectAccount(): Promise<string | null> {
+  const keys = readStripeKeySet();
+  if (!keys) return null;
+  const fromEnv =
+    process.env.VERIFY_STRIPE_CONNECT_ACCOUNT_ID?.trim() ||
+    process.env.STRIPE_TEST_CONNECT_ACCOUNT_ID?.trim();
+  if (fromEnv?.startsWith("acct_")) return fromEnv;
+
+  const body = new URLSearchParams({
+    type: "express",
+    country: "US",
+    "capabilities[card_payments][requested]": "true",
+    "capabilities[transfers][requested]": "true",
+    "metadata[axiom_verify_e2e]": RUN_ID,
+  });
+  const res = await fetch("https://api.stripe.com/v1/accounts", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${keys.secret}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+  const json = (await res.json()) as { id?: string };
+  if (!res.ok || !json.id?.startsWith("acct_")) return null;
+
+  const acceptBody = new URLSearchParams({
+    "tos_acceptance[date]": String(Math.floor(Date.now() / 1000)),
+    "tos_acceptance[ip]": "127.0.0.1",
+  });
+  await fetch(`https://api.stripe.com/v1/accounts/${encodeURIComponent(json.id)}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${keys.secret}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: acceptBody,
+  }).catch(() => undefined);
+
+  return json.id;
+}
 
 type Check = { name: string; pass: boolean; detail: string };
 const checks: Check[] = [];
@@ -302,14 +358,16 @@ async function seed(db: pg.PoolClient) {
     [SHOP_ID, LINE, OWNER],
   ).catch(() => undefined);
 
+  const connectAcct = verifyConnectAccountId || "acct_verify_e2e";
+  const chargesEnabled = Boolean(verifyStripeReady && verifyConnectAccountId);
   await db.query(
     `insert into shop_billing (shop_id, plan, status, price_cents, gear_guardian_bps, stripe_account_id, stripe_charges_enabled, awaiting_first_real_lead)
-     values ($1, 'unlock', 'unlocked', 100, 150, 'acct_verify_e2e', true, true)
+     values ($1, 'unlock', 'unlocked', 100, 150, $2, $3, true)
      on conflict (shop_id) do update set
-       stripe_account_id = 'acct_verify_e2e',
-       stripe_charges_enabled = true,
+       stripe_account_id = excluded.stripe_account_id,
+       stripe_charges_enabled = excluded.stripe_charges_enabled,
        awaiting_first_real_lead = true`,
-    [SHOP_ID],
+    [SHOP_ID, connectAcct, chargesEnabled],
   ).catch(async () => {
     await db.query(
       `insert into shop_billing (shop_id, plan, status, price_cents)
@@ -317,9 +375,10 @@ async function seed(db: pg.PoolClient) {
        on conflict (shop_id) do nothing`,
       [SHOP_ID],
     );
-    await db.query(`update shop_billing set stripe_account_id = 'acct_verify_e2e', stripe_charges_enabled = true where shop_id = $1`, [
-      SHOP_ID,
-    ]).catch(() => undefined);
+    await db.query(
+      `update shop_billing set stripe_account_id = $2, stripe_charges_enabled = $3 where shop_id = $1`,
+      [SHOP_ID, connectAcct, chargesEnabled],
+    ).catch(() => undefined);
   });
   await db.query(`update shop_billing set twilio_number = $2 where shop_id = $1`, [SHOP_ID, LINE]).catch(() => undefined);
 
@@ -534,18 +593,37 @@ async function runHttpSuite(base: string, db: pg.PoolClient, twilioToken: string
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ slug: SLUG, leadId: microJson.leadId }),
   });
-  const depositJson = (await deposit.json()) as { available?: boolean; checkoutUrl?: string; reason?: string };
+  const depositJson = (await deposit.json()) as {
+    available?: boolean;
+    checkoutUrl?: string;
+    reason?: string;
+    sessionId?: string;
+  };
   const depositVisible =
-    depositJson.available === true && typeof depositJson.checkoutUrl === "string" && depositJson.checkoutUrl.length > 8;
-  record(
-    "Deposit hold link when Connect enabled",
-    (deposit.ok && (depositVisible || depositJson.reason === "connect_not_ready")) ||
-      deposit.status === 502 ||
-      deposit.status === 404,
-    depositVisible
-      ? "checkoutUrl present"
-      : `HTTP ${deposit.status} available=${String(depositJson.available)} reason=${depositJson.reason || "stripe_stub"}`,
-  );
+    depositJson.available === true &&
+    typeof depositJson.checkoutUrl === "string" &&
+    isStripeCheckoutUrl(depositJson.checkoutUrl);
+  const cleanUnavailable =
+    deposit.ok &&
+    depositJson.available === false &&
+    (depositJson.reason === "connect_not_ready" ||
+      depositJson.reason === "stripe_not_configured" ||
+      depositJson.reason === "stripe_hold_unavailable");
+  let depositPass = false;
+  let depositDetail = "";
+  if (verifyStripeReady && verifyConnectAccountId) {
+    depositPass = deposit.ok && depositVisible;
+    depositDetail = depositVisible
+      ? `checkout session ${depositJson.sessionId || "ok"}`
+      : `HTTP ${deposit.status} reason=${depositJson.reason || "missing_checkout"}`;
+  } else if (verifyStripeReady) {
+    depositPass = cleanUnavailable;
+    depositDetail = `reason=${depositJson.reason || "none"} connect=missing`;
+  } else {
+    depositPass = cleanUnavailable && depositJson.reason === "stripe_not_configured";
+    depositDetail = `reason=${depositJson.reason || "none"}`;
+  }
+  record("Deposit hold link when Connect enabled", depositPass, depositDetail);
 
   const billingBefore = await db.query<{ awaiting: boolean | null; sub: string | null }>(
     `select awaiting_first_real_lead as awaiting, stripe_subscription_id as sub from shop_billing where shop_id = $1`,
@@ -782,6 +860,14 @@ async function main() {
   await assertDatabaseReachable(dbUrl);
   process.env.DATABASE_URL = dbUrl;
   process.env.POSTGRES_URL = dbUrl;
+
+  verifyStripeReady = readStripeKeySet() !== null;
+  verifyConnectAccountId = verifyStripeReady ? await ensureVerifyConnectAccount() : null;
+  if (verifyStripeReady && verifyConnectAccountId) {
+    console.log(`[verify:e2e-full] Stripe test Connect account ${verifyConnectAccountId}`);
+  } else if (verifyStripeReady) {
+    console.log("[verify:e2e-full] Stripe keys set but no Connect account — deposit hold expects connect_not_ready");
+  }
 
   const skipServer = process.env.E2E_SKIP_SERVER_START === "1";
   const welcomeQuery = `setup=1&unlocked=1&phone=${encodeURIComponent(TEST_DRIVE_PHONE)}&niche=plumbing`;
