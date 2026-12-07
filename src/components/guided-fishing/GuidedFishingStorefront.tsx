@@ -7,6 +7,7 @@ import type { GuidedFishingConfig, ImageBlock, TripSelection } from '@/lib/axiom
 import { BuildYoursSectionCta } from '@/components/showcase/ShowcaseDemoChrome';
 import BookingWidget from './BookingWidget';
 import LeadCaptureForm from './LeadCaptureForm';
+import RiverCausticsBackdrop from './RiverCausticsBackdrop';
 import SyncedHeroPlayer from './SyncedHeroPlayer';
 import { Eyebrow, Media, Reveal, telHref } from './primitives';
 
@@ -68,7 +69,7 @@ function GuideRelease({
   }, [videoSrc]);
 
   return (
-    <section id="guide" className="bg-[#050507]">
+    <section id="guide" className="relative bg-[#050507]/95">
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-16 md:py-24">
         <video
           ref={videoRef}
@@ -140,7 +141,13 @@ function FeatureRow({
   );
 }
 
-export default function GuidedFishingStorefront({ initialConfig }: { initialConfig: GuidedFishingConfig }) {
+export default function GuidedFishingStorefront({
+  initialConfig,
+  carouselEmbed = false,
+}: {
+  initialConfig: GuidedFishingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { config, isPreview } = useStudioPreview(initialConfig);
   const { business, hero, stats, pricing, guide, fleet, gear, success, lead } = config;
 
@@ -149,6 +156,7 @@ export default function GuidedFishingStorefront({ initialConfig }: { initialConf
     date: '',
     anglers: Math.min(2, pricing.maxAnglers),
   }));
+  const [causticTint, setCausticTint] = useState<readonly [number, number, number]>([0.12, 0.35, 0.38]);
 
   const go = (id: string) => () => {
     haptic('tap');
@@ -157,16 +165,26 @@ export default function GuidedFishingStorefront({ initialConfig }: { initialConf
 
   return (
     <main
-      className={`min-h-screen bg-[#05070a] pb-24 font-sans text-stone-200 antialiased selection:bg-amber-300 selection:text-stone-950 md:pb-0 ${
+      className={`relative min-h-screen bg-[#050507] pb-24 font-sans text-stone-200 antialiased selection:bg-amber-300 selection:text-stone-950 md:pb-0 ${
         isPreview
           ? '[&_[data-axiom-field]]:cursor-pointer [&_[data-axiom-field]:hover]:outline-dashed [&_[data-axiom-field]:hover]:outline-1 [&_[data-axiom-field]:hover]:outline-offset-4 [&_[data-axiom-field]:hover]:outline-amber-300'
           : ''
       }`}
     >
+      <RiverCausticsBackdrop tint={causticTint} />
       {/* ───────────── Hero ───────────── */}
-      <SyncedHeroPlayer videoSrc={hero.videoSrc} posterSrc={hero.posterSrc}>
+      <SyncedHeroPlayer
+        videoSrc={hero.videoSrc}
+        posterSrc={hero.posterSrc}
+        onTintSample={setCausticTint}
+        alwaysVisible={carouselEmbed}
+      >
         <div className="mx-auto max-w-6xl px-5 pb-14 pt-8 sm:px-8 sm:pb-20">
-          <p {...field('business.name')} className="font-serif text-lg tracking-wide text-stone-50 sm:text-xl">
+          <p
+            id="brand"
+            {...field('business.name')}
+            className="font-serif text-lg tracking-wide text-stone-50 sm:text-xl"
+          >
             {business.name}
           </p>
           <div className="mt-6 max-w-3xl">
@@ -211,7 +229,7 @@ export default function GuidedFishingStorefront({ initialConfig }: { initialConf
       </SyncedHeroPlayer>
 
       {/* ───────────── Proof strip ───────────── */}
-      <section className="border-y border-white/5 bg-gradient-to-b from-[#0a0e12] to-[#05070a]">
+      <section className="relative border-y border-white/5 bg-gradient-to-b from-[#0a0e12]/90 to-[#050507]/90 backdrop-blur-[2px]">
         <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 sm:px-8 md:grid-cols-4">
           {stats.map((stat, index) => (
             <Reveal key={stat.label} delay={index * 80} className="py-8 md:py-10">
@@ -227,7 +245,7 @@ export default function GuidedFishingStorefront({ initialConfig }: { initialConf
       </section>
 
       {/* ───────────── Pricing + booking ───────────── */}
-      <section id="book" className="scroll-mt-6 bg-gradient-to-b from-[#05070a] via-[#0b1014] to-[#05070a]">
+      <section id="book" className="relative scroll-mt-6 bg-gradient-to-b from-[#050507]/95 via-[#0b1014]/90 to-[#050507]/95">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-24">
           <Reveal className="max-w-2xl">
             <Eyebrow {...field('pricing.eyebrow')}>{pricing.eyebrow}</Eyebrow>

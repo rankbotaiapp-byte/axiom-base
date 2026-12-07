@@ -7,10 +7,13 @@
 import { sheetTileUrl, sheetsForNiche, tilesForNiche, PRIMARY_NICHE } from "../../config/niche-sheets.ts";
 import { VISUAL_MODE_CUSTOM, VISUAL_STATUS_APPROVED } from "./outreach-desk.ts";
 import { findCustomLeadHero } from "./custom-lead-heroes.ts";
+import { nicheDefaultHeroConfig } from "./niche-default-heroes.ts";
+import { parseHeroStatus } from "./lead-hero-routing.ts";
 
 export type LeadHeroInput = {
   leadSlug: string;
   niche?: string | null;
+  tradeType?: string | null;
   visualMode?: string | null;
   visualStatus?: string | null;
   heroImageUrl?: string | null;
@@ -18,11 +21,13 @@ export type LeadHeroInput = {
   /** Matched against the hand-made hero table (custom-lead-heroes.ts). */
   businessName?: string | null;
   phone?: string | null;
+  heroStatus?: string | null;
 };
 
 export type LeadHero =
   | { source: "custom"; stillUrl: string; videoUrl: string; tileId?: undefined }
-  | { source: "sheet_tile"; stillUrl: string; videoUrl: ""; tileId: string }
+  | { source: "niche_default"; stillUrl: string; videoUrl: string; tileId?: undefined; overlay: true }
+  | { source: "sheet_tile"; stillUrl: string; videoUrl: string; tileId: string }
   | { source: "default"; stillUrl: ""; videoUrl: ""; tileId?: undefined };
 
 /** Hosted (https) or same-origin media only; never data: URLs or relative junk. */
@@ -57,6 +62,18 @@ export function resolveLeadHero(input: LeadHeroInput): LeadHero {
       : "";
     return { source: "custom", stillUrl: String(input.heroImageUrl).trim(), videoUrl };
   }
+  const customUrl = String(input.heroImageUrl ?? "").trim();
+  if (parseHeroStatus(input.heroStatus) === "custom_axiom_uploaded" && isRenderableHeroUrl(customUrl)) {
+    const videoUrl = isRenderableHeroUrl(input.heroVideoUrl) ? String(input.heroVideoUrl).trim() : "";
+    return { source: "custom", stillUrl: customUrl, videoUrl };
+  }
+  if (parseHeroStatus(input.heroStatus) === "auto_default_ready") {
+    const cfg = nicheDefaultHeroConfig(String(input.tradeType ?? input.niche ?? "plumbing"), "");
+    const videoUrl =
+      (isRenderableHeroUrl(input.heroVideoUrl) ? String(input.heroVideoUrl).trim() : "") || cfg.videoUrl;
+    const stillUrl = isRenderableHeroUrl(cfg.posterUrl) ? cfg.posterUrl : "";
+    return { source: "niche_default", stillUrl, videoUrl, overlay: true };
+  }
   const assigned = findCustomLeadHero({ businessName: input.businessName, phone: input.phone });
   if (assigned) return { source: "custom", stillUrl: assigned.stillUrl, videoUrl: "" };
   const niche = sheetsForNiche(input.niche).length ? String(input.niche) : PRIMARY_NICHE;
@@ -64,5 +81,6 @@ export function resolveLeadHero(input: LeadHeroInput): LeadHero {
   const sheet = sheetsForNiche(niche)[0];
   if (!tiles.length || !sheet) return { source: "default", stillUrl: "", videoUrl: "" };
   const tile = tiles[stableIndex(input.leadSlug || "lead", tiles.length)]!;
-  return { source: "sheet_tile", stillUrl: sheetTileUrl(tile, sheet.niche), videoUrl: "", tileId: tile.id };
+  const still = sheetTileUrl(tile, sheet.niche);
+  return { source: "sheet_tile", stillUrl: still, videoUrl: "", tileId: tile.id };
 }

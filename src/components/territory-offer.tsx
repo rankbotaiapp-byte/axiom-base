@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { NicheStorefront, type StorefrontStaff } from "@/components/niche-storefront";
 import { GearGuardianCheckout } from "@/components/gear-guardian-checkout";
@@ -69,7 +69,7 @@ export function LeadTerritory({
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [namedDollars, setNamedDollars] = useState("1");
   const [namingPlan, setNamingPlan] = useState(false);
-  const navigate = useNavigate();
+  const router = useRouter();
 
   useEffect(() => {
     let cancelled = false;
@@ -93,11 +93,8 @@ export function LeadTerritory({
         if (cancelled) return;
         if (settled.shop?.slug) {
           window.dispatchEvent(new CustomEvent("axiom-tactile", { detail: { cue: "stripe" } }));
-          await navigate({
-            to: "/$shopSlug",
-            params: { shopSlug: settled.shop.slug },
-            search: settled.shop.created ? { tour: true } : {},
-          });
+          const tour = settled.shop.created ? "?tour=true" : "";
+          router.push(`/${settled.shop.slug}${tour}`);
           return;
         }
         const next = await getLeadPreview({ data: leadSlug });
@@ -395,7 +392,7 @@ export function LeadTerritory({
         isOpen={showWelcomeModal}
         onClose={() => {
           setShowWelcomeModal(false);
-          void navigate({ to: "/onboard" });
+          router.push("/onboard");
         }}
         shopName={lead.businessName || businessName}
       />

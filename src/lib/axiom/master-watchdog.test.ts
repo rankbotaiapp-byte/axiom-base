@@ -152,7 +152,7 @@ test("0120 migration, cron, vercel hobby schedule, and /master wiring", () => {
   const card = readFileSync(join(root, "src/components/master/MasterWatchdogCard.tsx"), "utf8");
   assert.match(card, /Run Sweep Now/);
   assert.match(card, /\/api\/master\/watchdog/);
-  const dash = readFileSync(join(root, "src/components/axiom/MasterAdminDashboard.tsx"), "utf8");
+  const dash = readFileSync(join(root, "src/components/master/MasterAdminDashboard.tsx"), "utf8");
   assert.match(dash, /MasterWatchdogCard/);
   const server = readFileSync(join(root, "src/lib/axiom/master-watchdog.server.ts"), "utf8");
   assert.match(server, /refreshExpiringSocialTokens/);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import type { IntakeQuestion, TenantStorefrontConfig } from "@/lib/schemas/tenant";
 import { SmsConsentField } from "@/components/legal/SmsConsentField";
+import { JOB_LEAD_TIME_WINDOWS } from "@/lib/axiom/storefront-job-lead";
+import { compressImageFileToDataUrl } from "@/lib/axiom/client-image-compress";
 
 export type LeadIntakePayload = {
   tenantId: string;
@@ -17,6 +19,7 @@ export type LeadIntakePayload = {
 };
 
 type DrawerStatus = "idle" | "sending" | "sent" | "error";
+type FunnelStep = 1 | 2;
 
 type ConversionDrawerProps = {
   open: boolean;
@@ -59,8 +62,18 @@ function seedAnswers(config: TenantStorefrontConfig, serviceId: string | null, u
 export function ConversionDrawer({ open, onClose, config, serviceId = null, urgency = false }: ConversionDrawerProps) {
   const titleId = useId();
   const { conversion } = config;
-  const [name, setName] = useState("");
+  const useSpeedFunnel = true;
+  const [step, setStep] = useState<FunnelStep>(1);
+  const [leadId, setLeadId] = useState("");
+  const [issue, setIssue] = useState("");
   const [phone, setPhone] = useState("");
+  const [zipOrCity, setZipOrCity] = useState("");
+  const [timeWindow, setTimeWindow] = useState<(typeof JOB_LEAD_TIME_WINDOWS)[number]>(JOB_LEAD_TIME_WINDOWS[0]);
+  const [triageRef, setTriageRef] = useState("");
+  const [depositUrl, setDepositUrl] = useState<string | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+
+  const [name, setName] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<DrawerStatus>("idle");
@@ -68,11 +81,19 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
 
   useEffect(() => {
     if (!open) return;
+    setStep(1);
+    setLeadId("");
+    setIssue("");
+    setPhone("");
+    setZipOrCity(conversion.serviceCities[0] || "");
+    setTimeWindow(urgency ? JOB_LEAD_TIME_WINDOWS[0] : JOB_LEAD_TIME_WINDOWS[1]);
+    setTriageRef("");
     setAnswers(seedAnswers(config, serviceId, urgency));
+    setName("");
     setSmsConsent(false);
     setStatus("idle");
     setError("");
-  }, [open, config, serviceId, urgency]);
+  }, [open, config, serviceId, urgency, conversion.serviceCities]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,34 +105,153 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
   }, [open, onClose]);
 
   const modeCopy = useMemo(() => {
-    if (conversion.mode === "instant-booking") return "Hold a visit window. We'll confirm by phone.";
-    if (conversion.mode === "quote-request") return "Tell us the job. We'll send a written quote.";
-    return urgency ? "Emergency desk. A dispatcher calls you back." : "Book a visit, or flag it for dispatch.";
-  }, [conversion.mode, urgency]);
+    if (step === 1) return "Step 1 of 2 — we'll save your number so dispatch can call back even if you close this page.";
+    return "Step 2 — lock a window. Photo optional for a faster estimate.";
+  }, [step]);
 
   if (!open) return null;
 
-  function setAnswer(id: string, value: string) {
-    setAnswers((current) => ({ ...current, [id]: value }));
-  }
-
-  function missingRequired(): string | null {
-    if (name.trim().length < 2) return "Add your name.";
-    if (phone.replace(/\D/g, "").length < 7) return "Add a phone number we can call.";
-    for (const question of conversion.intakeQuestions) {
-      if (!question.required) continue;
-      if (!answers[question.id]?.trim()) return `Answer “${question.label}”.`;
-    }
-    return null;
-  }
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const problem = missingRequired();
-    if (problem) {
+  async function onPhotoPick(file: File | null) {
+    if (!file) return;
+    setStatus("sending");
+    setError("");
+    try {
+      const imageDataUrl = await compressImageFileToDataUrl(file);
+      const res = await fetch("/api/storefront/photo-triage", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slug: config.slug,
+          niche: config.licenseBadge,
+          imageDataUrl,
+        }),
+      });
+      const body = (await res.json()) as { ok?: boolean; ref?: string; error?: string };
+      if (!res.ok || !body.ok || !body.ref) {
+        setStatus("error");
+        setError(body.error || "Photo upload failed.");
+        return;
+      }
+      setTriageRef(body.ref);
+      setStatus("idle");
+    } catch {
       setStatus("error");
-      setError(problem);
+      setError("Photo upload failed. You can still lock a time window.");
+    }
+  }
+
+  async function onSubmitStep1(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (issue.trim().length < 3) {
+      setStatus("error");
+      setError("Describe the issue in a few words.");
       return;
+    }
+    if (phone.replace(/\D/g, "").length < 7) {
+      setStatus("error");
+      setError("Add a mobile number.");
+      return;
+    }
+    if (zipOrCity.trim().length < 2) {
+      setStatus("error");
+      setError("Add ZIP or city.");
+      return;
+    }
+    setStatus("sending");
+    setError("");
+    try {
+      const response = await fetch("/api/leads/micro-commit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slug: config.slug,
+          tenantId: config.tenantId,
+          mode: conversion.mode,
+          phone: phone.trim(),
+          issue: issue.trim(),
+          zipOrCity: zipOrCity.trim(),
+          isSimulated: false,
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        leadId?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !body?.ok || !body.leadId) {
+        setStatus("error");
+        setError(body?.error || "Could not save your request.");
+        return;
+      }
+      setLeadId(body.leadId);
+      setStep(2);
+      setStatus("idle");
+    } catch {
+      setStatus("error");
+      setError("Check your connection and try again.");
+    }
+  }
+
+  async function onSubmitStep2(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!leadId) {
+      setStep(1);
+      return;
+    }
+    setStatus("sending");
+    setError("");
+    try {
+      const response = await fetch("/api/leads/slot-lock", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slug: config.slug,
+          leadId,
+          timeWindow,
+          triageRef: triageRef || undefined,
+          isSimulated: false,
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || !body?.ok) {
+        setStatus("error");
+        setError(body?.error || "Could not lock that window.");
+        return;
+      }
+      const depositRaw = await fetch("/api/leads/deposit-hold", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug: config.slug, leadId, isSimulated: false }),
+      })
+        .then((res) => res.json() as Promise<{ available?: boolean; checkoutUrl?: string }>)
+        .catch(() => null);
+      const checkoutUrl = depositRaw?.available && depositRaw.checkoutUrl ? depositRaw.checkoutUrl : null;
+      if (checkoutUrl) setDepositUrl(checkoutUrl);
+      setStatus("sent");
+    } catch {
+      setStatus("error");
+      setError("Check your connection and try again.");
+    }
+  }
+
+  async function onSubmitLegacy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (name.trim().length < 2) {
+      setStatus("error");
+      setError("Add your name.");
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 7) {
+      setStatus("error");
+      setError("Add a phone number we can call.");
+      return;
+    }
+    for (const question of conversion.intakeQuestions) {
+      if (question.required && !answers[question.id]?.trim()) {
+        setStatus("error");
+        setError(`Answer “${question.label}”.`);
+        return;
+      }
     }
     const payload: LeadIntakePayload = {
       tenantId: config.tenantId,
@@ -166,9 +306,13 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
               {urgency ? "Emergency" : conversion.mode.replace("-", " ")}
             </p>
             <h2 id={titleId} className="mt-1 text-xl font-semibold tracking-tight">
-              {urgency ? conversion.emergencyCtaLabel : conversion.primaryCtaLabel}
+              {step === 1
+                ? urgency
+                  ? conversion.emergencyCtaLabel
+                  : conversion.primaryCtaLabel
+                : "Lock your time window"}
             </h2>
-            <p className="mt-1 text-sm text-white/70">{modeCopy}</p>
+            <p className="mt-1 text-sm text-white/70">{useSpeedFunnel ? modeCopy : "Tell us how to reach you."}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full border border-white/15 px-3 py-1 text-sm">
             Close
@@ -179,20 +323,134 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
           <span className="text-xs uppercase tracking-[0.16em] text-white/55">Call the desk</span>
           <span className="font-semibold text-[var(--primaryAccent)]">{conversion.displayPhone}</span>
         </a>
-        <p className="mt-2 text-xs text-white/55">{conversion.serviceCities.join(" · ")}</p>
 
         {status === "sent" ? (
           <div className="mt-5 rounded-xl border border-[var(--primaryAccent)]/40 bg-[#050507] p-4">
-            <p className="text-lg font-semibold">Request received.</p>
+            <p className="text-lg font-semibold">You&apos;re on the board.</p>
             <p className="mt-1 text-sm text-white/70">
-              {config.businessName} has it. If this is urgent, call {conversion.displayPhone}.
+              {config.businessName} is reviewing your {timeWindow || "request"}. Call {conversion.displayPhone} if this
+              is urgent.
             </p>
+            {depositUrl ? (
+              <a
+                href={depositUrl}
+                className="mt-3 block w-full rounded-full border border-[var(--primaryAccent)] px-4 py-3 text-center text-sm font-semibold text-[var(--primaryAccent)]"
+              >
+                Optional: deposit hold to jump the line
+              </a>
+            ) : null}
             <button type="button" onClick={onClose} className="mt-4 w-full rounded-full bg-[var(--primaryAccent)] px-4 py-3 font-semibold text-[#050507]">
               Done
             </button>
           </div>
+        ) : useSpeedFunnel ? (
+          step === 1 ? (
+            <form className="mt-5 space-y-3" onSubmit={onSubmitStep1}>
+              <label className="block text-sm">
+                <span className="mb-1 block text-white/70">What do you need?</span>
+                <textarea
+                  required
+                  value={issue}
+                  rows={3}
+                  onChange={(event) => setIssue(event.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-[#050507] px-3 py-3 outline-none focus:border-[var(--primaryAccent)]"
+                  placeholder="Leak under sink, no heat, breaker keeps tripping…"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block text-white/70">Mobile</span>
+                <input
+                  required
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  autoComplete="tel"
+                  inputMode="tel"
+                  type="tel"
+                  className="w-full rounded-xl border border-white/10 bg-[#050507] px-3 py-3 outline-none focus:border-[var(--primaryAccent)]"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block text-white/70">ZIP or city</span>
+                <input
+                  required
+                  value={zipOrCity}
+                  onChange={(event) => setZipOrCity(event.target.value)}
+                  autoComplete="postal-code"
+                  className="w-full rounded-xl border border-white/10 bg-[#050507] px-3 py-3 outline-none focus:border-[var(--primaryAccent)]"
+                />
+              </label>
+              {status === "error" ? (
+                <p role="alert" className="rounded-xl border border-[var(--secondaryAccent)]/50 bg-[#050507] px-3 py-2 text-sm text-[var(--secondaryAccent)]">
+                  {error}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={status === "sending"}
+                className="w-full rounded-full bg-[var(--primaryAccent)] px-4 py-3 font-semibold text-[#050507] disabled:opacity-60"
+              >
+                {status === "sending" ? "Saving…" : "Continue — save my spot"}
+              </button>
+            </form>
+          ) : (
+            <form className="mt-5 space-y-3" onSubmit={onSubmitStep2}>
+              <fieldset className="text-sm">
+                <legend className="mb-2 text-white/70">Pick a window</legend>
+                <div className="grid gap-2">
+                  {JOB_LEAD_TIME_WINDOWS.map((option) => (
+                    <label
+                      key={option}
+                      className="flex cursor-pointer items-center justify-between rounded-xl border px-3 py-3"
+                      style={{
+                        borderColor: timeWindow === option ? "var(--primaryAccent)" : "rgba(255,255,255,0.1)",
+                        background: timeWindow === option ? "color-mix(in srgb, var(--primaryAccent) 12%, #050507)" : "#050507",
+                      }}
+                    >
+                      <span>{option}</span>
+                      <input
+                        type="radio"
+                        name="timeWindow"
+                        checked={timeWindow === option}
+                        onChange={() => setTimeWindow(option)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <input
+                  ref={photoRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(event) => void onPhotoPick(event.target.files?.[0] ?? null)}
+                />
+                <button
+                  type="button"
+                  onClick={() => photoRef.current?.click()}
+                  className="w-full rounded-xl border border-dashed border-white/20 px-3 py-3 text-sm text-white/80"
+                >
+                  {triageRef ? "Photo attached for estimate" : "Snap a photo for instant estimate (optional)"}
+                </button>
+              </div>
+              <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />
+              {status === "error" ? (
+                <p role="alert" className="rounded-xl border border-[var(--secondaryAccent)]/50 bg-[#050507] px-3 py-2 text-sm text-[var(--secondaryAccent)]">
+                  {error}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={status === "sending"}
+                className="w-full rounded-full bg-[var(--primaryAccent)] px-4 py-3 font-semibold text-[#050507] disabled:opacity-60"
+              >
+                {status === "sending" ? "Locking…" : "Lock this window"}
+              </button>
+            </form>
+          )
         ) : (
-          <form className="mt-5 space-y-3" onSubmit={onSubmit}>
+          <form className="mt-5 space-y-3" onSubmit={onSubmitLegacy}>
             <label className="block text-sm">
               <span className="mb-1 block text-white/70">Name</span>
               <input
@@ -219,7 +477,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
                 key={question.id}
                 question={question}
                 value={answers[question.id] ?? ""}
-                onChange={(value) => setAnswer(question.id, value)}
+                onChange={(value) => setAnswers((current) => ({ ...current, [question.id]: value }))}
               />
             ))}
             <SmsConsentField checked={smsConsent} onChange={setSmsConsent} />

@@ -24,7 +24,7 @@ export const MASTER_HERO_DEFAULTS: Record<MasterCategoryId, MasterHeroDefault> =
   "automotive-mobile": {
     id: "automotive-mobile",
     title: "Automotive & Mobile Services",
-    src: "/media/auto-hero-animation.mp4",
+    src: "/media/infrastructure-hero-animation.mp4",
     loopTailTrimSec: LOOP_TAIL_TRIM_SEC,
   },
   "residential-outdoor": {
@@ -48,7 +48,7 @@ export const MASTER_HERO_DEFAULTS: Record<MasterCategoryId, MasterHeroDefault> =
   "specialty-local": {
     id: "specialty-local",
     title: "Specialty & Local Niche Markets",
-    src: "/media/locksmith-hero-animation.mp4",
+    src: "/media/infrastructure-hero-animation.mp4",
     loopTailTrimSec: LOOP_TAIL_TRIM_SEC,
   },
 };

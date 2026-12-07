@@ -294,19 +294,27 @@ export async function drainOutreachQueue(sql: Sql, origin = ""): Promise<{ relea
       }
       const [first, ...rest] = pending;
       if (first) {
-        const result = await deliverOutreachMessage({
-          channel,
-          to: first.to,
-          subject: first.subject,
-          body: first.body,
-          heroUrl: first.heroUrl,
-          previewUrl: first.previewUrl,
-          businessName: first.businessName,
-        });
-        if (result.status === "sent") delivered.push(first.leadSlug);
-        else {
+        const { destinationSuppressed } = await import("./outreach-suppression.server");
+        const phone = channel === "sms" ? first.to : "";
+        const email = channel === "email" ? first.to : "";
+        if (await destinationSuppressed(sql, { leadSlug: first.leadSlug, phone, email })) {
           failed += 1;
-          notes.push(`${first.leadSlug}: ${result.detail || result.status}`);
+          notes.push(`${first.leadSlug}: suppressed`);
+        } else {
+          const result = await deliverOutreachMessage({
+            channel,
+            to: first.to,
+            subject: first.subject,
+            body: first.body,
+            heroUrl: first.heroUrl,
+            previewUrl: first.previewUrl,
+            businessName: first.businessName,
+          });
+          if (result.status === "sent") delivered.push(first.leadSlug);
+          else {
+            failed += 1;
+            notes.push(`${first.leadSlug}: ${result.detail || result.status}`);
+          }
         }
       }
       if (rest.length > 0) {

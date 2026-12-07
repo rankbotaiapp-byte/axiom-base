@@ -29,9 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RogueRiverFishingPage() {
-  const config = await loadConfig();
-
+function StorefrontBody({
+  config,
+  carouselEmbed,
+}: {
+  config: GuidedFishingConfig;
+  carouselEmbed?: boolean;
+}) {
   const { business, pricing, seo } = config;
   const digits = business.phone.replace(/\D/g, "");
   const jsonLd = {
@@ -52,18 +56,36 @@ export default async function RogueRiverFishingPage() {
   };
 
   return (
+    <div style={{ ["--font-serif" as string]: '"Fraunces", Georgia, "Times New Roman", serif' }}>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <GuidedFishingStorefront initialConfig={config} carouselEmbed={carouselEmbed} />
+    </div>
+  );
+}
+
+export default async function RogueRiverFishingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ embed?: string }>;
+}) {
+  const config = await loadConfig();
+  const sp = await searchParams;
+  const embed = sp.embed === "1";
+
+  if (embed) {
+    return <StorefrontBody config={config} carouselEmbed />;
+  }
+
+  return (
     <ShowcaseDemoChrome slug="rogue-river-fishing">
-      <div style={{ ["--font-serif" as string]: '"Fraunces", Georgia, "Times New Roman", serif' }}>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-        />
-        <GuidedFishingStorefront initialConfig={config} />
-      </div>
+      <StorefrontBody config={config} />
     </ShowcaseDemoChrome>
   );
 }

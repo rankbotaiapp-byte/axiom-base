@@ -12,6 +12,8 @@ export default function LandingV2Frame() {
       title="AXIOM"
       src={src}
       className="fixed inset-0 z-[80] h-[100dvh] w-full border-0 bg-[#050507]"
+      referrerPolicy="strict-origin-when-cross-origin"
+      allow="fullscreen"
     />
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bot,
   CalendarCheck,
@@ -35,7 +36,7 @@ type AxiomPublicLandingProps = {
 
 /** Cinematic public landing: freeze-pan leopard, holo glass, 3D pricing, `/start` funnel. */
 export function AxiomPublicLanding({ headerSlot, leadName = "" }: AxiomPublicLandingProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [leavingHero, setLeavingHero] = useState(false);
 
@@ -51,7 +52,7 @@ export function AxiomPublicLanding({ headerSlot, leadName = "" }: AxiomPublicLan
     rememberLandingPlan(plan === "lifetime" ? "lifetime" : "trial");
     setLeavingHero(true);
     await new Promise((resolve) => window.setTimeout(resolve, reduceMotion ? 80 : 420));
-    await navigate({ to: "/start", search: { plan: startPlan(plan) } });
+    router.push(`/start?plan=${encodeURIComponent(startPlan(plan))}`);
   }
 
   return (
@@ -237,10 +238,10 @@ export function AxiomPublicLanding({ headerSlot, leadName = "" }: AxiomPublicLan
               </p>
             </div>
             <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Corporate">
-              <Link to="/terms" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
+              <Link href="/terms" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
                 Terms
               </Link>
-              <Link to="/privacy" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
+              <Link href="/privacy" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
                 Privacy
               </Link>
               <a
@@ -249,7 +250,7 @@ export function AxiomPublicLanding({ headerSlot, leadName = "" }: AxiomPublicLan
               >
                 Contact
               </a>
-              <Link to="/login" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
+              <Link href="/login" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">
                 Login
               </Link>
               <a href="#how" className="inline-flex h-11 items-center text-muted transition-colors hover:text-fg">

@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getGuidedFishingConfig } from '@/lib/axiom/guided-fishing/getTenantConfig';
+import { getGuidedHuntingConfig } from '@/lib/axiom/guided-hunting/getTenantConfig';
+import type { GuidedFishingConfig } from '@/lib/axiom/guided-fishing/types';
+import type { GuidedHuntingConfig } from '@/lib/axiom/guided-hunting/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,7 +44,20 @@ export async function POST(request: Request) {
   // Honeypot: bots fill the hidden "company" field. Pretend success, send nothing.
   if (clean(body.company, 100)) return NextResponse.json({ ok: true });
 
-  const config = await getGuidedFishingConfig(clean(body.tenantId, 64));
+  const tenantId = clean(body.tenantId, 64);
+  const moduleHint = clean(body.module, 32).toLowerCase();
+
+  type StorefrontConfig = GuidedFishingConfig | GuidedHuntingConfig;
+  let config: StorefrontConfig | null = null;
+  let module: 'guided-fishing' | 'guided-hunting' = 'guided-fishing';
+
+  if (moduleHint === 'guided-hunting' || tenantId === 'rogue-hunting-guides') {
+    config = await getGuidedHuntingConfig(tenantId);
+    module = 'guided-hunting';
+  } else {
+    config = await getGuidedFishingConfig(tenantId);
+    module = 'guided-fishing';
+  }
   if (!config) return NextResponse.json({ ok: false, error: 'Unknown business.' }, { status: 404 });
 
   const name = clean(body.name, 80);
@@ -60,28 +76,49 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Please fix the highlighted fields.', fields: errors }, { status: 422 });
   }
 
-  // Trip details: price and name come from tenant config, never from the client.
-  const trip = (body.trip ?? null) as Record<string, unknown> | null;
-  const tier = trip ? config.pricing.tiers.find((t) => t.id === clean(trip.tierId, 64)) : undefined;
-  const date = trip ? clean(trip.date, 10) : '';
-  const anglers = trip ? Math.min(Math.max(Math.trunc(Number(trip.anglers)) || 1, 1), config.pricing.maxAnglers) : 1;
+  const tripPayload =
+    module === 'guided-hunting'
+      ? ((body.hunt ?? null) as Record<string, unknown> | null)
+      : ((body.trip ?? null) as Record<string, unknown> | null);
 
-  const event = {
-    event: 'lead.created',
-    module: 'guided-fishing',
-    tenantId: config.tenantId,
-    businessName: config.business.name,
-    lead: { name, phone, email: email || null, message: message || null },
-    trip: tier
+  const tier = tripPayload ? config.pricing.tiers.find((t) => t.id === clean(tripPayload.tierId, 64)) : undefined;
+
+  const bookingDetail =
+    module === 'guided-hunting' && tier
       ? {
           tierId: tier.id,
           tierName: tier.name,
           price: tier.price,
           priceIsFrom: Boolean(tier.priceSuffix),
-          date: ISO_DATE.test(date) ? date : null,
-          anglers,
+          startDate: ISO_DATE.test(clean(tripPayload?.startDate, 10)) ? clean(tripPayload?.startDate, 10) : null,
+          endDate: ISO_DATE.test(clean(tripPayload?.endDate, 10)) ? clean(tripPayload?.endDate, 10) : null,
+          party: Math.min(
+            Math.max(Math.trunc(Number(tripPayload?.party)) || 1, 1),
+            (config as GuidedHuntingConfig).pricing.maxHunters,
+          ),
+          flexible: tripPayload?.flexible === true,
         }
-      : null,
+      : tier
+        ? {
+            tierId: tier.id,
+            tierName: tier.name,
+            price: tier.price,
+            priceIsFrom: Boolean(tier.priceSuffix),
+            date: ISO_DATE.test(clean(tripPayload?.date, 10)) ? clean(tripPayload?.date, 10) : null,
+            anglers: Math.min(
+              Math.max(Math.trunc(Number(tripPayload?.anglers)) || 1, 1),
+              (config as GuidedFishingConfig).pricing.maxAnglers,
+            ),
+          }
+        : null;
+
+  const event = {
+    event: 'lead.created',
+    module,
+    tenantId: config.tenantId,
+    businessName: config.business.name,
+    lead: { name, phone, email: email || null, message: message || null },
+    ...(module === 'guided-hunting' ? { hunt: bookingDetail } : { trip: bookingDetail }),
     consent: {
       sms: smsConsent,
       // Stored with the lead so there is a record of exactly what the visitor agreed to.

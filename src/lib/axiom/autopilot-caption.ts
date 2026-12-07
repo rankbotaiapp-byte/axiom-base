@@ -117,8 +117,17 @@ export function stripContactDetails(text: string): string {
   return text.replace(PHONE_RE, " ").replace(EMAIL_RE, " ").replace(/\s+/g, " ").trim();
 }
 
+/** GBP post body: no phones, emails, or URLs (CTA button carries the book link). */
+export function stripUrlsAndPhones(text: string): string {
+  return stripContactDetails(text)
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/\bwww\.\S+/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function gbpSafeSummary(caption: string): string {
-  return stripContactDetails(caption).slice(0, GBP_CAPTION_MAX);
+  return stripUrlsAndPhones(caption).slice(0, GBP_CAPTION_MAX);
 }
 
 export function captionHasProofAtoms(caption: string, input: ProofCaptionInput): boolean {

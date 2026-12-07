@@ -48,9 +48,9 @@ describe("hero film directory", () => {
     );
     assert.equal(isCatalogHeroUrl("/media/heroes/auto-repair.mp4"), false);
     assert.equal(isCatalogHeroUrl("/media/master-defaults/otter-loop.mp4"), true);
-    assert.equal(isCatalogHeroUrl("/media/auto-hero-animation.mp4"), true);
+    assert.equal(isCatalogHeroUrl("/media/infrastructure-hero-animation.mp4"), true);
     assert.equal(isCatalogHeroUrl("/media/auto/hero-animation.mp4"), true);
-    assert.equal(heroStem("auto-hero-animation.mp4"), "auto hero animation");
+    assert.equal(heroStem("infrastructure-hero-animation.mp4"), "infrastructure hero animation");
   });
 
   it("keeps the named animations on their niches", () => {
@@ -66,7 +66,7 @@ describe("hero film directory", () => {
   it("lets a shop upload or a tenant pin beat the niche film and a browser override", () => {
     const upload = "/api/hero-video/shop_1?v=2";
     const pin = "/media/plumbers-hero-animation.mp4";
-    const nicheFilm = "/media/electrician-hero-animation.mp4";
+    const nicheFilm = "/media/infrastructure-hero-animation.mp4";
     const browserPick = "/media/infrastructure-hero-animation.mp4";
     assert.equal(resolveHeroMedia({ niche: "electrical", heroImageUrl: "", heroVideoUrl: upload }).videoUrl, upload);
     assert.equal(resolveHeroMedia({ niche: "electrical", heroImageUrl: "", heroVideoUrl: pin }).videoUrl, pin);
@@ -83,7 +83,7 @@ describe("hero film directory", () => {
     const missing = {
       dataset: {} as DOMStringMap,
       currentSrc: "",
-      src: "/media/auto-hero-animation.mp4",
+      src: "/media/infrastructure-hero-animation.mp4",
       play() {
         return Promise.resolve();
       },

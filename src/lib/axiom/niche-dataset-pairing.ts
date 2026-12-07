@@ -11,6 +11,7 @@ import {
   type CatalogNiche,
 } from "../../config/catalog.ts";
 import { nicheForLead } from "./directory.ts";
+import { nicheDefaultHeroConfig } from "./niche-default-heroes.ts";
 import { deskPreviewPath } from "./funnel.ts";
 import { demoPlatePath } from "./branded-demo-url.ts";
 import type { ShopNiche } from "./types.ts";
@@ -46,20 +47,20 @@ const SPECIAL_LOOP_BINDINGS: Partial<
   },
   // Electrical outreach uses the electrician film (not the locksmith catalog default).
   electrical: {
-    primary: "electrician-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    primary: "infrastructure-hero-animation.mp4",
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   fabrication: {
     primary: "infrastructure-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   auto: {
-    primary: "auto-hero-animation.mp4",
-    alternates: ["cleaner-hero-animation.mp4"],
+    primary: "infrastructure-hero-animation.mp4",
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
   taxidermy: {
     primary: "infrastructure-hero-animation.mp4",
-    alternates: ["locksmith-hero-animation.mp4"],
+    alternates: ["infrastructure-hero-animation.mp4"],
   },
 };
 
@@ -158,6 +159,7 @@ function locationLine(record: DatasetBusinessRecord): string {
 export function pairDatasetToNichePreview(record: DatasetBusinessRecord): PersonalizedLeadPreview {
   const niche = resolveCatalogNiche(nicheForLead(record.tradeType, record.tradeLabel ?? ""));
   const binding = verifiedLoopBinding(niche);
+  const defaultHero = nicheDefaultHeroConfig(record.tradeType, record.tradeLabel ?? "");
   const row = CATALOG_BY_ID[niche];
   const businessName = cleanLine(record.businessName, 80) || row.defaultName;
   const phone = cleanLine(record.phone, 40);
@@ -179,9 +181,9 @@ export function pairDatasetToNichePreview(record: DatasetBusinessRecord): Person
     templateNiche: niche,
     templateName: row.defaultName,
     tagline,
-    heroVideoUrl: binding.primaryLoop,
+    heroVideoUrl: defaultHero.videoUrl || binding.primaryLoop,
     alternateLoops: binding.alternateLoops,
-    heroStillUrl: demoPlatePath({
+    heroStillUrl: defaultHero.posterUrl || demoPlatePath({
       businessName,
       niche,
       slot: "hero",

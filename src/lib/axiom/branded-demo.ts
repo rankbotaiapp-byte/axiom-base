@@ -22,7 +22,7 @@ import type { DemoPlateSlot } from "./branded-demo-url.ts";
 export { resolveDemoLoop } from "./branded-demo-loop.ts";
 
 const FALLBACK_STILLS = [
-  "/media/heroes/contractor.jpg",
+  "/media/hero-poster.jpg",
   DEFAULT_PROOF_BAY_SVG,
   DEFAULT_PROOF_FINISH_SVG,
 ] as const;

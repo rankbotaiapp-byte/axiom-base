@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { OutreachTenantPage } from "@/components/shop-film-stage";
 import { DemoRetentionStack } from "@/components/demo-retention-stack";
 import { catalogCardStill, defaultNicheFilm, isCatalogNiche } from "@/config/catalog";
@@ -135,7 +135,7 @@ export function OutreachStorefront({
           ) : (
             <>
               <button type="button">{actions?.primaryCta ?? "Book"}</button>
-              <Link to="/onboard" search={{ niche }}>
+              <Link href={`/onboard?niche=${encodeURIComponent(niche)}`}>
                 Use this as my shop
               </Link>
             </>

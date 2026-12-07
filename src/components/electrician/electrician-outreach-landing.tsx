@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { BadgeCheck, Bolt, Phone, Zap } from "lucide-react";
 import { OutreachCheckoutModal } from "@/components/plumbing/outreach-checkout-modal";
+import { TradeOutreachUnlockStrip } from "@/components/storefront/TradeOutreachUnlockStrip";
 import { StorefrontHelpFab } from "@/components/storefront/StorefrontHelpFab";
 import { LEAD_STORAGE_KEY } from "@/lib/axiom/funnel";
 import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import {
   DEFAULT_ELECTRICIAN_OUTREACH,
+  ELECTRICIAN_UNLOCK_CTA,
   electricianHeroDefaults,
   liveCallHref,
   mergeElectricianHero,
@@ -15,6 +17,10 @@ import {
   type ElectricianOutreachConfig,
   type OutreachTenant,
 } from "@/lib/axiom/electrician-outreach";
+import {
+  electricalNameplateCopy,
+  electricalNameplateOverlayStyle,
+} from "@/lib/axiom/landing-preview";
 import { ElectricianHero } from "./ElectricianHero";
 import "./electrician-outreach.css";
 
@@ -40,6 +46,11 @@ export function ElectricianOutreachLanding({
         ...config.hero,
         businessName: tenant.business || config.hero.businessName || electricianHeroDefaults.businessName,
         phone: tenant.phone || config.hero.phone,
+        nameplateText: electricalNameplateCopy(
+          tenant.business || config.hero.businessName || "",
+          tenant.phone || config.hero.phone || "",
+        ),
+        nameplateOverlayStyle: electricalNameplateOverlayStyle(),
       }),
     [config.hero, tenant.business, tenant.hero, tenant.phone],
   );
@@ -129,7 +140,15 @@ export function ElectricianOutreachLanding({
   }
 
   return (
-    <div className="eo-root">
+    <div className="eo-root relative">
+      <TradeOutreachUnlockStrip
+        slug={tenant.slug}
+        businessName={hero.businessName}
+        phone={hero.phone}
+        city={tenant.city}
+        niche="electrical"
+        unlockLabel={ELECTRICIAN_UNLOCK_CTA}
+      />
       <div className="eo-grid" aria-hidden="true" />
       <header className="eo-header">
         <div className="eo-bar">

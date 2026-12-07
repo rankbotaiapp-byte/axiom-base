@@ -108,10 +108,10 @@ test("auto and wildlife niches use the new animation loops", () => {
   assert.equal(uploaded.source, "studio");
   assert.equal(uploaded.hero_video_url, "/api/hero-video/shop_demo?v=4");
   const scanned = heroAnimationsFromNames([
-    "auto-hero-animation.mp4",
+    "infrastructure-hero-animation.mp4",
     "leopard-hero-animation.mp4",
-    "auto-hero-animation.mp4",
-    "auto-hero-animation.mp4.mp4",
+    "infrastructure-hero-animation.mp4",
+    "infrastructure-hero-animation.mp4.mp4",
     "leapard-hero-aniation.mp4.mp4",
     "guide.mp4",
     "hunting-guide.mp4",
@@ -119,8 +119,8 @@ test("auto and wildlife niches use the new animation loops", () => {
   assert.deepEqual(scanned.map((row) => row.label), ["Auto", "Leopard"]);
   assert.equal(scanned.every((row) => row.url.endsWith("-hero-animation.mp4")), true);
   assert.equal(heroAnimationLabel("snow-cat-hero-animation.mp4"), "Snow Cat");
-  assert.equal(isHeroAnimationFile("auto-hero-animation.mp4"), true);
-  assert.equal(isHeroAnimationFile("auto-hero-animation.mp4.mp4"), false);
+  assert.equal(isHeroAnimationFile("infrastructure-hero-animation.mp4"), true);
+  assert.equal(isHeroAnimationFile("infrastructure-hero-animation.mp4.mp4"), false);
   assert.equal(isHeroAnimationFile("leopard.mp4"), false);
   const library = mediaLibrary();
   assert.equal(library.some((row) => row.url === AUTO_HERO_ANIMATION), true);
@@ -133,7 +133,7 @@ test("a shop film is used when the studio has not published", () => {
   const selection = resolveHeroSelection({
     draft: null,
     shopVideoUrl: "/api/hero-video/shop_demo?v=1",
-    fallbackVideoUrl: "/media/electrician-hero-animation.mp4",
+    fallbackVideoUrl: "/media/infrastructure-hero-animation.mp4",
     shopTagline: "The book stays open",
   });
   assert.equal(selection.source, "shop");

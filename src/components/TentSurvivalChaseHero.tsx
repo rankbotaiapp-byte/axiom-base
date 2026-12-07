@@ -1,6 +1,6 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -433,7 +433,7 @@ export function TentSurvivalChaseHero() {
               <Button variant="accent" onClick={resetSprint}>
                 Replay sprint
               </Button>
-              <Link to="/" className="tent-link">
+              <Link href="/" className="tent-link">
                 Visit storefront
               </Link>
             </>

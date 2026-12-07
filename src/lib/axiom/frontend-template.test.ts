@@ -8,7 +8,7 @@ describe("immutable frontend template isolation", () => {
   it("stores the public snapshot beside Autopilot loops, not inside them", () => {
     const raw = {
       shopConfig: {
-        selectedAutopilotLoops: ["/media/auto-hero-animation.mp4", "/media/axio-plumber-hero.mp4"],
+        selectedAutopilotLoops: ["/media/infrastructure-hero-animation.mp4", "/media/axio-plumber-hero.mp4"],
         autopilotLoopCursor: 3,
         overrideHeroVideoUrl: "/media/infrastructure-hero-animation.mp4",
       },
@@ -34,7 +34,7 @@ describe("immutable frontend template isolation", () => {
     assert.deepEqual(config.selectedAutopilotLoops, raw.shopConfig.selectedAutopilotLoops);
     assert.equal(config.autopilotLoopCursor, 3);
     const loops = resolveAutopilotLoops({ shopConfig: config, niche: "hvac" });
-    assert.equal(loops.includes("/media/auto-hero-animation.mp4"), true);
+    assert.equal(loops.includes("/media/infrastructure-hero-animation.mp4"), true);
     assert.equal(loops.includes("/media/axio-plumber-hero.mp4"), true);
     assert.equal("selectedAutopilotLoops" in (template as object), false);
   });

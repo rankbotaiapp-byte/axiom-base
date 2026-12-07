@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, type Variants } from "framer-motion";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AccessModal } from "./AccessModal";
 import { GlassButton } from "./GlassButton";
@@ -46,7 +46,7 @@ export function HeroScreen({
   secondary,
   readouts,
 }: HeroScreenProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [warping, setWarping] = useState(false);
 
@@ -54,15 +54,15 @@ export function HeroScreen({
     setWarping(true);
     window.setTimeout(() => {
       if (secondary.href === "/obsidian-core/core") {
-        void navigate({ to: "/obsidian-core/core" });
+        router.push("/obsidian-core/core");
       } else if (secondary.href === "/obsidian-core") {
-        void navigate({ to: "/obsidian-core" });
+        router.push("/obsidian-core");
       } else if (secondary.href === "/shops") {
-        void navigate({ to: "/shops" });
+        router.push("/shops");
       } else if (secondary.href === "/admin/master-dashboard") {
-        void navigate({ to: "/admin/master-dashboard" });
+        router.push("/admin/master-dashboard");
       } else if (secondary.href === "/login") {
-        void navigate({ to: "/login" });
+        router.push("/login");
       } else {
         window.location.assign(secondary.href);
       }

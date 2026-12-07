@@ -4,11 +4,29 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
+import type { AreaStatusBrief } from "./area-intelligence.ts";
+import {
+  collageSheetIdForBrief,
+  localDateYmd,
+  planCollageWeek,
+  resolveTenantTimeZone,
+  TILE_RECENCY_EXCLUSION_DAYS,
+} from "./area-intelligence.ts";
+import { buildChannelReadyPayloads } from "./autopilot-publish.ts";
 import { nationalDigits } from "./axiom-business-number.ts";
 import { seasonalTrades } from "./growth-engine.ts";
 import { buildTenantSocialProofCaption, formatCaptionPhone } from "./conversion-copy.ts";
 
-export const DEMAND_NICHES = ["plumbing", "electrical", "hvac", "barber", "auto"] as const;
+export const DEMAND_NICHES = [
+  "plumbing",
+  "electrical",
+  "hvac",
+  "barber",
+  "auto",
+  "tattoo",
+  "fishing_guide",
+  "hunting_guide",
+] as const;
 export type DemandNiche = (typeof DEMAND_NICHES)[number];
 
 export const WEEKLY_POST_MIN = 5;
@@ -38,11 +56,30 @@ export type ApprovalPost = {
   status: string;
 };
 
+export type ApprovalAreaBriefSnapshot = {
+  contractorSummary: string;
+  hooks: string[];
+  weatherHeadline: string;
+  holidayHeadline: string;
+  competitorHeadline: string;
+  generatedAt: string;
+};
+
+export type SocialChannelHealthRow = {
+  channel: string;
+  connected: boolean;
+  status: string;
+  expiresAt: string | null;
+  expiresWithinDays: boolean;
+};
+
 export type ApprovalPack = {
   slug: string;
   shopName: string;
   token: string;
   posts: ApprovalPost[];
+  areaBrief?: ApprovalAreaBriefSnapshot;
+  connectedChannels?: SocialChannelHealthRow[];
 };
 
 export type StagedWeeklyPost = {
@@ -53,6 +90,14 @@ export type StagedWeeklyPost = {
   demandSignalId: string;
   clipHint: "klap" | "opusclip" | "studio";
   channels: Array<"facebook" | "instagram" | "gbp">;
+  collageCategory?: string;
+  /** Niche grid sheet id when AreaStatusBrief routes tiles (e.g. fishing_guide / fishing_guide2). */
+  sheetId?: string;
+  postDateLocal: string;
+  occasionRank?: number;
+  tileId?: string;
+  stillUrl?: string;
+  channelPayloads?: ReturnType<typeof buildChannelReadyPayloads>;
 };
 
 export function isDemandNiche(value: string): value is DemandNiche {
@@ -64,7 +109,26 @@ export function normalizeDemandNiche(raw: string | null | undefined): DemandNich
   if (key.includes("electric")) return "electrical";
   if (key.includes("hvac") || key.includes("heat") || key.includes("cool")) return "hvac";
   if (key.includes("barber") || key.includes("salon")) return "barber";
+  if (key.includes("tattoo") || key.includes("ink") || key.includes("piercing")) return "tattoo";
   if (key.includes("auto") || key.includes("mechanic")) return "auto";
+  if (
+    key.includes("fish") ||
+    key.includes("fly_fish") ||
+    key === "river_guide" ||
+    key.includes("fishing_charter") ||
+    key.includes("guided_fish")
+  ) {
+    return "fishing_guide";
+  }
+  if (
+    key.includes("hunt") ||
+    key === "outfitter" ||
+    key.includes("big_game") ||
+    key.includes("guided_hunt") ||
+    key.includes("hunting_outfitter")
+  ) {
+    return "hunting_guide";
+  }
   if (isDemandNiche(key)) return key;
   return "plumbing";
 }
@@ -300,6 +364,10 @@ export function stageWeeklyPosts(input: {
   tenantPhone?: string;
   /** Recent real proof-of-work blurbs (job captions); cycled across the week. */
   proofSummaries?: string[];
+  /** Live local hooks from Open-Meteo, holidays, and competitor desk. */
+  areaBrief?: AreaStatusBrief | null;
+  /** Tile ids already used inside {@link TILE_RECENCY_EXCLUSION_DAYS} days. */
+  recentTileIds?: string[];
 }): StagedWeeklyPost[] {
   const proofs = (input.proofSummaries ?? []).map((row) => row.trim()).filter(Boolean);
   const now = input.now ?? new Date();
@@ -317,43 +385,107 @@ export function stageWeeklyPosts(input: {
     expiresAt: null,
     seasonalTheme: seasonalThemeFor(now, input.state, input.niche),
   };
-  const pool = [...ranked.filter((row) => row.niche === input.niche), evergreen, ...ranked];
-  const slots = weekSchedule(now, WEEKLY_POST_MAX);
+  const areaSlots = input.areaBrief
+    ? planCollageWeek(input.areaBrief, {
+        slotCount: WEEKLY_POST_MAX,
+        now,
+        recentTileIds: input.recentTileIds,
+      })
+    : null;
+  const areaSignals: DemandSignal[] = areaSlots
+    ? areaSlots.map((slot, index) => ({
+        id: `area_slot_${index}_${slot.seasonalTheme}`,
+        zipCode: input.zipCode,
+        niche: input.niche,
+        signalType: slot.signalType,
+        headline: slot.headline,
+        summary: slot.summary,
+        urgencyScore: slot.urgencyScore,
+        expiresAt: null,
+        seasonalTheme: slot.seasonalTheme,
+      }))
+    : [];
+  const pool = [...areaSignals, ...ranked.filter((row) => row.niche === input.niche), evergreen, ...ranked];
+  const timeZone = resolveTenantTimeZone(input.state);
   const staged: StagedWeeklyPost[] = [];
-  for (const when of slots) {
-    const signal = pool[staged.length % pool.length] || evergreen;
-    const theme = signal.seasonalTheme || seasonalThemeFor(now, input.state, input.niche);
+  for (let index = 0; index < WEEKLY_POST_MAX; index++) {
+    const collageSlot = areaSlots?.[index];
+    const postDateLocal = collageSlot?.postDate ?? localDateYmd(new Date(now.getTime() + (index + 1) * 86_400_000), timeZone);
+    const when = new Date(`${postDateLocal}T17:00:00.000Z`);
+    const signal = pool[index % pool.length] || evergreen;
+    const theme = collageSlot?.seasonalTheme || signal.seasonalTheme || seasonalThemeFor(now, input.state, input.niche);
+    const headline = collageSlot?.headline || signal.headline;
     const hash = sourceVideoHash([
       input.shopId,
       input.niche,
       theme,
-      signal.headline,
-      when.toISOString().slice(0, 10),
+      headline,
+      postDateLocal,
+      collageSlot?.tileId ?? "",
     ]);
     if (seen.has(hash)) continue;
     seen.add(hash);
+    const caption = captionForPost({
+      shopName: input.shopName,
+      city: input.city,
+      niche: input.niche,
+      theme,
+      headline,
+      bookUrl,
+      tenantPhone: input.tenantPhone,
+      proofSummary: proofs.length > 0 ? proofs[index % proofs.length] : "",
+      liveSignal: signal.id !== evergreen.id,
+    });
+    const stillUrl = collageSlot?.stillUrl ?? "";
     staged.push({
-      caption: captionForPost({
-        shopName: input.shopName,
-        city: input.city,
-        niche: input.niche,
-        theme,
-        headline: signal.headline,
-        bookUrl,
-        tenantPhone: input.tenantPhone,
-        proofSummary: proofs.length > 0 ? proofs[staged.length % proofs.length] : "",
-        liveSignal: signal.id !== evergreen.id,
-      }),
+      caption,
       seasonalTheme: theme,
       scheduledFor: when.toISOString(),
       sourceVideoHash: hash,
       demandSignalId: signal.id,
-      clipHint: staged.length % 3 === 0 ? "studio" : staged.length % 3 === 1 ? "klap" : "opusclip",
+      clipHint: index % 3 === 0 ? "studio" : index % 3 === 1 ? "klap" : "opusclip",
       channels: ["facebook", "instagram", "gbp"],
+      collageCategory: collageSlot?.collageCategory,
+      sheetId:
+        collageSlot?.sheetId ??
+        (input.areaBrief &&
+        (input.niche === "plumbing" ||
+          input.niche === "electrical" ||
+          input.niche === "barber" ||
+          input.niche === "tattoo" ||
+          input.niche === "hvac" ||
+          input.niche === "auto" ||
+          input.niche === "fishing_guide" ||
+          input.niche === "hunting_guide")
+          ? collageSheetIdForBrief(input.areaBrief)
+          : undefined),
+      postDateLocal,
+      occasionRank: collageSlot?.occasionRank,
+      tileId: collageSlot?.tileId,
+      stillUrl: stillUrl || undefined,
+      channelPayloads: stillUrl
+        ? buildChannelReadyPayloads({
+            stillUrl,
+            caption,
+            bookUrl,
+            claimUrl: bookUrl,
+            origin: input.origin,
+          })
+        : undefined,
     });
-    if (staged.length >= WEEKLY_POST_MAX) break;
   }
   return staged.slice(0, WEEKLY_POST_MAX);
+}
+
+export function approvalBriefSnapshot(brief: AreaStatusBrief): ApprovalAreaBriefSnapshot {
+  return {
+    contractorSummary: brief.contractorSummary,
+    hooks: brief.hooks,
+    weatherHeadline: brief.weather.headline,
+    holidayHeadline: brief.holidays.headline,
+    competitorHeadline: brief.competitors.headline,
+    generatedAt: brief.generatedAt,
+  };
 }
 
 export function ownerApprovalSms(input: { shopName: string; count: number; approveUrl: string }): string {

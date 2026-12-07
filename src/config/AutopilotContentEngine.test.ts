@@ -29,7 +29,7 @@ describe("autopilot content engine", () => {
 
   it("keeps the master cinematic category loop even when a tenant subset is pinned", () => {
     const picked = [
-      "/media/auto-hero-animation.mp4",
+      "/media/infrastructure-hero-animation.mp4",
       "/media/infrastructure-hero-animation.mp4",
       "/media/axio-plumber-hero.mp4",
     ];
@@ -39,7 +39,7 @@ describe("autopilot content engine", () => {
       niche: "auto",
     });
     assert.equal(loops.includes(masterLoopForNiche("auto")), true);
-    assert.equal(loops.includes("/media/auto-hero-animation.mp4"), true);
+    assert.equal(loops.includes("/media/infrastructure-hero-animation.mp4"), true);
     assert.equal(loops.length <= AUTOPILOT_LOOP_MAX, true);
   });
 
@@ -56,7 +56,7 @@ describe("autopilot content engine", () => {
   });
 
   it("cycles sequentially and composites shop name, trade copy, city, and booking CTA", () => {
-    const loops = ["/media/auto-hero-animation.mp4", "/media/axio-plumber-hero.mp4"];
+    const loops = ["/media/infrastructure-hero-animation.mp4", "/media/axio-plumber-hero.mp4"];
     assert.equal(pickAutopilotLoop(loops, 0).loopUrl, loops[0]);
     assert.equal(pickAutopilotLoop(loops, 1).loopUrl, loops[1]);
     assert.equal(pickAutopilotLoop(loops, 2).loopUrl, loops[0]);
@@ -99,10 +99,10 @@ describe("autopilot content engine", () => {
 
 function pickedOverflow() {
   return [
-    "/media/auto-hero-animation.mp4",
+    "/media/infrastructure-hero-animation.mp4",
     "/media/axio-plumber-hero.mp4",
     "/media/infrastructure-hero-animation.mp4",
-    "/media/electrician-hero-animation.mp4",
+    "/media/infrastructure-hero-animation.mp4",
     "/media/studio-cyan-fog-loop.mp4",
   ];
 }

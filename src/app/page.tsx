@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "Not another website builder. Axiom posts your content daily, rescues hesitating visitors with real trade tips, and texts you every booked job with the address, date and price.",
 };
 
-/** Production landing: 7-phone carousel, HELP SMS demo, lost-job calculator. */
+/** Production landing: multi-niche phone carousel, HELP SMS demo, lost-job calculator. */
 export default function Home() {
   return (
     <Suspense fallback={null}>

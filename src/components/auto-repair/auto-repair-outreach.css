@@ -1,0 +1,155 @@
+.ar-hero {
+  --ar-bg: #050507;
+  --ar-cyan: #00ffcc;
+  --ar-amber: #ffe500;
+  --ar-text: #eef6f8;
+  position: relative;
+  z-index: 1;
+  min-height: min(620px, 78vh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+.ar-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.ar-poster,
+.ar-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.ar-loop {
+  opacity: 0.38;
+}
+
+.ar-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--ar-bg), transparent 14%, transparent 86%, var(--ar-bg)),
+    linear-gradient(to bottom, rgba(5, 5, 7, 0.55), transparent 22%, transparent 50%, rgba(5, 5, 7, 0.88) 82%);
+}
+
+.ar-corners span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--ar-amber);
+  border-style: solid;
+  filter: drop-shadow(0 0 6px var(--ar-amber));
+  z-index: 3;
+}
+.ar-corners .a { top: 16px; left: 16px; border-width: 3px 0 0 3px; }
+.ar-corners .b { top: 16px; right: 16px; border-width: 3px 3px 0 0; }
+.ar-corners .c { bottom: 40px; left: 16px; border-width: 0 0 3px 3px; }
+.ar-corners .d { bottom: 40px; right: 16px; border-width: 0 3px 3px 0; }
+
+.ar-sign {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2em 0.4em;
+  box-sizing: border-box;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  transform-origin: center center;
+}
+
+.ar-sign-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  hyphens: auto;
+  white-space: pre-line;
+}
+
+.ar-hero-copy {
+  position: relative;
+  z-index: 3;
+  padding: 88px 18px 120px;
+  text-align: center;
+}
+
+.ar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 255, 204, 0.28);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ar-cyan);
+  background: rgba(5, 5, 7, 0.72);
+}
+
+.ar-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ar-cyan);
+  box-shadow: 0 0 8px var(--ar-cyan);
+}
+
+.ar-big {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ar-text);
+  text-transform: uppercase;
+}
+
+.ar-cta-row {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+.ar-btn {
+  min-width: 132px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.ar-btn-call {
+  background: linear-gradient(135deg, #ff9900, #ffe500);
+  color: #050507;
+}
+
+.ar-btn-book {
+  background: rgba(5, 5, 7, 0.85);
+  border: 1px solid rgba(0, 255, 204, 0.45);
+  color: var(--ar-cyan);
+}

@@ -9,7 +9,7 @@ export const CYBER_STINGER = {
 
   media: {
     /** 16:9 loop — desktop / landscape */
-    loop: '/media/electrician-hero-animation.mp4',
+    loop: '/media/infrastructure-hero-animation.mp4',
     poster: '/media/hero-poster.jpg',
     /** 3:4 loop — phones held upright */
     portraitLoop: '/media/studio-preview.mp4',

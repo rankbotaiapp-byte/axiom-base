@@ -98,24 +98,25 @@ check("storefront reads niche actions and does not invent a Book fallback", () =
 check("malformed shop slugs never reach SQL", () => {
   const slug = read("src/lib/axiom/shop-slug.ts");
   assert.match(slug, /export function publicShopSlug/);
-  const route = read("src/routes/$shopSlug/route.tsx");
-  assert.match(route, /if \(!slug\) throw notFound\(\)/);
-  const server = read("src/lib/axiom/shop-server.server.ts");
-  assert.match(server, /const safe = publicShopSlug\(slug\)/);
-  const create = read("src/routes/api/shops.create.ts");
-  assert.match(create, /isDatabaseUnavailable/);
-  assert.match(create, /status: 503/);
+  const page = read("src/app/[shopSlug]/page.tsx");
+  assert.match(page, /publicShopSlug/);
+  assert.match(page, /notFound\(\)/);
+  const db = read("src/lib/db.ts");
+  assert.match(db, /isDatabaseUnavailable/);
+  assert.match(db, /deferHostedDatabase/);
 });
 
 check("shop create validates the catalog and pins the matching film", () => {
-  const route = read("src/routes/api/shops.create.ts");
-  assert.match(route, /assertCatalogNiche/);
-  assert.match(route, /catalogFilmUrl\(niche\)/);
-  assert.match(route, /unknown catalog niche/);
-  assert.match(route, /status: 401/);
-  const provision = read("src/lib/axiom/shop-server.server.ts");
-  assert.match(provision, /assertCatalogNiche/);
-  assert.match(provision, /normalizeShopNiche/);
+  const catalog = read("src/config/catalog.ts");
+  assert.match(catalog, /export function assertCatalogNiche/);
+  assert.match(catalog, /export function catalogFilmUrl/);
+  const provision = read("src/lib/axiom/provision.ts");
+  assert.match(provision, /CATALOG_NICHES/);
+  assert.match(provision, /catalogNiche/);
+  const tenants = read("src/app/api/tenants/route.ts");
+  assert.match(tenants, /handleTenantPost/);
+  const types = read("src/lib/axiom/types.ts");
+  assert.match(types, /export function normalizeShopNiche/);
 });
 
 check("hosted database outages defer instead of throwing an unhandled 500", () => {
@@ -177,7 +178,7 @@ check("Stripe verifies signatures, settles territory, and retries are idempotent
   assert.match(territory, /on conflict \(lead_slug\) do nothing/);
   assert.match(territory, /already: !inserted\[0\]/);
   assert.match(territory, /This territory is already live/);
-  const webhook = read("src/routes/api/webhooks.stripe.ts");
+  const webhook = read("src/app/api/webhooks/stripe/route.ts");
   assert.match(webhook, /handleStripeWebhook/);
   const media = read("src/lib/axiom/media.ts");
   const declarations = media.match(/function isOutdoorGuideNiche/g) ?? [];

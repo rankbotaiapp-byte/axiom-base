@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { ArrowRight, MapPin, Phone } from "lucide-react";
 import { HoloCard } from "@/components/holo-card";
 import { Magnetic } from "@/components/magnetic";
@@ -316,8 +316,7 @@ function KindPicker({
           </div>
           <Magnetic className="inline-flex">
             <Link
-              to="/$shopSlug/book"
-              params={{ shopSlug }}
+              href={`/${shopSlug}/book`}
               className="glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm"
             >
               Book this
@@ -366,8 +365,7 @@ function OfferingCards({ shopSlug, services }: { shopSlug: string; services: Ser
             <p className="mt-4 text-sm tabular">{formatOffer(service)}</p>
             <StatusPill tone={toneAt(index)} className="mt-3" />
             <Link
-              to="/$shopSlug/book"
-              params={{ shopSlug }}
+              href={`/${shopSlug}/book`}
               className="mt-4 inline-flex h-11 items-center text-sm text-muted hover:text-fg"
             >
               Book

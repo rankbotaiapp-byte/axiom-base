@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 
 type Ripple = { id: number; x: number; y: number };
 type Spark = { id: number; x: number; y: number; angle: number; dist: number; size: number; hue: number };
@@ -95,7 +95,7 @@ export function FxButton({
       return;
     }
     if (href) {
-      later(() => void router.history.push(href), reducedMotion() ? 0 : 340);
+      later(() => router.push(href), reducedMotion() ? 0 : 340);
       if (!successLabel) return;
     }
     if (onPress) {

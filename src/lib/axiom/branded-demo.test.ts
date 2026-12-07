@@ -7,18 +7,18 @@ describe("branded demo assets", () => {
   it("uses a business override, then the exact niche card, then a clean fallback", () => {
     const plumbing = demoStillCandidates({ niche: "plumbing", slot: "hero" });
     assert.equal(plumbing[0]?.source, "registry");
-    assert.equal(plumbing[0]?.url, "/media/heroes/plumbing.jpg");
+    assert.equal(plumbing[0]?.url, "/media/axio-plumber-hero.jpg");
     assert.equal(plumbing.at(-1)?.source, "fallback");
-    assert.equal(plumbing.at(-1)?.url, "/media/heroes/contractor.jpg");
+    assert.equal(plumbing.at(-1)?.url, "/media/hero-poster.jpg");
     assert.ok(plumbing.some((item) => item.source === "stock" && /plumber|plumbing/i.test(item.query)));
 
     const named = demoStillCandidates({
       niche: "electrical",
       slot: "hero",
-      overrideUrl: "/media/heroes/electrical.jpg",
+      overrideUrl: "/media/hero-poster.jpg",
     });
     assert.equal(named[0]?.source, "override");
-    assert.equal(named[0]?.url, "/media/heroes/electrical.jpg");
+    assert.equal(named[0]?.url, "/media/hero-poster.jpg");
 
     const proof = demoStillCandidates({
       niche: "plumbing",

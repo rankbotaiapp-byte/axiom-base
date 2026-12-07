@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { CinematicHero } from "@/components/hero/CinematicHero";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { plans, site } from "@/config/storefront";
@@ -35,7 +35,7 @@ export function AxiomStorefrontLanding({
   return (
     <main className="ambient cinematic-storefront">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-8">
-        <Link to="/" className="display text-xl tracking-tight text-[var(--color-frost,#e9f7ff)]">
+        <Link href="/" className="display text-xl tracking-tight text-[var(--color-frost,#e9f7ff)]">
           {site.name}
           <span className="ml-1 text-[var(--color-ice,#38c8ff)]">.</span>
         </Link>
@@ -148,16 +148,16 @@ export function AxiomStorefrontLanding({
         <Wordmark />
         <p className="mt-3">© {new Date().getFullYear()} {site.legalName}</p>
         <nav className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Corporate">
-          <Link to="/terms" className="hover:text-white">
+          <Link href="/terms" className="hover:text-white">
             Terms
           </Link>
-          <Link to="/privacy" className="hover:text-white">
+          <Link href="/privacy" className="hover:text-white">
             Privacy
           </Link>
           <a href={`mailto:${site.contactEmail}`} className="hover:text-white">
             Contact
           </a>
-          <Link to="/login" className="hover:text-white">
+          <Link href="/login" className="hover:text-white">
             Login
           </Link>
         </nav>

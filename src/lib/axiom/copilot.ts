@@ -463,7 +463,7 @@ export const STAGE_LIBRARY = [
   {
     id: "sasquatch",
     label: "Sasquatch",
-    url: "/media/electrician-hero-animation.mp4",
+    url: "/media/infrastructure-hero-animation.mp4",
     medium: "video",
     prompt: "Verified hunting guide film on the staging plane",
   },

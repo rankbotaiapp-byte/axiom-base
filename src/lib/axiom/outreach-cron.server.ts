@@ -80,6 +80,9 @@ export async function handleOutreachCron(request: Request): Promise<Response> {
   const quoteNudges = await import("./sprint2-dispatch.server")
     .then((mod) => mod.sweepUnpaidQuoteNudges(25))
     .catch(() => ({ sent: 0, skipped: 0, quiet: 0 }));
+  const jobLeadEscalation = await import("./storefront-job-lead.server")
+    .then((mod) => mod.sweepUnclaimedJobLeads(12))
+    .catch(() => ({ holds: 0, nudges: 0 }));
   return Response.json({
     batchReleased: batch.released,
     nurtureReleased: nurture.released,
@@ -102,6 +105,8 @@ export async function handleOutreachCron(request: Request): Promise<Response> {
     quoteNudgesSent: quoteNudges.sent,
     quoteNudgesSkipped: quoteNudges.skipped,
     quoteNudgesQuiet: quoteNudges.quiet,
+    jobLeadHolds: jobLeadEscalation.holds,
+    jobLeadNudges: jobLeadEscalation.nudges,
     cronEnabled,
   });
 }

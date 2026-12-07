@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { type LaunchPlan } from "@/lib/axiom/launch-plans";
 import { LaunchCheckoutDrawer } from "./LaunchCheckoutDrawer";
 import { PricingCardStack } from "./PricingCardStack";
@@ -57,15 +57,13 @@ export function PricingSection() {
         <PricingCardStack onProvision={provision} />
         <div className="mt-5 flex flex-wrap justify-center gap-3 text-center">
           <Link
-            to="/start"
-            search={{ plan: "starter" }}
+            href="/start?plan=starter"
             className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted underline-offset-4 hover:text-fg hover:underline"
           >
             Skip to setup · $1
           </Link>
           <Link
-            to="/start"
-            search={{ plan: "lifetime" }}
+            href="/start?plan=lifetime"
             className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted underline-offset-4 hover:text-fg hover:underline"
           >
             Founder's Lifetime · $1,500

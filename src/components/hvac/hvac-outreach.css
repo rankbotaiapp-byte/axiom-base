@@ -1,0 +1,142 @@
+.ho-root,
+.ho-hero {
+  --ho-bg: #050507;
+  --ho-cyan: #00f2fe;
+  --ho-amber: #ffe500;
+  --ho-text: #eef6f8;
+}
+
+.ho-hero {
+  position: relative;
+  z-index: 1;
+  min-height: min(620px, 78vh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+.ho-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.ho-poster,
+.ho-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.ho-loop {
+  opacity: 0.92;
+}
+
+.ho-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--ho-bg), transparent 12%, transparent 88%, var(--ho-bg)),
+    linear-gradient(to bottom, rgba(5, 5, 7, 0.5), transparent 28%, transparent 55%, rgba(5, 5, 7, 0.9) 85%);
+  pointer-events: none;
+}
+
+.ho-billboard-overlay,
+.ho-van-overlay {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12em 0.28em;
+  box-sizing: border-box;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  transform-origin: center center;
+  transition:
+    opacity 0.55s ease,
+    filter 0.55s ease,
+    text-shadow 0.55s ease;
+}
+
+.ho-overlay--dim {
+  opacity: 0.12;
+  filter: brightness(0.65);
+}
+
+.ho-overlay--lit {
+  opacity: 1;
+  filter: brightness(1);
+  text-shadow: 0 0 12px rgba(0, 242, 254, 0.35);
+}
+
+.ho-overlay-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+.ho-hero-copy {
+  position: relative;
+  z-index: 3;
+  padding: 88px 18px 120px;
+  text-align: center;
+}
+
+.ho-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  padding: 6px 14px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ho-cyan);
+}
+
+.ho-big {
+  margin-top: 16px;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ho-cta-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 18px 32px;
+  margin-top: -88px;
+}
+
+.ho-btn {
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+}
+
+.ho-btn-call {
+  border: 1px solid var(--ho-amber);
+  color: var(--ho-amber);
+}
+
+.ho-btn-book {
+  border: 1px solid var(--ho-cyan);
+  background: rgba(0, 242, 254, 0.12);
+  color: var(--ho-cyan);
+}

@@ -11,10 +11,10 @@ test("owner presets use the trade names on the dashboard", () => {
 });
 
 test("the live preview pairs the two-word mark with a heroes film", () => {
-  const preview = heroMotionPreview("North Frame", "Northline Repair", "/media/auto-hero-animation.mp4", "");
+  const preview = heroMotionPreview("North Frame", "Northline Repair", "/media/infrastructure-hero-animation.mp4", "");
   assert.equal(preview.line, "North Frame");
   assert.equal(preview.kind, "video");
-  assert.equal(preview.mediaUrl, "/media/auto-hero-animation.mp4");
+  assert.equal(preview.mediaUrl, "/media/infrastructure-hero-animation.mp4");
   const blocked = heroMotionPreview("Axiom", "Northline Repair", "https://example.test/nope.mp4", "/tmp/secret.jpg");
   assert.equal(blocked.line, "Axiom Repair");
   assert.equal(blocked.mediaUrl, "");
@@ -43,7 +43,7 @@ test("a shop upload is the hero and a catalog film is not", () => {
     video: "",
     image: "data:image/jpeg;base64,aa",
   });
-  assert.equal(ownerHeroMedia("/media/infrastructure-hero-animation.mp4", "/media/heroes/landscaper.jpg"), null);
+  assert.equal(ownerHeroMedia("/media/infrastructure-hero-animation.mp4", "/media/hero-poster.jpg"), null);
 });
 
 test("an upload replaces the niche film and a stray path is not a hero", () => {

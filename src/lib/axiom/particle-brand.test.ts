@@ -16,7 +16,7 @@ test("a niche studio reads a hero film from public/media/heroes", () => {
   const field = particleStudioModel({
     business: "North Frame",
     defaultName: "Northline Repair",
-    heroVideoUrl: "/media/auto-hero-animation.mp4",
+    heroVideoUrl: "/media/infrastructure-hero-animation.mp4",
     heroImageUrl: "",
     staffFront: "/media/ai-female.png",
     staffBack: "/media/ai-male.png",
@@ -24,20 +24,20 @@ test("a niche studio reads a hero film from public/media/heroes", () => {
   });
   assert.equal(field.line, "North Frame");
   assert.equal(field.heroKind, "video");
-  assert.equal(field.heroUrl, "/media/auto-hero-animation.mp4");
+  assert.equal(field.heroUrl, "/media/infrastructure-hero-animation.mp4");
   assert.notEqual(field.staffFront, field.staffBack);
 
   const quiet = particleStudioModel({
     defaultName: "Lane Practice",
     heroVideoUrl: "https://example.test/nope.mp4",
-    heroImageUrl: "/media/heroes/plumbing.jpg",
+    heroImageUrl: "/media/axio-plumber-hero.jpg",
     staffFront: "/media/ai-female.png",
     staffBack: "/media/ai-male.png",
     filmLabel: "Practice still",
   });
   assert.equal(quiet.line, "Lane Practice");
   assert.equal(quiet.heroKind, "image");
-  assert.equal(quiet.heroUrl, "/media/heroes/plumbing.jpg");
+  assert.equal(quiet.heroUrl, "/media/axio-plumber-hero.jpg");
 });
 
 test("a wide swipe clears more of the cover than a tap", () => {

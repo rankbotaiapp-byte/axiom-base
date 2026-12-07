@@ -1,0 +1,166 @@
+.tt-hero {
+  --tt-bg: #050507;
+  --tt-cyan: #00ffcc;
+  --tt-amber: #ffe500;
+  --tt-text: #eef6f8;
+  position: relative;
+  z-index: 1;
+  min-height: min(620px, 78vh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+.tt-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.tt-poster,
+.tt-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+}
+
+.tt-loop {
+  opacity: 0.32;
+}
+
+.tt-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--tt-bg), transparent 12%, transparent 88%, var(--tt-bg)),
+    linear-gradient(to bottom, rgba(5, 5, 7, 0.5), transparent 28%, transparent 55%, rgba(5, 5, 7, 0.92) 88%);
+}
+
+.tt-corners span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--tt-cyan);
+  border-style: solid;
+  filter: drop-shadow(0 0 6px rgba(0, 255, 204, 0.55));
+  z-index: 3;
+}
+.tt-corners .a { top: 16px; left: 16px; border-width: 3px 0 0 3px; }
+.tt-corners .b { top: 16px; right: 16px; border-width: 3px 3px 0 0; }
+.tt-corners .c { bottom: 40px; left: 16px; border-width: 0 0 3px 3px; }
+.tt-corners .d { bottom: 40px; right: 16px; border-width: 0 3px 3px 0; }
+
+.tt-plaque {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.35em;
+  pointer-events: none;
+}
+
+.tt-plaque-business {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  word-break: break-word;
+  color: #f8fafc;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.tt-plaque-phone {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9em;
+  font-weight: 700;
+  color: var(--tt-amber);
+  text-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
+  letter-spacing: 0.06em;
+}
+
+.tt-hero-copy {
+  position: relative;
+  z-index: 3;
+  padding: 88px 18px 120px;
+  text-align: center;
+}
+
+.tt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 255, 204, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--tt-cyan);
+  background: rgba(5, 5, 7, 0.72);
+}
+
+.tt-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tt-cyan);
+  box-shadow: 0 0 8px var(--tt-cyan);
+}
+
+.tt-big {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--tt-text);
+  text-transform: uppercase;
+}
+
+.tt-cta-row {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+.tt-btn {
+  min-width: 132px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tt-btn-call {
+  background: linear-gradient(135deg, #00ffcc, #00f2fe);
+  color: #050507;
+}
+
+.tt-btn-book {
+  background: rgba(5, 5, 7, 0.85);
+  border: 1px solid rgba(0, 255, 204, 0.45);
+  color: var(--tt-cyan);
+}

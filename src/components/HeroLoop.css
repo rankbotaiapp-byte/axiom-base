@@ -30,11 +30,20 @@
   opacity: 0;
   pointer-events: none;
 }
-.hl-media video {
+.hl-poster,
+.hl-media .hl-loop {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.hl-poster {
+  z-index: 0;
+}
+.hl-media .hl-loop {
+  z-index: 1;
 }
 .hl-shade {
   position: absolute;
@@ -42,6 +51,13 @@
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(180deg, #0000 0, #0000 38%, rgb(5 5 7 / 0.33) 58%, rgb(5 5 7 / 0.53) 100%);
+}
+
+.hl-billboard span,
+.hl-van {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 .hl-billboard {

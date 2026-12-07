@@ -1,0 +1,167 @@
+.bb-hero {
+  --bb-bg: #050507;
+  --bb-cyan: #00ffcc;
+  --bb-amber: #ffe500;
+  --bb-text: #eef6f8;
+  position: relative;
+  z-index: 1;
+  min-height: min(620px, 78vh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+.bb-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.bb-poster,
+.bb-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.bb-loop {
+  opacity: 0.34;
+}
+
+.bb-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--bb-bg), transparent 14%, transparent 86%, var(--bb-bg)),
+    linear-gradient(to bottom, rgba(5, 5, 7, 0.55), transparent 24%, transparent 52%, rgba(5, 5, 7, 0.9) 84%);
+}
+
+.bb-corners span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--bb-amber);
+  border-style: solid;
+  filter: drop-shadow(0 0 6px rgba(255, 229, 0, 0.55));
+  z-index: 3;
+}
+.bb-corners .a { top: 16px; left: 16px; border-width: 3px 0 0 3px; }
+.bb-corners .b { top: 16px; right: 16px; border-width: 3px 3px 0 0; }
+.bb-corners .c { bottom: 40px; left: 16px; border-width: 0 0 3px 3px; }
+.bb-corners .d { bottom: 40px; right: 16px; border-width: 0 3px 3px 0; }
+
+.bb-plaque {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  padding: 0.1em 0.2em;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  transform-origin: center center;
+  line-height: 1.08;
+}
+
+.bb-plaque-business,
+.bb-plaque-phone {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.bb-plaque-business {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.bb-plaque-phone {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  font-size: 0.85em;
+  letter-spacing: 0.05em;
+}
+
+.bb-hero-copy {
+  position: relative;
+  z-index: 3;
+  padding: 88px 18px 120px;
+  text-align: center;
+}
+
+.bb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 229, 0, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--bb-amber);
+  background: rgba(5, 5, 7, 0.72);
+}
+
+.bb-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bb-amber);
+  box-shadow: 0 0 8px var(--bb-amber);
+}
+
+.bb-big {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--bb-text);
+  text-transform: uppercase;
+}
+
+.bb-cta-row {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+.bb-btn {
+  min-width: 132px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.bb-btn-call {
+  background: linear-gradient(135deg, #ff9900, #ffe500);
+  color: #050507;
+}
+
+.bb-btn-book {
+  background: rgba(5, 5, 7, 0.85);
+  border: 1px solid rgba(255, 229, 0, 0.45);
+  color: var(--bb-amber);
+}

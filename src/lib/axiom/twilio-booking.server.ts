@@ -67,58 +67,70 @@ async function resolveShopByPhone(toNumber: string): Promise<TwilioShop | null> 
   const digits = toNumber.replace(/\D/g, "").slice(-10);
   if (digits.length < 10) return null;
   const sql = await getSql();
+
+  type CoreRow = {
+    id: string;
+    slug: string;
+    name: string;
+    hours_json: string | null;
+    notify_phone: string | null;
+    notification_phone: string | null;
+    owner_phone: string | null;
+    niche: string | null;
+    google_review_url?: string | null;
+    voice_answer_mode?: string | null;
+    voice_daily_cap_cents?: number | null;
+  };
+
+  const mapRow = (row: CoreRow): TwilioShop => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    hoursJson: row.hours_json,
+    notifyPhone: row.notify_phone || row.notification_phone,
+    ownerPhone: row.owner_phone,
+    googleReviewUrl: row.google_review_url ?? null,
+    voiceAnswerMode: row.voice_answer_mode ?? null,
+    voiceDailyCapCents: row.voice_daily_cap_cents ?? null,
+    niche: row.niche,
+  });
+
+  const inboundLineMatch = `
+    right(regexp_replace(coalesce(b.twilio_number, ''), '\\D', '', 'g'), 10) = $1
+    or right(regexp_replace(coalesce(s.axiom_phone_number, ''), '\\D', '', 'g'), 10) = $1
+  `;
+
+  const pickRow = async (selectList: string): Promise<CoreRow | undefined> => {
+    const rows = await sql.query<CoreRow>(
+      `select ${selectList}
+         from shops s
+         left join shop_billing b on b.shop_id = s.id
+        where ${inboundLineMatch}
+        limit 1`,
+      [digits],
+    );
+    return rows[0];
+  };
+
+  let row: CoreRow | undefined;
   try {
-    const rows = await sql<{
-      id: string;
-      slug: string;
-      name: string;
-      hours_json: string | null;
-      notify_phone: string | null;
-      notification_phone: string | null;
-      owner_phone: string | null;
-      google_review_url: string | null;
-      voice_answer_mode: string | null;
-      voice_daily_cap_cents: number | null;
-      niche: string | null;
-    }>`
-      select s.id, s.slug, s.name, s.hours_json, s.notify_phone, s.notification_phone,
-             s.owner_phone, s.google_review_url, s.voice_answer_mode, s.voice_daily_cap_cents, s.niche
-      from shops s
-      left join shop_billing b on b.shop_id = s.id
-      where right(regexp_replace(coalesce(b.twilio_number, ''), '\\D', '', 'g'), 10) = ${digits}
-         or right(regexp_replace(coalesce(s.axiom_phone_number, ''), '\\D', '', 'g'), 10) = ${digits}
-         or right(regexp_replace(coalesce(s.phone, ''), '\\D', '', 'g'), 10) = ${digits}
-      limit 1
-    `;
-    const row = rows[0];
-    if (!row) return null;
-    return {
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      hoursJson: row.hours_json,
-      notifyPhone: row.notify_phone || row.notification_phone,
-      ownerPhone: row.owner_phone,
-      googleReviewUrl: row.google_review_url,
-      voiceAnswerMode: row.voice_answer_mode,
-      voiceDailyCapCents: row.voice_daily_cap_cents,
-      niche: row.niche,
-    };
+    row = await pickRow(
+      `s.id, s.slug, s.name, s.hours_json, s.notify_phone, s.notification_phone,
+       s.owner_phone, s.niche, s.google_review_url, s.voice_answer_mode, s.voice_daily_cap_cents`,
+    );
   } catch {
     try {
-      const rows = await sql<{ id: string; slug: string; name: string }>`
-        select s.id, s.slug, s.name
-        from shops s
-        left join shop_billing b on b.shop_id = s.id
-        where right(regexp_replace(coalesce(b.twilio_number, ''), '\\D', '', 'g'), 10) = ${digits}
-           or right(regexp_replace(coalesce(s.phone, ''), '\\D', '', 'g'), 10) = ${digits}
-        limit 1
-      `;
-      return rows[0] ?? null;
+      row = await pickRow(
+        `s.id, s.slug, s.name, s.hours_json, s.notify_phone, s.notification_phone,
+         s.owner_phone, s.niche`,
+      );
     } catch {
       return null;
     }
   }
+
+  if (!row) return null;
+  return mapRow(row);
 }
 
 async function pulse(eventType: string, status: "good" | "warning" | "alert", detail: string, shopId?: string | null, payload?: Record<string, unknown>) {
@@ -213,6 +225,22 @@ export async function handleTwilioInboundSms(form: URLSearchParams) {
   }
 
   if (shop) {
+    const testDrive = await import("./test-drive.server").then((mod) =>
+      mod.handleTestDriveInbound({ shopId: shop.id, shopSlug: shop.slug, from, body }).catch(() => ({
+        handled: false,
+        reply: "",
+      })),
+    );
+    if (testDrive.handled) return { ok: true, reply: testDrive.reply, booked: false };
+
+    const jobClaim = await import("./storefront-job-lead.server").then((mod) =>
+      mod.handleOwnerJobLeadAccept({ shopId: shop.id, from, body }).catch(() => ({
+        handled: false,
+        reply: "",
+      })),
+    );
+    if (jobClaim.handled) return { ok: true, reply: jobClaim.reply, booked: false };
+
     const closed = await import("./closed-job.server");
     const quote = await closed.handleOwnerQuoteSms({ shopId: shop.id, from, body }).catch(() => ({
       handled: false,

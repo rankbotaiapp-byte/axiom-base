@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import { HeroLoopVideo } from "@/components/loop-video";
 
 /** Emergency / mobile trade cinematic — vehicles & urgent response under rain. */
-export const EMERGENCY_TRADE_VIDEO = "/media/auto-hero-animation.mp4" as const;
-export const EMERGENCY_TRADE_POSTER = "/media/heroes/auto-repair.png" as const;
+export const EMERGENCY_TRADE_VIDEO = "/media/infrastructure-hero-animation.mp4" as const;
+export const EMERGENCY_TRADE_POSTER = "/media/hero-poster.jpg" as const;
 
 type EmergencyTradeHeroProps = {
   reduceMotion?: boolean;

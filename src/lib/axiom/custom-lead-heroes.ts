@@ -75,6 +75,22 @@ export const CUSTOM_LEAD_HEROES: readonly CustomLeadHero[] = [
     ready: true,
   },
   {
+    key: "stedfast-plumbing-drain",
+    businessName: "STEDFAST PLUMBING & DRAIN",
+    aliases: ["Stedfast Plumbing & Drain", "Stedfast Plumbing & Drains LLC", "STEDFAST PLUMBING"],
+    phones: ["5416603545"],
+    stillUrl: "/media/stedfast-plumbing-drain.png",
+    ready: true,
+  },
+  {
+    key: "grants-pass-electric",
+    businessName: "Grants Pass Electric",
+    aliases: ["Grants Pass Electric LLC", "Grants Pass Electric Heating & Cooling"],
+    phones: ["5416596375"],
+    stillUrl: "/media/grants-pass-electric.png",
+    ready: true,
+  },
+  {
     // Slot reserved: drop public/media/southern-oregon-plumbing.png, then flip ready.
     key: "southern-oregon-plumbing",
     businessName: "Southern Oregon Plumbing",

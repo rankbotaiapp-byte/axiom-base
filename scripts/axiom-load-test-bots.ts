@@ -204,7 +204,7 @@ function criticalMedia(): string[] {
     "/media/axioms-heart.mp4",
     "/media/axioms-heart-poster.jpg",
     "/media/otter-hero-animation.mp4",
-    "/media/auto-hero-animation.mp4",
+    "/media/infrastructure-hero-animation.mp4",
   ];
   return extra.filter((p) => existsSync(join(ROOT, "public", p)));
 }

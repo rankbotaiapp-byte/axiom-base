@@ -20,7 +20,6 @@ export default tseslint.config(
       ".npm-cache/**",
       "coverage/**",
       "node_modules/**",
-      "src/routeTree.gen.ts",
     ],
   },
   js.configs.recommended,

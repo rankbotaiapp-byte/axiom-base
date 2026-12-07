@@ -1,5 +1,5 @@
 import { useEffect, useState, useTransition } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { catalogNicheForStorefront, type PlanId } from "@/config/storefront";
 import { tradeLoopUrl } from "@/config/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -16,7 +16,7 @@ interface Props {
 const STAGES = ["Creating your app", "Writing your first local article", "Setting up booking", "Going live"];
 
 export function StartForm({ plan, niches }: Props) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user } = useCurrentUserState();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -52,10 +52,8 @@ export function StartForm({ plan, niches }: Props) {
     writeInboundPending({ name: form.name.trim(), niche: catalogNiche });
 
     if (!user) {
-      void navigate({
-        to: "/login",
-        search: { next: `/start?plan=${plan}`, dev: true },
-      });
+      const next = encodeURIComponent(`/start?plan=${plan}`);
+      router.push(`/login?next=${next}&dev=true`);
       return;
     }
 
@@ -74,7 +72,7 @@ export function StartForm({ plan, niches }: Props) {
           },
         });
         setStage(STAGES.length - 1);
-        await navigate({ to: "/$shopSlug", params: { shopSlug: result.slug } });
+        router.push(`/${result.slug}`);
       } catch (err) {
         setError((err as Error).message);
         setStage(-1);

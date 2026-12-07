@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type PointerEvent, type TouchEvent } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { DOLLY_MAX, useBiokineticEngine } from "@/hooks/use-biokinetic-engine";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -19,7 +20,7 @@ function deskFor(mode: AccessMode): Desk | null {
 }
 
 export function BiometricAuthGateway({ shopSlug }: { shopSlug: string }) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const reduce = useReducedMotion();
   const { user, isPending } = useCurrentUserState();
   const biokinetic = useBiokineticEngine({ cameraGranted: false, reducedMotion: reduce });
@@ -47,10 +48,7 @@ export function BiometricAuthGateway({ shopSlug }: { shopSlug: string }) {
     if (reduce) biokinetic.cameraDollyScale.jump(DOLLY_MAX);
     else biokinetic.cameraDollyScale.set(DOLLY_MAX);
     window.setTimeout(() => {
-      void navigate({
-        to: desk === "admin" ? "/$shopSlug/admin" : "/$shopSlug/employee",
-        params: { shopSlug },
-      });
+      router.push(desk === "admin" ? `/${shopSlug}/admin` : `/${shopSlug}/employee`);
     }, reduce ? 0 : 480);
   }
 
@@ -183,8 +181,7 @@ export function BiometricAuthGateway({ shopSlug }: { shopSlug: string }) {
             Use this device
           </button>
           <Link
-            to="/login"
-            search={{ next: `/${shopSlug}/gate` }}
+            href={`/login?next=${encodeURIComponent(`/${shopSlug}/gate`)}`}
             className="mt-3 inline-flex h-11 items-center justify-center text-sm text-accent"
           >
             Sign in

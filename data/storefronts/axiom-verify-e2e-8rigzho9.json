@@ -1,0 +1,69 @@
+{
+  "tenantId": "shop_e2e_0_8rigzho9",
+  "slug": "axiom-verify-e2e-8rigzho9",
+  "businessName": "Rogue Valley Plumbing",
+  "licenseBadge": "CCB #VERIFY",
+  "theme": {
+    "canvasBg": "#050507",
+    "surfaceBg": "#0B0D12",
+    "primaryAccent": "#00ffcc",
+    "secondaryAccent": "#ff2a3d"
+  },
+  "hero": {
+    "eyebrow": "Licensed plumbing · Medford",
+    "headline": "Burst pipes stopped today.",
+    "subheadline": "Shutoff first. Then a real window.",
+    "responseSlaBadge": "Under 15 min",
+    "primaryCtaLabel": "Lock a Slot",
+    "media": {
+      "kind": "image",
+      "posterUrl": "/textures/car-driving-night.png",
+      "alt": "Service van",
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      }
+    }
+  },
+  "trust": {
+    "licenseNumber": "CCB VERIFY",
+    "insuredAndBonded": true,
+    "yearsInBusiness": 10,
+    "warrantyHeadline": "Workmanship warranty",
+    "ratingSummary": {
+      "score": 4.9,
+      "count": 32,
+      "label": "Google"
+    }
+  },
+  "services": [
+    {
+      "id": "burst",
+      "title": "Burst pipe",
+      "summary": "Main shutoff and same-day stop.",
+      "startingPriceLabel": "Dispatch $89",
+      "estimatedDuration": "Same day",
+      "isEmergencyEligible": true
+    }
+  ],
+  "projects": [],
+  "testimonials": [
+    {
+      "id": "t1",
+      "quote": "Fast shutoff.",
+      "author": "Sam",
+      "detail": "Medford"
+    }
+  ],
+  "conversion": {
+    "mode": "hybrid-dispatch",
+    "displayPhone": "(541) 555-2901",
+    "notificationEmail": "verify-e2e@example.com",
+    "serviceCities": [
+      "Medford"
+    ],
+    "intakeQuestions": [],
+    "primaryCtaLabel": "Lock a Slot",
+    "emergencyCtaLabel": "Photo-Quote"
+  }
+}

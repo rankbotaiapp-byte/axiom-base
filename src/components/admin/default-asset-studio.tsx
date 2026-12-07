@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { DefaultAssetDropzone } from "@/components/default-asset-placeholder";
 import { getNicheActions } from "@/config/niche-actions";
 import { getBearerToken } from "@/lib/auth/client";
@@ -81,7 +81,7 @@ export function DefaultAssetStudioPanel({
       const rows = await listShopPortfolio({ data: shop.slug });
       setProofItems(rows.filter((row) => isCustomProof(row.imageUrl)));
       await revalidateStorefront({ data: shop.slug });
-      await router.invalidate();
+      router.refresh();
       setStatus("Proof plate is live on the storefront.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not replace that plate");
@@ -110,7 +110,7 @@ export function DefaultAssetStudioPanel({
       });
       setServiceThumbs(next);
       await revalidateStorefront({ data: shop.slug });
-      await router.invalidate();
+      router.refresh();
       setStatus("Service plate is live on the storefront.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not replace that plate");

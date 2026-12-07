@@ -98,7 +98,7 @@ export const CINEMATIC_EFFECTS: readonly CinematicEffect[] = [
     label: "Kinetic Particle Burst",
     detail: "Metallic sparks without in-browser physics.",
     haptic: "kineticBurst",
-    loopUrl: "/media/auto-hero-animation.mp4",
+    loopUrl: "/media/infrastructure-hero-animation.mp4",
     cues: [
       { at: 0.3, pattern: [22, 16, 36] },
       { at: 2.1, pattern: [18, 14, 28] },
@@ -119,7 +119,7 @@ export const CINEMATIC_EFFECTS: readonly CinematicEffect[] = [
     label: "Neon Spark Trace",
     detail: "Cyan edge snaps. HUD lock #00f2fe.",
     haptic: "neonSpark",
-    loopUrl: "/media/electrician-hero-animation.mp4",
+    loopUrl: "/media/infrastructure-hero-animation.mp4",
     cues: [
       { at: 0.2, pattern: [16, 30, 12] },
       { at: 1.6, pattern: [18] },

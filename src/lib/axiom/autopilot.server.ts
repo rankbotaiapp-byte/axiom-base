@@ -9,9 +9,7 @@ import { followUpBody, followUpSchedule, outreachStrategy, renderOutreachMessage
 import { newStopToken, hashStopToken } from "./funnel-guard";
 import { finalizeOutreachBody } from "./legal-notices";
 import { outreachDestination } from "./preview-link";
-import { verifyMasterPass } from "./master-bypass";
-import { acceptMasterKey, bypassSecret } from "./master-bypass.server";
-import { MASTER_COOKIE } from "./master-owner";
+import { requestHasMasterBypass } from "./master-bypass.server";
 import { isPlatformOwner } from "./platform-owner.server";
 import {
   balanceChannels,
@@ -92,20 +90,6 @@ export class AutopilotError extends Error {
   }
 }
 
-function readCookie(request: Request, name: string): string {
-  const part = (request.headers.get("cookie") ?? "")
-    .split(";")
-    .map((piece) => piece.trim())
-    .find((piece) => piece.startsWith(`${name}=`));
-  if (!part) return "";
-  const value = part.slice(name.length + 1);
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 function hostKey(host: string): string {
   const bare = host.trim().toLowerCase().replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
   if (bare === "localhost" || bare === "127.0.0.1" || bare === "::1") return "loopback";
@@ -133,12 +117,7 @@ function sameDeskOrigin(request: Request): boolean {
 }
 
 export function hasMasterBypass(request: Request): boolean {
-  const secret = bypassSecret();
-  const token = readCookie(request, MASTER_COOKIE);
-  if (secret && token && verifyMasterPass(secret, token, Math.floor(Date.now() / 1000))) return true;
-  const header = request.headers.get("authorization") ?? "";
-  const bearer = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1] ?? "";
-  return Boolean(bearer && acceptMasterKey(bearer));
+  return requestHasMasterBypass(request);
 }
 
 export async function assertAutopilotDesk(request: Request): Promise<void> {
@@ -149,7 +128,7 @@ export async function assertAutopilotDesk(request: Request): Promise<void> {
   if (!sameDeskOrigin(request)) {
     throw new AutopilotError(403, "Cross-origin master desk request");
   }
-  if (hasMasterBypass(request)) return;
+  if (requestHasMasterBypass(request)) return;
   const header = request.headers.get("authorization") ?? "";
   const sessionBearer = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1] ?? "";
   let user: Awaited<ReturnType<typeof getSessionUser>> = null;

@@ -1,5 +1,6 @@
 import { composeProofCaption } from "../lib/axiom/autopilot-caption.ts";
-import { CATALOG_BY_ID, isCatalogNiche } from "./catalog.ts";
+import { CATALOG_BY_ID, isCatalogNiche, LEGACY_NICHE_ALIASES } from "./catalog.ts";
+import type { CatalogNiche } from "./catalog.ts";
 import { HERO_LIBRARY, heroLibraryEntryByUrl } from "./HeroLibrary.ts";
 import { isMediaLibraryUrl, mediaForNiche } from "./mediaLibrary.ts";
 import { MASTER_HERO_DEFAULTS } from "./MasterHeroDefaults.ts";
@@ -82,7 +83,10 @@ export function masterLoopForNiche(niche: string | null | undefined): string {
 
 export function tradeCopyForNiche(niche: string | null | undefined): { tradeLabel: string; tradeLine: string } {
   const key = (niche ?? "").trim().toLowerCase();
-  const row = isCatalogNiche(key) ? CATALOG_BY_ID[key] : undefined;
+  const catalogId: CatalogNiche | undefined = isCatalogNiche(key)
+    ? key
+    : LEGACY_NICHE_ALIASES[key];
+  const row = catalogId ? CATALOG_BY_ID[catalogId] : undefined;
   if (!row) {
     const category = masterCategoryFor(niche);
     return {

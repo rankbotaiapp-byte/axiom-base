@@ -20,13 +20,13 @@ export const STAGED_EXPERIENCES = [
     slug: "drone-hub",
     path: "/drone-hub",
     title: "Drone Operations Hub",
-    media: ["/media/infrastructure-hero-animation.mp4", "/media/heroes/contractor.jpg"],
+    media: ["/media/infrastructure-hero-animation.mp4", "/media/hero-poster.jpg"],
   },
   {
     slug: "apex-moto-gt3",
     path: "/apex-moto-gt3",
     title: "APEX MOTO · GT3",
-    media: ["/apex-moto-gt3/apex-clean-loop.mp4", "/media/auto-hero-animation.mp4", "/apex-moto-gt3/apex-poster.jpg"],
+    media: ["/apex-moto-gt3/apex-clean-loop.mp4", "/media/infrastructure-hero-animation.mp4", "/apex-moto-gt3/apex-poster.jpg"],
   },
   {
     slug: "otter-adventures",
@@ -40,8 +40,8 @@ export const STAGED_EXPERIENCES = [
     title: "Axiom Tactical Land Clearing",
     media: [
       "/media/infrastructure-hero-animation.mp4",
-      "/media/heroes/contractor.jpg",
-      "/media/heroes/contractor.jpg",
+      "/media/hero-poster.jpg",
+      "/media/hero-poster.jpg",
     ],
   },
   {
@@ -49,10 +49,10 @@ export const STAGED_EXPERIENCES = [
     path: "/cyber-augment",
     title: "Cyber-Augment Labs",
     media: [
-      "/media/electrician-hero-animation.mp4",
+      "/media/infrastructure-hero-animation.mp4",
       "/media/hero-poster.jpg",
-      "/media/heroes/contractor.jpg",
-      "/media/heroes/electrical.jpg",
+      "/media/hero-poster.jpg",
+      "/media/hero-poster.jpg",
     ],
   },
   {
@@ -65,19 +65,19 @@ export const STAGED_EXPERIENCES = [
     slug: "moto-elite",
     path: "/moto-elite",
     title: "Apex Midnight · Track-Spec Moto Hub",
-    media: ["/media/auto-hero-animation.mp4", "/media/auto-hero.jpg"],
+    media: ["/media/infrastructure-hero-animation.mp4", "/media/hero-poster.jpg"],
   },
   {
     slug: "hyper-moto",
     path: "/hyper-moto",
     title: "APEX MOTO LABS · Hyper Moto",
     media: [
-      "/media/auto-hero-animation.mp4",
-      "/media/auto-hero.jpg",
-      "/media/axiom-greeting.mp4",
-      "/media/axiom-greeting-poster.jpg",
+      "/media/infrastructure-hero-animation.mp4",
+      "/media/hero-poster.jpg",
+      "/media/welcome-to-axiom.mp4",
+      "/media/hero-poster.jpg",
       "/apex-moto-gt3/apex-poster.jpg",
-      "/media/auto-hero.jpg",
+      "/media/hero-poster.jpg",
     ],
   },
   {
@@ -85,7 +85,7 @@ export const STAGED_EXPERIENCES = [
     path: "/admin/cyber-stinger",
     title: "CyberStinger Command Dashboard",
     media: [
-      "/media/electrician-hero-animation.mp4",
+      "/media/infrastructure-hero-animation.mp4",
       "/media/hero-poster.jpg",
       "/media/studio-preview.mp4",
       "/media/hero-poster.jpg",

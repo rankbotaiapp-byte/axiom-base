@@ -1,0 +1,45 @@
+/* Intent assist card — non-modal, never covers the HELP fab (bottom-right, 4rem). */
+.axiom-intent-wrap {
+  position: fixed;
+  z-index: 55; /* below HELP fab (60) and drawers (70) */
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 6.25rem);
+  pointer-events: none; /* only the card itself takes taps; scrolling is never blocked */
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .axiom-intent-wrap {
+    left: 1.5rem;
+    right: auto;
+    bottom: 1.5rem;
+    width: 22rem;
+    justify-content: flex-start;
+  }
+}
+
+.axiom-intent-card {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 26rem;
+  animation: axiom-intent-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes axiom-intent-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axiom-intent-card {
+    animation: none;
+  }
+}

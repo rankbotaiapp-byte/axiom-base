@@ -154,8 +154,8 @@ test("Meta verify + signature and cron engagement tick are wired", () => {
   assert.equal(metaSignatureMatches(body, "sha256=deadbeef", "app-secret"), false);
 
   const cron = readFileSync(join(root, "src/lib/axiom/outreach-cron.server.ts"), "utf8");
-  const metaRoute = readFileSync(join(root, "src/routes/api/webhooks.meta.ts"), "utf8");
-  const gbpRoute = readFileSync(join(root, "src/routes/api/webhooks.gbp.ts"), "utf8");
+  const metaRoute = readFileSync(join(root, "src/app/api/webhooks/meta/route.ts"), "utf8");
+  const gbpRoute = readFileSync(join(root, "src/app/api/webhooks/gbp/route.ts"), "utf8");
   const worker = readFileSync(join(root, "src/lib/axiom/autopilot-engagement.server.ts"), "utf8");
   const sql = readFileSync(join(root, "migrations/0085_social_engagement.sql"), "utf8");
   assert.match(cron, /tickSocialEngagement/);

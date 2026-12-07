@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { avatarHelpFor, screenFromPath } from "@/config/avatarHelpContent";
 import {
@@ -16,7 +16,7 @@ import {
  * Screen pinning lives in avatar-help-state so this file only exports the button.
  */
 export function AvatarHelpButton() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = usePathname() ?? "/";
   const pinned = useSyncExternalStore(subscribeAvatarScreen, readAvatarScreen, () => null);
   const screen = pinned ?? screenFromPath(pathname);
   const entry = avatarHelpFor(screen);

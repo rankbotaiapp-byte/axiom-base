@@ -99,8 +99,8 @@ function coverFit(canvasW: number, canvasH: number, imageW: number, imageH: numb
 
 export function WaterRippleHero({
   baseVideoSrc = "/media/infrastructure-hero-animation.mp4",
-  poster = "/media/heroes/landscaper.jpg",
-  coverImageSrc = "/media/heroes/landscaper.jpg",
+  poster = "/media/hero-poster.jpg",
+  coverImageSrc = "/media/hero-poster.jpg",
   badgeText = RIVER_RIPPLE_BADGE,
   heading = "River Hawk Guides",
   subheading = "Drag across the water. Ripples spread through the current.",

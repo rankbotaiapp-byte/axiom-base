@@ -2,6 +2,8 @@ import { getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 import { shopCity } from "./avatar";
+import { areaBriefToDemandSignals, parseUsStateFromAddress } from "./area-intelligence.ts";
+import { buildAreaStatusBrief } from "./area-intelligence.server";
 import { evaluateDispatchGate } from "./autopilot-limits";
 import {
   NOAA_ALERTS_URL,
@@ -12,6 +14,7 @@ import {
   mintApprovalToken,
   normalizeDemandNiche,
   ownerApprovalSms,
+  approvalBriefSnapshot,
   stageWeeklyPosts,
   zipFromAddress,
   type ApprovalPack,
@@ -23,6 +26,10 @@ import {
 } from "./demand-radar.ts";
 import { parseOutreachMode } from "./outreach-queue.ts";
 import { resolvePublicAppOrigin } from "./public-app-url.ts";
+import { recentTileIdsFromUrls } from "./sheet-tiles.ts";
+import { TILE_RECENCY_EXCLUSION_DAYS } from "./area-intelligence.ts";
+import { loadShopSocialAccounts } from "./social-publish.server";
+import { summarizeConnectedChannels } from "./social-publish.ts";
 
 export type { ApprovalPack, ApprovalPost };
 
@@ -75,6 +82,40 @@ async function persistSignal(signal: DemandSignal): Promise<void> {
   `.catch(() => undefined);
 }
 
+async function recentSheetTileIds(shopId: string): Promise<string[]> {
+  const sql = await getSql();
+  const urls: string[] = [];
+  try {
+    const assets = await sql<{ still_url: string }>`
+      select still_url from shop_publish_assets
+      where shop_id = ${shopId}
+        and still_url like ${"/media/sheets/%"}
+        and last_posted_at >= now() - (${TILE_RECENCY_EXCLUSION_DAYS}::text || ' days')::interval
+      order by last_posted_at desc
+      limit 80
+    `;
+    urls.push(...assets.map((row) => row.still_url));
+  } catch {
+    /* table optional */
+  }
+  try {
+    const posts = await sql<{ asset_id: string | null }>`
+      select asset_id from shop_social_posts
+      where shop_id = ${shopId}
+        and asset_id like ${"/media/sheets/%"}
+        and created_at >= now() - (${TILE_RECENCY_EXCLUSION_DAYS}::text || ' days')::interval
+      order by created_at desc
+      limit 80
+    `;
+    for (const row of posts) {
+      if (row.asset_id) urls.push(row.asset_id);
+    }
+  } catch {
+    /* column optional */
+  }
+  return recentTileIdsFromUrls(urls);
+}
+
 async function existingHashes(shopId: string): Promise<string[]> {
   const sql = await getSql();
   const rows = await sql<{ source_video_hash: string }>`
@@ -118,7 +159,7 @@ async function insertStagedPost(input: {
         id, shop_id, asset_id, caption, channels, status, created_at,
         demand_signal_id, scheduled_for, seasonal_theme, source_video_hash, approval_token
       ) values (
-        ${newId("soc")}, ${input.shopId}, ${input.post.clipHint}, ${input.post.caption},
+        ${newId("soc")}, ${input.shopId}, ${input.post.stillUrl || input.post.clipHint}, ${input.post.caption},
         ${JSON.stringify(input.post.channels)}, ${"pending_approval"}, now(),
         ${input.post.demandSignalId}, ${input.post.scheduledFor},
         ${input.post.seasonalTheme}, ${input.post.sourceVideoHash}, ${input.token}
@@ -144,7 +185,17 @@ export async function runDemandRadarSweep(origin?: string): Promise<{
     const niche = normalizeDemandNiche(shop.niche || shop.slug);
     const zip = zipFromAddress(shop.address || "");
     const mapped = mapNoaaFeaturesToSignals(alerts, zip, niche);
-    for (const signal of mapped) {
+    const city = shopCity(shop.address || "");
+    const state = parseUsStateFromAddress(shop.address || "");
+    const areaBrief = await buildAreaStatusBrief({
+      city,
+      state,
+      niche,
+      address: shop.address || "",
+      zipCode: zip,
+    }).catch(() => null);
+    const areaSignals = areaBrief ? areaBriefToDemandSignals(areaBrief, zip) : [];
+    for (const signal of [...mapped, ...areaSignals]) {
       await persistSignal(signal);
       signals += 1;
     }
@@ -153,13 +204,15 @@ export async function runDemandRadarSweep(origin?: string): Promise<{
       shopId: shop.id,
       shopName: shop.name,
       slug: shop.slug,
-      city: shopCity(shop.address || ""),
-      state: (shop.address || "").match(/\b([A-Z]{2})\b/)?.[1] || "OR",
+      city,
+      state,
       niche,
       zipCode: zip,
       origin: publicOrigin,
-      signals: mapped,
+      signals: [...mapped, ...areaSignals],
+      areaBrief,
       existingHashes: await existingHashes(shop.id),
+      recentTileIds: await recentSheetTileIds(shop.id),
       tenantPhone: await tenantCaptionPhone(shop.id),
       proofSummaries: await recentProofSummaries(shop.id),
     });
@@ -243,10 +296,21 @@ export async function loadApprovalPack(slug: string, token: string): Promise<App
     order by scheduled_for asc nulls last, created_at asc
   `.catch(() => []);
   if (!posts.length) return null;
+  const areaBrief = await import("./area-intelligence.server").then((mod) => mod.buildAreaStatusBriefForShop(clean)).catch(() => null);
+  const accounts = await loadShopSocialAccounts(shop.id).catch(() => []);
+  const connectedChannels = summarizeConnectedChannels(accounts).map((row) => ({
+    channel: row.channel,
+    connected: row.connected,
+    status: row.status,
+    expiresAt: row.expiresAt,
+    expiresWithinDays: row.expiresWithinDays,
+  }));
   return {
     slug: shop.slug,
     shopName: shop.name,
     token: key,
+    areaBrief: areaBrief ? approvalBriefSnapshot(areaBrief) : undefined,
+    connectedChannels,
     posts: posts.map((row) => ({
       id: row.id,
       caption: row.caption,

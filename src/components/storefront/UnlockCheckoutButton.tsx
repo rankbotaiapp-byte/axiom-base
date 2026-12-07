@@ -11,6 +11,7 @@ type UnlockCheckoutButtonProps = {
   city?: string;
   leadId?: string;
   className?: string;
+  unlockLabel?: string;
 };
 
 export function UnlockCheckoutButton({
@@ -22,6 +23,7 @@ export function UnlockCheckoutButton({
   city,
   leadId,
   className,
+  unlockLabel = "Unlock for $1",
 }: UnlockCheckoutButtonProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,7 +68,7 @@ export function UnlockCheckoutButton({
         disabled={busy}
         className={className ?? "rounded-full bg-[#00f2fe] px-3 py-2 text-sm font-semibold text-[#050507] disabled:opacity-60"}
       >
-        {busy ? "Opening checkout…" : "Unlock for $1"}
+        {busy ? "Opening checkout…" : unlockLabel}
       </button>
       {error ? <span className="mt-1 text-xs text-[#ff2a3d]">{error}</span> : null}
     </span>

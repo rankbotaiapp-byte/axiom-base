@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { CinematicHero } from "@/components/cinematic-hero";
 import { defaultHeroSrcForNiche } from "@/config/NicheRegistry";
 import {
@@ -66,7 +66,7 @@ export function HeroLibraryBench({
       } catch {
         /* hosted cache is optional */
       }
-      await router.invalidate();
+      router.refresh();
       setStatus("Pinned to the live storefront.");
       onReload?.();
     } catch {

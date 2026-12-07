@@ -22,7 +22,7 @@ describe("axiom platform audit", () => {
     assert.equal(existsSync(join(repo, "src/app/[shopSlug]/admin/page.tsx")), true);
     assert.equal(existsSync(join(repo, "src/app/t/[slug]/page.tsx")), true);
     assert.match(read("src/app/[shopSlug]/admin/page.tsx"), /AdminShell/);
-    assert.match(read("src/routes/$shopSlug/employee.tsx"), /ProofStudio/);
+    assert.match(read("src/components/employee/ProofStudio.tsx"), /ProofStudio/);
     assert.equal(existsSync(join(repo, "src/components/employee/ProofStudio.tsx")), true);
     assert.equal(existsSync(join(repo, "src/components/admin/EmployeeOversight.tsx")), true);
   });
@@ -37,14 +37,14 @@ describe("axiom platform audit", () => {
       assert.equal(src.endsWith(".mp4"), true, src);
     }
     assert.equal(HERO_LIBRARY.length > 8, true);
-    assert.equal(isCatalogHeroUrl("/media/auto-hero-animation.mp4"), true);
+    assert.equal(isCatalogHeroUrl("/media/infrastructure-hero-animation.mp4"), true);
     const loops = resolveAutopilotLoops({
       shopConfig: {
-        selectedAutopilotLoops: ["/media/auto-hero-animation.mp4", "/media/axio-plumber-hero.mp4"],
+        selectedAutopilotLoops: ["/media/infrastructure-hero-animation.mp4", "/media/axio-plumber-hero.mp4"],
       },
       niche: "auto",
     });
-    assert.equal(pickAutopilotLoop(loops, 0).loopUrl, "/media/auto-hero-animation.mp4");
+    assert.equal(pickAutopilotLoop(loops, 0).loopUrl, "/media/infrastructure-hero-animation.mp4");
     assert.match(read("src/app/api/master/autopilot/route.ts"), /autopilot|POST/);
     assert.match(read("src/app/api/master/telemetry/route.ts"), /readMasterTelemetry|GET/);
     assert.match(read("src/app/api/master/tenants/route.ts"), /tenants|GET|POST/);

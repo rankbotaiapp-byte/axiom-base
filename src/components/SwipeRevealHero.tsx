@@ -286,7 +286,7 @@ export function SwipeRevealHero({
         poster={
           poster ??
           (/owl[-_](?:prey-hero|midnight_dive)\.mp4(?:$|[?#])/.test(baseVideoSrc)
-            ? "/media/heroes/landscaper.jpg"
+            ? "/media/hero-poster.jpg"
             : undefined)
         }
         autoPlay

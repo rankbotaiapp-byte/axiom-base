@@ -56,10 +56,7 @@ function read(path: string): string {
 
 function verifyAutopilotRouting() {
   const S = "outreach";
-  const routeTree = read("src/routeTree.gen.ts");
-  assert(S, routeTree.includes("'/api/master/autopilot'"), "Route · /api/master/autopilot registered");
-  assert(S, existsSync(join(ROOT, "src/routes/api/master.autopilot.ts")), "File · master.autopilot route present");
-  assert(S, existsSync(join(ROOT, "src/app/api/master/autopilot/route.ts")), "File · autopilot handlers present");
+  assert(S, existsSync(join(ROOT, "src/app/api/master/autopilot/route.ts")), "Route · App Router /api/master/autopilot");
 
   const handlers = read("src/app/api/master/autopilot/route.ts");
   assert(S, handlers.includes("run_batch") && handlers.includes("start") && handlers.includes("pause"), "API · POST actions start|pause|run_batch");
@@ -86,9 +83,9 @@ function verifyAutopilotRouting() {
 
   const health = read("src/lib/axiom/self-correction.ts");
   const healthServer = read("src/lib/axiom/self-correction.server.ts");
-  const healthRoute = read("src/routes/api/webhooks.telemetry.ts");
+  const healthRoute = read("src/app/api/webhooks/telemetry/route.ts");
   assert(S, existsSync(join(ROOT, "migrations/0092_outreach_telemetry.sql")), "Health · outreach_telemetry_logs migration");
-  assert(S, healthRoute.includes("/api/webhooks/telemetry"), "Health · telemetry webhook route");
+  assert(S, healthRoute.includes("handleTelemetryWebhook"), "Health · telemetry webhook route");
   assert(S, health.includes("evaluateOutreachHealth") && health.includes("30007"), "Health · assessment + Twilio 30007");
   assert(S, healthServer.includes("maybeEvaluateOutreachHealthHourly"), "Health · hourly evaluator");
   assert(S, read("src/components/master/system-health-widget.tsx").includes("System Health & Autonomous Adjustments"), "Health · master desk widget");
@@ -160,11 +157,9 @@ async function probeAutopilotHttp() {
 
 function verifyStripeBilling() {
   const S = "billing";
-  const routeTree = read("src/routeTree.gen.ts");
-  assert(S, routeTree.includes("'/api/webhooks/stripe'") || routeTree.includes("/api/webhooks/stripe"), "Route · /api/webhooks/stripe registered");
-  assert(S, existsSync(join(ROOT, "src/routes/api/webhooks.stripe.ts")), "File · stripe webhook route present");
+  assert(S, existsSync(join(ROOT, "src/app/api/webhooks/stripe/route.ts")), "Route · App Router /api/webhooks/stripe");
 
-  const webhook = read("src/routes/api/webhooks.stripe.ts");
+  const webhook = read("src/app/api/webhooks/stripe/route.ts");
   assert(S, webhook.includes("handleStripeWebhook"), "Webhook · delegates to payments.server");
 
   const payments = read("src/lib/axiom/payments.server.ts");
@@ -304,9 +299,12 @@ async function verifyBillingDb() {
 
 async function verifyHeroStudioSync() {
   const S = "hero-studio";
-  const routeTree = read("src/routeTree.gen.ts");
-  assert(S, routeTree.includes("'/\$shopSlug/admin/hero-studio'"), "Route · /$shopSlug/admin/hero-studio");
-  assert(S, routeTree.includes("'/\$shopSlug/admin'"), "Route · /$shopSlug/admin");
+  assert(
+    S,
+    existsSync(join(ROOT, "src/app/[shopSlug]/admin/hero-studio/page.tsx")),
+    "Route · App Router /[shopSlug]/admin/hero-studio",
+  );
+  assert(S, existsSync(join(ROOT, "src/app/[shopSlug]/admin/page.tsx")), "Route · App Router /[shopSlug]/admin");
 
   const studio = read("src/app/[shopSlug]/admin/components/HeroStudio.tsx");
   assert(S, studio.includes("HeroCustomizer"), "UI · archive picker mounted");
@@ -315,7 +313,7 @@ async function verifyHeroStudioSync() {
 
   const archive = historicalHeroArchive();
   assert(S, archive.length >= 40, "Archive · historical inventory loaded", `${archive.length} assets`);
-  for (const file of ["shark-hero-animation.mp4", "otter-hero-animation.mp4", "leopard-hero-animation.mp4", "auto-hero-animation.mp4"]) {
+  for (const file of ["shark-hero-animation.mp4", "otter-hero-animation.mp4", "leopard-hero-animation.mp4", "infrastructure-hero-animation.mp4"]) {
     assert(S, archive.some((a) => a.src.endsWith(file)), `Archive · includes ${file}`);
   }
 
@@ -323,7 +321,7 @@ async function verifyHeroStudioSync() {
     "/media/shark-hero-animation.mp4",
     "/media/otter-hero-animation.mp4",
     "/media/leopard-hero-animation.mp4",
-    "/media/auto-hero-animation.mp4",
+    "/media/infrastructure-hero-animation.mp4",
   ] as const;
 
   let stamp = Date.now();
@@ -385,7 +383,7 @@ async function verifyHeroStudioSync() {
       video: target.hero_video_url,
       loop: target.hero_background_loop,
     };
-    const next = "/media/auto-hero-animation.mp4";
+    const next = "/media/infrastructure-hero-animation.mp4";
     await pool.query(
       `update shops set hero_video_url = $1, hero_background_loop = $1 where id = $2`,
       [next, target.id],

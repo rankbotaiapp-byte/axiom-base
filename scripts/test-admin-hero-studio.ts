@@ -28,7 +28,7 @@ const SWAP_TARGETS = [
   "/media/shark-hero-animation.mp4",
   "/media/otter-hero-animation.mp4",
   "/media/leopard-hero-animation.mp4",
-  "/media/auto-hero-animation.mp4",
+  "/media/infrastructure-hero-animation.mp4",
 ] as const;
 
 type Check = { ok: boolean; label: string; detail?: string };
@@ -104,19 +104,12 @@ function mapShopHeroVideo(row: {
 }
 
 function verifyRoutes() {
-  const routeTree = readFileSync(join(ROOT, "src/routeTree.gen.ts"), "utf8");
-  assert(routeTree.includes("'/\$shopSlug/admin'"), "Route · /$shopSlug/admin declared");
+  assert(existsSync(join(ROOT, "src/app/[shopSlug]/admin/page.tsx")), "Route · App Router /[shopSlug]/admin");
   assert(
-    routeTree.includes("'/\$shopSlug/admin/hero-studio'"),
-    "Route · /$shopSlug/admin/hero-studio declared",
+    existsSync(join(ROOT, "src/app/[shopSlug]/admin/hero-studio/page.tsx")),
+    "Route · App Router /[shopSlug]/admin/hero-studio",
   );
-  assert(routeTree.includes("'/\$shopSlug/'") || routeTree.includes("'/\$shopSlug'"), "Route · /$shopSlug storefront declared");
-
-  assert(existsSync(join(ROOT, "src/routes/$shopSlug/admin.tsx")), "File · admin.tsx present");
-  assert(
-    existsSync(join(ROOT, "src/routes/$shopSlug/admin.hero-studio.tsx")),
-    "File · admin.hero-studio.tsx present",
-  );
+  assert(existsSync(join(ROOT, "src/app/[shopSlug]/page.tsx")), "Route · App Router /[shopSlug] storefront");
   assert(
     existsSync(join(ROOT, "src/app/[shopSlug]/admin/components/HeroStudio.tsx")),
     "File · HeroStudio component present",
@@ -150,7 +143,7 @@ function verifyArchiveInventory() {
     "shark-hero-animation.mp4",
     "otter-hero-animation.mp4",
     "leopard-hero-animation.mp4",
-    "auto-hero-animation.mp4",
+    "infrastructure-hero-animation.mp4",
   ];
   for (const file of mustFind) {
     const hit = archive.some((row) => row.src.endsWith(`/${file}`) || row.src.endsWith(file));
@@ -179,8 +172,8 @@ function verifyArchiveInventory() {
 
 function verifySimulatedSwap() {
   let row = {
-    hero_video_url: "/media/auto-hero-animation.mp4" as string | null,
-    hero_background_loop: "/media/auto-hero-animation.mp4" as string | null,
+    hero_video_url: "/media/infrastructure-hero-animation.mp4" as string | null,
+    hero_background_loop: "/media/infrastructure-hero-animation.mp4" as string | null,
     shop_config: {} as Record<string, unknown>,
   };
 

@@ -44,9 +44,9 @@ export function plumberCampaignPath(slug: string, opts?: { greet?: boolean; stud
 export const PLUMBER_OUTREACH_HERO_VIDEO_MOBILE = "/media/hero-loop.mp4";
 export const PLUMBER_OUTREACH_HERO_POSTER = "/media/hero-poster.jpg";
 export const PLUMBER_OUTREACH_GREETING_VIDEO =
-  "/media/axiom-24-7-booking-for-contractors.mp4";
-export const PLUMBER_OUTREACH_GREETING_VIDEO_SAFE = "/media/axiom-24-7-booking-for-contractors.mp4";
-export const PLUMBER_OUTREACH_GREETING_POSTER = "/media/axiom-greeting-poster.jpg";
+  "/media/welcome-to-axiom.mp4";
+export const PLUMBER_OUTREACH_GREETING_VIDEO_SAFE = "/media/welcome-to-axiom.mp4";
+export const PLUMBER_OUTREACH_GREETING_POSTER = "/media/hero-poster.jpg";
 export const PLUMBER_OUTREACH_FEATURE_VIDEO = "/media/plumbing-drain-ride.mp4";
 export const PLUMBER_OUTREACH_FEATURE_POSTER = "/media/plumbing-drain-ride-poster.jpg";
 export const PLUMBER_OUTREACH_REEL_VIDEO = "/media/drain-clog.mp4";

@@ -9,10 +9,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 test("cron path ticks shop autopilot, outreach drain, and outbound engine together", () => {
   const cron = readFileSync(join(root, "src/lib/axiom/outreach-cron.server.ts"), "utf8");
-  const route = readFileSync(join(root, "src/routes/api/autopilot.cron.ts"), "utf8");
+  const route = readFileSync(join(root, "src/app/api/outreach/cron/route.ts"), "utf8");
   const queueServer = readFileSync(join(root, "src/lib/axiom/outreach-queue.server.ts"), "utf8");
   assert.match(route, /handleOutreachCron/);
-  assert.match(route, /GET:/);
+  assert.match(route, /export async function GET/);
   assert.match(cron, /drainOutreachQueue/);
   assert.match(cron, /drainNurtureTouches/);
   assert.match(cron, /tickShopAutopilot/);

@@ -34,7 +34,7 @@ const ARCHETYPES: Record<CompanionArchetypeId, CompanionArchetype> = {
     callsign: "AX-FEM",
     title: "Cyber Female Operative",
     still: "/media/ai-female.png",
-    loop: "/media/axiom-greeting.mp4",
+    loop: "/media/welcome-to-axiom.mp4",
     tool: "diagnostic scanner",
   },
   "cyber-male": {
@@ -43,7 +43,7 @@ const ARCHETYPES: Record<CompanionArchetypeId, CompanionArchetype> = {
     callsign: "AX-MAL",
     title: "Cyber Male Operative",
     still: "/media/ai-male.png",
-    loop: "/media/axiom-greeting.mp4",
+    loop: "/media/welcome-to-axiom.mp4",
     tool: "field comms plate",
   },
   animatronic: {
@@ -61,7 +61,7 @@ const ARCHETYPES: Record<CompanionArchetypeId, CompanionArchetype> = {
     callsign: "AX-PRD",
     title: "Predator Mech Animal",
     still: "/media/van.png",
-    loop: "/media/auto-hero-animation.mp4",
+    loop: "/media/infrastructure-hero-animation.mp4",
     tool: "tracking array",
   },
 };

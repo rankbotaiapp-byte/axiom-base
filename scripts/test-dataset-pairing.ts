@@ -70,7 +70,7 @@ const MOCK_DATASET: MockLead[] = [
     leadSlug: "night-circuit-auto-grants-pass",
     expect: {
       niche: "auto",
-      primary: "/media/auto-hero-animation.mp4",
+      primary: "/media/infrastructure-hero-animation.mp4",
       alternates: ["/media/auto-tuning-hero-animation.mp4"],
       requireOnDisk: true,
     },
@@ -115,8 +115,8 @@ const MOCK_DATASET: MockLead[] = [
     leadSlug: "cascade-panel-electric-winston",
     expect: {
       niche: "electrical",
-      primary: "/media/electrician-hero-animation.mp4",
-      alternates: ["/media/locksmith-hero-animation.mp4"],
+      primary: "/media/infrastructure-hero-animation.mp4",
+      alternates: ["/media/infrastructure-hero-animation.mp4"],
       requireOnDisk: true,
     },
   },

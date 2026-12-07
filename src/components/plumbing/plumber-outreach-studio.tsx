@@ -28,7 +28,7 @@ const HERO_CHOICES = [
     poster: "/media/axio-plumber-hero.jpg",
   },
   { label: "Plumbing emergency", url: "/media/plumbing-emergency-hero.mp4", mobile: "/media/plumbing-emergency-hero-mobile.mp4", poster: "/media/plumbing-emergency-hero.jpg" },
-  { label: "Plumbers (catalog film)", url: "/media/plumbers-hero-animation.mp4", mobile: "", poster: "/media/heroes/plumbing.jpg" },
+  { label: "Plumbers (catalog film)", url: "/media/plumbers-hero-animation.mp4", mobile: "", poster: "/media/axio-plumber-hero.jpg" },
 ];
 
 type Access = { ok: boolean; reason: string } | null;

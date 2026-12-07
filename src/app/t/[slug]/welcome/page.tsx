@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AxiomBusinessNumberCard } from "@/components/storefront/AxiomBusinessNumberCard";
+import { TestDriveDispatchPanel } from "@/components/storefront/TestDriveDispatchPanel";
 import { Day1SetupCard } from "@/components/onboard/Day1SetupCard";
 import { cleanShopSlug } from "@/lib/axiom/hydrate-storefront";
 import { loadTenantStorefrontConfig } from "@/lib/storefront/load-tenant-config";
@@ -51,6 +52,7 @@ export default async function StorefrontWelcomePage({ params, searchParams }: Pa
             then keep this thread open in Messages.
           </p>
         </header>
+        <TestDriveDispatchPanel slug={slug} businessName={businessName} niche={day1?.niche || desk?.niche || ""} variant="card" />
         {showSetup ? (
           <Day1SetupCard
             slug={slug}

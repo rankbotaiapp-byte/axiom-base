@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
+import { LANDING_HERO_FALLBACK } from "@/lib/axiom/landing-hero";
 
 export const LANDING_HERO_BEFORE = "/images/showcase/axiom-before.jpg";
 export const LANDING_HERO_AFTER = "/images/showcase/axiom-after.jpg";
@@ -75,7 +76,17 @@ export default function AxiomHeroCompare({
     setFromClientX(clientX);
   };
 
-  if (afterFailed) return null;
+  if (afterFailed) {
+    // No "after" still: show the static noir HUD plate instead of collapsing the showcase.
+    return (
+      <div className="ax-compare">
+        <div className="ax-compare-stage relative aspect-video w-full overflow-hidden" style={{ cursor: "default" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={LANDING_HERO_FALLBACK} alt="Axiom Cyber-Obsidian HUD panel" className={IMG_CLASS} draggable={false} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ax-compare">
@@ -117,6 +128,10 @@ export default function AxiomHeroCompare({
             event.preventDefault();
             setMode("split");
             applySplit(pct + 4);
+          } else if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            setMode("split");
+            applySplit(event.key === "Home" ? 0 : 100);
           }
         }}
       >

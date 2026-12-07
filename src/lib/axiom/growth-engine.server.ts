@@ -41,6 +41,8 @@ export async function recordFunnelEvent(input: FunnelEventInput): Promise<void> 
   const revenue = revenueForEvent(event, input.revenueCents);
   const variantRaw = String(input.variantId || "").trim();
   const storedVariant = variantRaw ? parsePitchVariant(variantRaw) : "";
+  const meta =
+    input.meta && typeof input.meta === "object" && !Array.isArray(input.meta) ? input.meta : {};
   await sql`
     insert into lead_funnel_events (
       id, lead_id, event, trade, state, city, variant_id, dwell_ms, revenue_cents, meta
@@ -48,7 +50,7 @@ export async function recordFunnelEvent(input: FunnelEventInput): Promise<void> 
       ${newId("fun")}, ${leadId}, ${event}, ${String(input.trade || "").slice(0, 40)},
       ${String(input.state || "").slice(0, 8)}, ${String(input.city || "").slice(0, 80)},
       ${storedVariant}, ${Math.max(0, Math.round(input.dwellMs || 0))},
-      ${revenue}, ${JSON.stringify({})}::jsonb
+      ${revenue}, ${JSON.stringify(meta)}::jsonb
     )
   `.catch(() => undefined);
   const { interactionFromFunnelEvent } = await import("./outreach-live-optimizer");

@@ -38,11 +38,6 @@ function add(id, name, src, kind) {
   items.push({ id, name, src, thumbnail: thumbFor(src), kind, loopTailTrimSec: 1.75 });
 }
 
-add("otter-loop", "Otter", "/media/master-defaults/otter-loop.mp4", "master-default");
-add("leopard-loop", "Leopard", "/media/master-defaults/leopard-loop.mp4", "master-default");
-add("polar-bear-loop", "Polar bear", "/media/master-defaults/polar-bear-loop.mp4", "master-default");
-add("octopus-loop", "Octopus", "/media/master-defaults/octopus-loop.mp4", "master-default");
-add("sharks-loop", "Sharks", "/media/master-defaults/sharks-loop.mp4", "master-default");
 
 const animation = /^[a-z0-9]+(?:-[a-z0-9]+)*-hero-(?:animation|path)\.mp4$/i;
 for (const file of readdirSync(root)) {

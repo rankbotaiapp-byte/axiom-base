@@ -9,14 +9,14 @@ export const HEART_GEARS_ALIAS = "/media/studio-preview.mp4";
 
 export const LIQUID_WRENCH_SRC = "/media/plumber-field-operations.mp4";
 export const LIQUID_WRENCH_ALIAS = "/media/plumber-field-operations.mp4";
-export const ELECTRICAL_METER_SRC = "/media/electrician-hero-animation.mp4";
+export const ELECTRICAL_METER_SRC = "/media/infrastructure-hero-animation.mp4";
 export const PLUMBERS_DRAIN_SRC = "/media/axio-plumber-hero.mp4";
 export const PLUMBING_DIAGNOSTIC_SRC = "/media/plumbing-diagnostic-telemetry.mp4";
 export const PLUMBING_DIAGNOSTIC_SRC_FALLBACK = "/media/plumbing-diagnostic-telemetry.mp4";
 export const PLUMBING_FIELD_OPS_SRC = "/media/plumber-field-operations.mp4";
 export const PLUMBING_FIELD_OPS_SRC_FALLBACK = "/media/plumber-field-operations.mp4";
-export const FOUNDER_GREETING_SRC = "/media/axiom-greeting.mp4";
-export const FOUNDER_GREETING_POSTER = "/media/axiom-greeting-poster.jpg";
+export const FOUNDER_GREETING_SRC = "/media/welcome-to-axiom.mp4";
+export const FOUNDER_GREETING_POSTER = "/media/hero-poster.jpg";
 
 export type StorefrontFilmTab = {
   id: string;

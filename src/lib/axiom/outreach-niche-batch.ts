@@ -16,8 +16,8 @@ export const OUTREACH_ACTIVE_VERTICAL = "plumbing" as const satisfies ShopNiche;
 export const PLUMBING_LEAD_DATASET_SIZE = 20_330;
 export const PLUMBING_CAMPAIGN_HERO = "/media/axio-plumber-hero.mp4";
 export const PLUMBING_CAMPAIGN_GREETING =
-  "/media/axiom-24-7-booking-for-contractors.mp4";
-export const PLUMBING_CAMPAIGN_GREETING_SAFE = "/media/axiom-24-7-booking-for-contractors.mp4";
+  "/media/welcome-to-axiom.mp4";
+export const PLUMBING_CAMPAIGN_GREETING_SAFE = "/media/welcome-to-axiom.mp4";
 export const PLUMBING_CAMPAIGN_TEMPLATE = "/?lead_id={id}&b={name}&phone={phone}&city={city}&trade=plumbing";
 
 /**
@@ -61,8 +61,8 @@ export type OutreachNicheId = (typeof OUTREACH_NICHE_SEQUENCE)[number];
 export const OUTREACH_NICHE_HERO_OVERRIDES: Partial<Record<OutreachNicheId, string>> = {
   plumbing: PLUMBING_CAMPAIGN_HERO,
   "water-systems": PLUMBING_CAMPAIGN_HERO,
-  electrical: "/media/electrician-hero-animation.mp4",
-  auto: "/media/auto-hero-animation.mp4",
+  electrical: "/media/infrastructure-hero-animation.mp4",
+  auto: "/media/infrastructure-hero-animation.mp4",
   contractor: "/media/infrastructure-hero-animation.mp4",
   fabrication: "/media/infrastructure-hero-animation.mp4",
   taxidermy: "/media/infrastructure-hero-animation.mp4",

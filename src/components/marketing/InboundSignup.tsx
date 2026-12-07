@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { ChevronDown, Search } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import {
   CATALOG,
   CATALOG_BY_ID,
@@ -46,7 +46,7 @@ type InboundSignupProps = {
  * Uses existing `createShopFromNiche` (auth-gated). Unsigned visitors stash intent and sign in first.
  */
 export function InboundSignup({ className, autoFocus = false }: InboundSignupProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, isPending } = useCurrentUserState();
   const nameId = useId();
   const nicheId = useId();
@@ -85,10 +85,7 @@ export function InboundSignup({ className, autoFocus = false }: InboundSignupPro
         },
       });
       clearInboundPending();
-      await navigate({
-        to: "/$shopSlug/admin/brand-studio",
-        params: { shopSlug: result.slug },
-      });
+      router.push(`/${result.slug}/admin/brand-studio`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate your app");
       setBusy(false);

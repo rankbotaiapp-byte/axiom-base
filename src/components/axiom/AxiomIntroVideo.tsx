@@ -13,8 +13,8 @@ interface AxiomIntroVideoProps {
  * "Tap for sound" restarts from 0 with audio and hands over to native controls.
  */
 export default function AxiomIntroVideo({
-  src = "/videos/axiom-intro.mp4",
-  poster = "/videos/axiom-intro-poster.jpg",
+  src = "/media/welcome-to-axiom.mp4",
+  poster = "/media/hero-poster.jpg",
   onSkip,
 }: AxiomIntroVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);

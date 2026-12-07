@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import AxiomHeroStage from "./AxiomHeroStage";
+import AxiomProofCompare from "./AxiomProofCompare";
 import DemoShowcase from "./DemoShowcase";
 import AxiomIntroVideo from "./AxiomIntroVideo";
 import AxiomStudioFunnel from "./AxiomStudioFunnel";
@@ -56,7 +57,11 @@ export default function AxiomLanding({ api, onCheckout = startAxiomTrial }: Axio
           Start for $1
         </button>
       </header>
-      <AxiomHeroStage onStart={() => scrollTo(studioRef.current)} />
+      <AxiomHeroStage
+        onStart={() => scrollTo(studioRef.current)}
+        onProof={() => scrollTo(document.getElementById("proof"))}
+      />
+      <AxiomProofCompare />
       <DemoShowcase />
 
       <motion.section

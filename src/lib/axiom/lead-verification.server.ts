@@ -192,7 +192,8 @@ export async function listCommandLeads(
       from preloaded_leads
       where claimed = false
         and (
-          lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like '%stedfast%'
+          lead_slug in (${"stedfast-plumbing-drain"}, ${"grants-pass-electric"})
+          or lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like '%stedfast%'
           or (
             lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g')) like '%grantspass%'
             and (business_name ilike '%electric%' or trade_type ilike '%electric%')

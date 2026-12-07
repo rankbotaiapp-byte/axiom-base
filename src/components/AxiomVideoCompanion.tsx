@@ -20,7 +20,7 @@ import { useAxiomTelemetry } from "@/context/AxiomTelemetryContext";
 import { useAxiomAudioVibrations } from "@/hooks/useAxiomAudioVibrations";
 import { useGracefulVideo } from "@/hooks/useGracefulVideo";
 
-const VIDEO_SRC = "/media/axiom-greeting.mp4";
+const VIDEO_SRC = "/media/welcome-to-axiom.mp4";
 const POSTER_SRC = "/media/ai-male.png";
 
 const STATUS_HUE: Record<
@@ -107,7 +107,7 @@ export type AxiomVideoCompanionProps = {
   audioReactive?: boolean;
 };
 
-/** Cinematic looping water-droplet companion (`/media/axiom-greeting.mp4`). */
+/** Cinematic looping water-droplet companion (`/media/welcome-to-axiom.mp4`). */
 export function AxiomVideoCompanion({
   size = "md",
   showLabel = false,

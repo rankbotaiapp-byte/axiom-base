@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { OrbGenesisHero } from "@/components/OrbGenesisHero";
 import HeroStudioUpload from "@/components/HeroStudioUpload";
 import { HeroLoopVideo } from "@/components/loop-video";
@@ -37,7 +37,7 @@ export function HeroStudioClient({ shop, readonly }: { shop: Shop; readonly: boo
           <p className="text-xs uppercase tracking-widest text-muted">Hero studio</p>
           <h1 className="font-display text-4xl text-fg">{shop.name}</h1>
         </div>
-        <Link to="/$shopSlug/admin" params={{ shopSlug: shop.slug }} className="hero-studio-back">
+        <Link href={`/${shop.slug}/admin`} className="hero-studio-back">
           Back to the desk
         </Link>
       </header>

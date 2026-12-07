@@ -7,8 +7,10 @@ import {
 } from "./stripe-webhook-crypto";
 import { stripeEventClaimed } from "./stripe-event-claim";
 import { env } from "@/lib/env.server";
+import { parseOutreachMode } from "./outreach-queue";
 import { resolveStripeKeys } from "@/lib/stripe/keys";
 import { stampCheckoutSessionShare } from "@/lib/stripe/connect-fee";
+import { buildDepositHoldCheckoutParams } from "@/lib/stripe/deposit-hold";
 import { newId } from "@/lib/utils";
 import { ONBOARD_SUCCESS_SESSION_PLACEHOLDER, territoryCheckoutSuccessUrl } from "./onboard-success";
 import { GEAR_GUARDIAN_BPS, gearGuardianFeeCents } from "./merchant-pricing";
@@ -528,6 +530,59 @@ export async function createConnectCheckout(opts: {
   return { id: session.id, url: session.url, feeCents };
 }
 
+/** Job-lead priority line deposit — manual capture Connect checkout (does not graduate SaaS billing). */
+export async function createConnectDepositHoldCheckout(opts: {
+  destination: string;
+  amountCents: number;
+  feeCents?: number;
+  serviceName: string;
+  shopId: string;
+  appointmentId: string;
+  leadId: string;
+  shopSlug: string;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  const feeCents = resolveApplicationFee(opts.amountCents, opts.feeCents);
+  const params = buildDepositHoldCheckoutParams({ ...opts, feeCents });
+  const session = await stripeFetch("checkout/sessions", params);
+  if (!session.id || !session.url) throw new Error("Stripe did not return a checkout session");
+  return { id: session.id, url: session.url, feeCents };
+}
+
+export async function createConnectDepositHoldPaymentIntent(opts: {
+  destination: string;
+  amountCents: number;
+  feeCents?: number;
+  shopId: string;
+  appointmentId: string;
+  leadId: string;
+  shopSlug: string;
+}) {
+  const feeCents = resolveApplicationFee(opts.amountCents, opts.feeCents);
+  const params = new URLSearchParams({
+    amount: String(opts.amountCents),
+    currency: "usd",
+    capture_method: "manual",
+    "automatic_payment_methods[enabled]": "true",
+    "transfer_data[destination]": opts.destination,
+    on_behalf_of: opts.destination,
+    "metadata[kind]": "deposit_hold",
+    "metadata[shop_id]": opts.shopId,
+    "metadata[appointment_id]": opts.appointmentId,
+    "metadata[lead_id]": opts.leadId,
+    "metadata[shop_slug]": opts.shopSlug,
+    "metadata[gear_guardian_bps]": String(GEAR_GUARDIAN_BPS),
+    "metadata[gear_guardian_cents]": String(feeCents),
+  });
+  if (feeCents > 0 && feeCents < opts.amountCents) {
+    params.set("application_fee_amount", String(feeCents));
+  }
+  const intent = await stripeFetch("payment_intents", params);
+  if (!intent.id || !intent.client_secret) throw new Error("Stripe did not return a payment");
+  return { id: intent.id, clientSecret: intent.client_secret, feeCents };
+}
+
 /**
  * Platform SaaS checkout: Name Your Price (month 1 → $150/mo) or Founder's Lifetime.
  * Metadata always carries shopSlug + user_id for post-payment provisioning.
@@ -867,6 +922,27 @@ async function recordPlatformFee(opts: {
   }
 }
 
+/** Marks a manual-capture deposit hold as authorized (checkout complete, not yet captured). */
+async function recordDepositHoldAuthorized(session: StripeObject) {
+  const meta = session.metadata ?? {};
+  if (meta.kind !== "deposit_hold") return { skipped: true as const };
+  const appointmentId = meta.appointment_id;
+  const shopId = meta.shop_id;
+  const sessionId = session.id;
+  if (!appointmentId || !shopId || !sessionId) throw new Error("Deposit hold is missing booking details");
+
+  const sql = await getSql();
+  await sql`
+    update appointments
+    set payment_ref = ${sessionId},
+        payment_status = 'processing',
+        status = 'pending'
+    where id = ${appointmentId} and shop_id = ${shopId}
+      and payment_status is distinct from 'paid'
+  `;
+  return { appointmentId, shopId, sessionId };
+}
+
 export async function settlePaidSession(sessionId: string) {
   if (!sessionId.startsWith("cs_")) throw new Error("Invalid session");
   const session = await stripeFetch(`checkout/sessions/${encodeURIComponent(sessionId)}`);
@@ -983,6 +1059,18 @@ export async function settlePaidIntent(paymentIntentId: string) {
 
 const recentStripeEventIds = new Map<string, number>();
 
+export class StripeEventsUnavailableError extends Error {
+  constructor(message = "stripe_events claim unavailable") {
+    super(message);
+    this.name = "StripeEventsUnavailableError";
+  }
+}
+
+function stripeEventsClaimRequired(): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  return parseOutreachMode(env("OUTREACH_MODE")) === "live";
+}
+
 async function claimDurableStripeEvent(eventId: string): Promise<"claimed" | "duplicate" | "skipped"> {
   const id = eventId.trim();
   if (!id) return "skipped";
@@ -997,9 +1085,12 @@ async function claimDurableStripeEvent(eventId: string): Promise<"claimed" | "du
     return "claimed";
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    if (/stripe_events/i.test(message) && /does not exist|undefined table/i.test(message)) {
-      return "skipped";
+    const missingTable =
+      /stripe_events/i.test(message) && /does not exist|undefined table|undefined_table/i.test(message);
+    if (stripeEventsClaimRequired()) {
+      throw new StripeEventsUnavailableError(missingTable ? "stripe_events table missing" : message.slice(0, 200));
     }
+    if (missingTable) return "skipped";
     throw err;
   }
 }
@@ -1071,15 +1162,20 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   const object = event.data?.object;
 
   if (event.id && stripeEventIsDuplicate(recentStripeEventIds, event.id)) {
-    await fireUnlockWelcomeSms(object);
     return Response.json({ received: true, duplicate: true, eventId: event.id });
   }
 
   let durableClaim: "claimed" | "duplicate" | "skipped" = "skipped";
   if (event.id) {
-    durableClaim = await claimDurableStripeEvent(event.id);
+    try {
+      durableClaim = await claimDurableStripeEvent(event.id);
+    } catch (err) {
+      if (err instanceof StripeEventsUnavailableError) {
+        return Response.json({ error: "stripe_events unavailable", code: "stripe_events_unavailable" }, { status: 503 });
+      }
+      throw err;
+    }
     if (durableClaim === "duplicate") {
-      await fireUnlockWelcomeSms(object);
       return Response.json({ received: true, duplicate: true, eventId: event.id });
     }
   }
@@ -1147,6 +1243,19 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
       const customerId = stripeCustomerIdFromSession(object);
       const billingStatus = checkoutBillingStatus(object);
       const plan = meta.plan_id || meta.plan || "axiom_pro";
+
+      if (meta.kind === "deposit_hold" && object.id) {
+        try {
+          await recordDepositHoldAuthorized(object);
+        } catch (err) {
+          if (!benignCheckoutError(err)) throw err;
+        }
+        return Response.json({
+          received: true,
+          kind: "deposit_hold",
+          payment_status: object.payment_status || "unknown",
+        });
+      }
 
       if (meta.kind === "booking" && object.payment_status === "paid") {
         try {
@@ -1227,9 +1336,9 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
               err instanceof Error ? err.message.slice(0, 200) : err,
             );
           }
-          await fireUnlockWelcomeSms(object, settled);
-        } else {
-          await fireUnlockWelcomeSms(object, settled);
+          if (durableClaim === "claimed" && settled.shopId && !settled.already) {
+            await fireUnlockWelcomeSms(object, settled);
+          }
         }
         void import("./growth-engine.server")
           .then((mod) =>

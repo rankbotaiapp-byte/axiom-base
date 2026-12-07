@@ -58,7 +58,7 @@ function verifyLocalFallback() {
   assert(shop.shop.slug === SLUG, "Local · materializeDatasetShop slug", shop.shop.slug);
   assert(shop.shop.niche === "auto", "Local · resolved ShopNiche is auto", shop.shop.niche);
   assert(
-    shop.shop.heroVideoUrl === HERO || shop.shop.heroVideoUrl.endsWith("auto-hero-animation.mp4"),
+    shop.shop.heroVideoUrl === HERO || shop.shop.heroVideoUrl.endsWith("infrastructure-hero-animation.mp4"),
     "Local · materialize keeps auto hero film",
     shop.shop.heroVideoUrl,
   );

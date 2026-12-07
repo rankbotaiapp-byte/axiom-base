@@ -146,7 +146,8 @@ test("Stripe $1 webhook claims stripe_events then fires unlock welcome SMS", () 
   assert.match(payments, /claimDurableStripeEvent/);
   assert.match(payments, /fireUnlockWelcomeSms/);
   assert.match(payments, /sendUnlockWelcomeSms/);
-  assert.match(payments, /durableClaim === "duplicate"/);
+  assert.match(payments, /durableClaim === "claimed"/);
+  assert.doesNotMatch(payments, /durableClaim === "duplicate"[\s\S]{0,80}fireUnlockWelcomeSms/);
   assert.match(server, /welcome_sms_sent_at = now()/);
   assert.match(server, /unlock_welcome/);
   assert.match(migration, /tenants/);

@@ -25,10 +25,10 @@ test("pairs plumbing, electrical, HVAC, and auto to the four companion archetype
   assert.equal(companionStorageKey("Apex Moto"), "axiom-companion-archetype:apex moto");
   const female = companionArchetype("cyber-female");
   assert.equal(female.still, "/media/ai-female.png");
-  assert.equal(female.loop, "/media/axiom-greeting.mp4");
-  assert.equal(companionArchetype("cyber-male").loop, "/media/axiom-greeting.mp4");
+  assert.equal(female.loop, "/media/welcome-to-axiom.mp4");
+  assert.equal(companionArchetype("cyber-male").loop, "/media/welcome-to-axiom.mp4");
   assert.equal(companionArchetype("animatronic").still, "/media/ai-male.png");
-  assert.equal(companionArchetype("predator-mech").loop, "/media/auto-hero-animation.mp4");
+  assert.equal(companionArchetype("predator-mech").loop, "/media/infrastructure-hero-animation.mp4");
   for (const row of allCompanionArchetypes()) {
     assert.ok(existsSync(join(root, "public", row.still.replace(/^\//, ""))), row.still);
     assert.ok(existsSync(join(root, "public", row.loop.replace(/^\//, ""))), row.loop);

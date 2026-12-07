@@ -66,15 +66,15 @@ export const shopConfig: ShopConfig = {
     image: "/apex-moto-gt3/apex-poster.jpg",
     alt: "Custom turbocharged V-twin engine",
   },
-  heroVideo: { src: "/media/auto-hero-animation.mp4", poster: "/media/auto-hero.jpg" },
+  heroVideo: { src: "/media/infrastructure-hero-animation.mp4", poster: "/media/hero-poster.jpg" },
   dyno: { peakHp: 248, peakBoostPsi: 18.5, label: "Last dyno pull · Bay 2" },
   concierge: {
     name: "AXIOM",
     role: "Workshop Concierge",
     avatarAlt: "AXIOM, the Apex Moto Labs AI workshop concierge",
-    greetingVideo: { src: "/media/axiom-greeting.mp4", poster: "/media/axiom-greeting-poster.jpg" },
+    greetingVideo: { src: "/media/welcome-to-axiom.mp4", poster: "/media/hero-poster.jpg" },
     launcher: {
-      image: "/media/auto-hero.jpg",
+      image: "/media/hero-poster.jpg",
       lines: ["Speak with", "Chief Engineer"],
     },
     greeting:

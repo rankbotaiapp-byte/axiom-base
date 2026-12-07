@@ -36,10 +36,10 @@ test("unapproved, sample-loop or data: heroes fall back to a stable plumbing til
   assert.equal(a.tileId, b.tileId);
 });
 
-test("leads spread across all 32 tiles", () => {
+test("leads spread across all 48 plumbing collage tiles", () => {
   const seen = new Set<string>();
   for (let i = 0; i < 2000; i++) seen.add(resolveLeadHero({ leadSlug: `lead-${i}`, niche: "plumbing" }).tileId ?? "");
-  assert.equal(seen.size, 32);
+  assert.equal(seen.size, 48);
 });
 
 test("renderable hero URLs", () => {

@@ -199,7 +199,7 @@ export function outreachPresentationForVisualMode(mode: unknown): OutreachPresen
         "{business} — we took your actual shop/truck photo and turned it into a custom night-shift live booking preview. Open it: {{claimUrl}}",
       emailSubject: "{business} — your shop photo is now a night-shift booking preview",
       emailBody:
-        "Hi {owner},\n\nWe took the actual shop/truck photograph on file for {business} and rebuilt it as a custom night-shift live booking preview.\n\nOpen the preview (this is your building, not a stock plate):\n{{claimUrl}}\n",
+        "Hi,\n\nWe took the actual shop/truck photograph on file for {business} and rebuilt it as a custom night-shift live booking preview.\n\nOpen the preview (this is your building, not a stock plate):\n{{claimUrl}}\n",
     };
   }
   return {

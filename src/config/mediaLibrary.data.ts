@@ -24,72 +24,6 @@ export const MEDIA_LIBRARY_RECORDS = [
     "thumbnail": "/media/ai-male.png"
   },
   {
-    "id": "auto-hero-animation-mp4",
-    "url": "/media/auto-hero-animation.mp4",
-    "kind": "loop",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Auto",
-    "thumbnail": "/media/auto-hero-animation.mp4"
-  },
-  {
-    "id": "auto-hero-jpg",
-    "url": "/media/auto-hero.jpg",
-    "kind": "still",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Auto",
-    "thumbnail": "/media/auto-hero.jpg"
-  },
-  {
-    "id": "auto-work-1-jpg",
-    "url": "/media/auto-work-1.jpg",
-    "kind": "still",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Auto Work 1",
-    "thumbnail": "/media/auto-work-1.jpg"
-  },
-  {
-    "id": "auto-work-2-jpg",
-    "url": "/media/auto-work-2.jpg",
-    "kind": "still",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Auto Work 2",
-    "thumbnail": "/media/auto-work-2.jpg"
-  },
-  {
-    "id": "auto-work-3-jpg",
-    "url": "/media/auto-work-3.jpg",
-    "kind": "still",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Auto Work 3",
-    "thumbnail": "/media/auto-work-3.jpg"
-  },
-  {
-    "id": "automechanic-png",
-    "url": "/media/automechanic.png",
-    "kind": "still",
-    "theme": "auto",
-    "niches": [
-      "auto"
-    ],
-    "label": "Automechanic",
-    "thumbnail": "/media/automechanic.png"
-  },
-  {
     "id": "axio-plumber-hero-mobile-mp4",
     "url": "/media/axio-plumber-hero-mobile.mp4",
     "kind": "loop",
@@ -123,103 +57,37 @@ export const MEDIA_LIBRARY_RECORDS = [
     "thumbnail": "/media/axio-plumber-hero.jpg"
   },
   {
-    "id": "axiom-24-7-booking-for-contractors-mp4",
-    "url": "/media/axiom-24-7-booking-for-contractors.mp4",
-    "kind": "loop",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Axiom 24 7 Booking For Contractors",
-    "thumbnail": "/media/axiom-24-7-booking-for-contractors.mp4"
-  },
-  {
-    "id": "axiom-greeting-poster-jpg",
-    "url": "/media/axiom-greeting-poster.jpg",
+    "id": "axiom-generic-showcase-panel-png",
+    "url": "/media/axiom-generic-showcase-panel.png",
     "kind": "still",
     "theme": "cinematic",
     "niches": [
       "contractor"
     ],
-    "label": "Axiom Greeting Poster",
-    "thumbnail": "/media/axiom-greeting-poster.jpg"
+    "label": "Axiom Generic Showcase Panel",
+    "thumbnail": "/media/axiom-generic-showcase-panel.png"
   },
   {
-    "id": "axiom-greeting-mp4",
-    "url": "/media/axiom-greeting.mp4",
-    "kind": "loop",
+    "id": "axiom-heavy-equipment-plate-png",
+    "url": "/media/axiom-heavy-equipment-plate.png",
+    "kind": "still",
     "theme": "cinematic",
     "niches": [
       "contractor"
     ],
-    "label": "Axiom Greeting",
-    "thumbnail": "/media/axiom-greeting.mp4"
+    "label": "Axiom Heavy Equipment Plate",
+    "thumbnail": "/media/axiom-heavy-equipment-plate.png"
   },
   {
-    "id": "cleaner-hero-animation-mp4",
-    "url": "/media/cleaner-hero-animation.mp4",
-    "kind": "loop",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Cleaner",
-    "thumbnail": "/media/cleaner-hero-animation.mp4"
-  },
-  {
-    "id": "contractor-crew-jpg",
-    "url": "/media/contractor-crew.jpg",
+    "id": "axiom-noir-hero-panel-svg",
+    "url": "/media/axiom-noir-hero-panel.svg",
     "kind": "still",
-    "theme": "trades",
+    "theme": "cinematic",
     "niches": [
       "contractor"
     ],
-    "label": "Contractor Crew",
-    "thumbnail": "/media/contractor-crew.jpg"
-  },
-  {
-    "id": "contractor-lead-jpg",
-    "url": "/media/contractor-lead.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Contractor Lead",
-    "thumbnail": "/media/contractor-lead.jpg"
-  },
-  {
-    "id": "contractor-work-1-jpg",
-    "url": "/media/contractor-work-1.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Contractor Work 1",
-    "thumbnail": "/media/contractor-work-1.jpg"
-  },
-  {
-    "id": "contractor-work-2-jpg",
-    "url": "/media/contractor-work-2.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Contractor Work 2",
-    "thumbnail": "/media/contractor-work-2.jpg"
-  },
-  {
-    "id": "contractor-work-3-jpg",
-    "url": "/media/contractor-work-3.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Contractor Work 3",
-    "thumbnail": "/media/contractor-work-3.jpg"
+    "label": "Axiom Noir Panel",
+    "thumbnail": "/media/axiom-noir-hero-panel.svg"
   },
   {
     "id": "defaults-proof-bay-svg",
@@ -266,17 +134,6 @@ export const MEDIA_LIBRARY_RECORDS = [
     "thumbnail": "/media/drain-clog.mp4"
   },
   {
-    "id": "electrician-hero-animation-mp4",
-    "url": "/media/electrician-hero-animation.mp4",
-    "kind": "loop",
-    "theme": "emergency",
-    "niches": [
-      "electrical"
-    ],
-    "label": "Electrician",
-    "thumbnail": "/media/electrician-hero-animation.mp4"
-  },
-  {
     "id": "eric-jpg",
     "url": "/media/eric.jpg",
     "kind": "still",
@@ -286,6 +143,17 @@ export const MEDIA_LIBRARY_RECORDS = [
     ],
     "label": "Eric",
     "thumbnail": "/media/eric.jpg"
+  },
+  {
+    "id": "hero-loop-mp4",
+    "url": "/media/hero-loop.mp4",
+    "kind": "loop",
+    "theme": "cinematic",
+    "niches": [
+      "contractor"
+    ],
+    "label": "Media",
+    "thumbnail": "/media/hero-loop.mp4"
   },
   {
     "id": "hero-poster-jpg",
@@ -299,147 +167,15 @@ export const MEDIA_LIBRARY_RECORDS = [
     "thumbnail": "/media/hero-poster.jpg"
   },
   {
-    "id": "heroes-auto-repair-png",
-    "url": "/media/heroes/auto-repair.png",
+    "id": "heroes-axiom-revenue-machine-hero-png",
+    "url": "/media/heroes/axiom-revenue-machine-hero.png",
     "kind": "still",
-    "theme": "auto",
+    "theme": "cinematic",
     "niches": [
-      "auto"
+      "machining"
     ],
-    "label": "Auto Repair",
-    "thumbnail": "/media/heroes/auto-repair.png"
-  },
-  {
-    "id": "heroes-contractor-jpg",
-    "url": "/media/heroes/contractor.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Contractor",
-    "thumbnail": "/media/heroes/contractor.jpg"
-  },
-  {
-    "id": "heroes-electrical-1-jpg",
-    "url": "/media/heroes/electrical-1.jpg",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "electrical"
-    ],
-    "label": "Electrical 1",
-    "thumbnail": "/media/heroes/electrical-1.jpg"
-  },
-  {
-    "id": "heroes-electrical-jpg",
-    "url": "/media/heroes/electrical.jpg",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "electrical"
-    ],
-    "label": "Electrical",
-    "thumbnail": "/media/heroes/electrical.jpg"
-  },
-  {
-    "id": "heroes-hvac-jpg",
-    "url": "/media/heroes/hvac.jpg",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "hvac"
-    ],
-    "label": "Hvac",
-    "thumbnail": "/media/heroes/hvac.png"
-  },
-  {
-    "id": "heroes-hvac-png",
-    "url": "/media/heroes/hvac.png",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "hvac"
-    ],
-    "label": "Hvac",
-    "thumbnail": "/media/heroes/hvac.jpg"
-  },
-  {
-    "id": "heroes-landscaper-1-png",
-    "url": "/media/heroes/landscaper-1.png",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "landscaping"
-    ],
-    "label": "Landscaper 1",
-    "thumbnail": "/media/heroes/landscaper-1.png"
-  },
-  {
-    "id": "heroes-landscaper-jpg",
-    "url": "/media/heroes/landscaper.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "landscaping"
-    ],
-    "label": "Landscaper",
-    "thumbnail": "/media/heroes/landscaper.jpg"
-  },
-  {
-    "id": "heroes-plumbing-jpg",
-    "url": "/media/heroes/plumbing.jpg",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "plumbing"
-    ],
-    "label": "Plumbing",
-    "thumbnail": "/media/heroes/plumbing.jpg"
-  },
-  {
-    "id": "heroes-roofing-1-jpg",
-    "url": "/media/heroes/roofing-1.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "roofing"
-    ],
-    "label": "Roofing 1",
-    "thumbnail": "/media/heroes/roofing-1.jpg"
-  },
-  {
-    "id": "heroes-roofing-jpg",
-    "url": "/media/heroes/roofing.jpg",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "roofing"
-    ],
-    "label": "Roofing",
-    "thumbnail": "/media/heroes/roofing.jpg"
-  },
-  {
-    "id": "horticulture-png",
-    "url": "/media/horticulture.png",
-    "kind": "still",
-    "theme": "trades",
-    "niches": [
-      "landscaping"
-    ],
-    "label": "Horticulture",
-    "thumbnail": "/media/horticulture.png"
-  },
-  {
-    "id": "hvac-png",
-    "url": "/media/hvac.png",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "hvac"
-    ],
-    "label": "Hvac",
-    "thumbnail": "/media/hvac.png"
+    "label": "Axiom Revenue Machine",
+    "thumbnail": "/media/heroes/axiom-revenue-machine-hero.png"
   },
   {
     "id": "infrastructure-hero-animation-mp4",
@@ -453,17 +189,6 @@ export const MEDIA_LIBRARY_RECORDS = [
     "thumbnail": "/media/infrastructure-hero-animation.mp4"
   },
   {
-    "id": "locksmith-hero-animation-mp4",
-    "url": "/media/locksmith-hero-animation.mp4",
-    "kind": "loop",
-    "theme": "emergency",
-    "niches": [
-      "security"
-    ],
-    "label": "Locksmith",
-    "thumbnail": "/media/locksmith-hero-animation.mp4"
-  },
-  {
     "id": "plumber-field-operations-mp4",
     "url": "/media/plumber-field-operations.mp4",
     "kind": "loop",
@@ -473,17 +198,6 @@ export const MEDIA_LIBRARY_RECORDS = [
     ],
     "label": "Plumber Field Operations",
     "thumbnail": "/media/plumber-field-operations.mp4"
-  },
-  {
-    "id": "plumber-png",
-    "url": "/media/plumber.png",
-    "kind": "still",
-    "theme": "emergency",
-    "niches": [
-      "plumbing"
-    ],
-    "label": "Plumber",
-    "thumbnail": "/media/plumber.png"
   },
   {
     "id": "plumbers-hero-animation-mp4",
@@ -616,28 +330,6 @@ export const MEDIA_LIBRARY_RECORDS = [
     ],
     "label": "Studio Reference",
     "thumbnail": "/media/studio/hero-studio-reference.jpg"
-  },
-  {
-    "id": "tactor-trailer-red-blue-png",
-    "url": "/media/tactor-trailer-red-blue.png",
-    "kind": "still",
-    "theme": "cinematic",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Tactor Trailer Red Blue",
-    "thumbnail": "/media/tactor-trailer-red-blue.png"
-  },
-  {
-    "id": "tractor-trailer-png",
-    "url": "/media/tractor-trailer.png",
-    "kind": "still",
-    "theme": "cinematic",
-    "niches": [
-      "contractor"
-    ],
-    "label": "Tractor Trailer",
-    "thumbnail": "/media/tractor-trailer.png"
   },
   {
     "id": "van-png",

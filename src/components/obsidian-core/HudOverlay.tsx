@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AudioToggle } from "./HudAudio";
 import { SITE } from "./site";
@@ -50,7 +50,7 @@ export function HudOverlay({ node = "NODE-07", depth = "SURFACE" }: { node?: str
       style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
     >
       <div className="absolute left-3 top-3 sm:left-6 sm:top-6" style={{ top: "max(0.75rem, env(safe-area-inset-top))" }}>
-        <Link to="/obsidian-core" className={`${corner} block`}>
+        <Link href="/obsidian-core" className={`${corner} block`}>
           <div className="font-display text-[11px] font-bold tracking-[0.3em] text-white sm:text-xs">{SITE.brand}</div>
           <div className="mt-1 flex items-center gap-2">
             <Pulse /> <Label>{node}</Label> <span className="text-[#00ffcc]">ONLINE</span>

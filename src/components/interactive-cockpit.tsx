@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { motion, useMotionTemplate, useReducedMotion } from "framer-motion";
 import { useBiokineticEngine } from "@/hooks/use-biokinetic-engine";
 import { AUTO_HERO_SRC, swapMissingAutoHero } from "@/lib/axiom/auto-sequence";
 import { HeroLoopVideo } from "@/components/loop-video";
 
-const POSTER = "/media/auto-hero.jpg";
+const POSTER = "/media/hero-poster.jpg";
 /** Power glyph inside coastal-drive.mp4, as a fraction of the frame. */
 const SCREEN_GLYPH = { x: 0.66, y: 0.724 };
 
@@ -411,8 +411,7 @@ export function InteractiveCockpit({
             ) : null}
             {mode === "claim" && !booked ? (
               <Link
-                to="/onboard"
-                search={{ niche: "auto" }}
+                href="/onboard?niche=auto"
                 className="cockpit-key is-primary mt-6 inline-flex h-12 items-center justify-center"
               >
                 Claim Storefront

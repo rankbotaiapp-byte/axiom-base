@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="relative min-h-dvh bg-[#030712] font-sans text-fg antialiased">
-        <Suspense fallback={<div className="relative z-10 min-h-dvh bg-[#050507]">{children}</div>}>
+        <Suspense fallback={<div className="relative z-10 min-h-dvh bg-[#050507]" aria-busy="true" />}>
           <HomeChrome>{children}</HomeChrome>
         </Suspense>
       </body>

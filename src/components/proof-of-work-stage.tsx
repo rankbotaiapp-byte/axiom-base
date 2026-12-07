@@ -88,8 +88,8 @@ const GRADES = [
 ] as const;
 
 const PRESETS = [
-  { src: "/media/heroes/contractor.jpg", label: "Contractor" },
-  { src: "/media/heroes/roofing.jpg", label: "Roofing" },
+  { src: "/media/hero-poster.jpg", label: "Contractor" },
+  { src: "/media/hero-poster.jpg", label: "Roofing" },
   { src: "/media/axio-plumber-hero.jpg", label: "River trip" },
 ];
 
@@ -410,7 +410,7 @@ function LeopardStage({ accent }: { accent: string }) {
     <div className="flex h-full flex-col gap-4">
       <video
         src="/media/infrastructure-hero-animation.mp4"
-        poster="/media/heroes/contractor.jpg"
+        poster="/media/hero-poster.jpg"
         muted
         loop
         playsInline

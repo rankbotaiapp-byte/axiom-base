@@ -35,9 +35,9 @@ describe("master hero defaults", () => {
     }
     assert.equal(catalogFilmUrl("plumbing"), "/media/axio-plumber-hero.mp4");
     assert.equal(catalogFilmUrl("contractor"), "/media/infrastructure-hero-animation.mp4");
-    assert.equal(catalogFilmUrl("auto"), "/media/auto-hero-animation.mp4");
+    assert.equal(catalogFilmUrl("auto"), "/media/infrastructure-hero-animation.mp4");
     assert.equal(catalogFilmUrl("barber"), "/media/studio-cyan-fog-loop.mp4");
-    assert.equal(catalogFilmUrl("taxidermy"), "/media/locksmith-hero-animation.mp4");
+    assert.equal(catalogFilmUrl("taxidermy"), "/media/infrastructure-hero-animation.mp4");
     assert.equal(masterCategoryFor("junk-removal"), "residential-outdoor");
     assert.equal(tradeLoopUrl("plumbing"), "/media/axio-plumber-hero.mp4");
     assert.equal(resolveShopHeroFilm({ niche: "plumbing" }), "/media/axio-plumber-hero.mp4");

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import type { ShopNiche } from "@/lib/axiom/types";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -70,7 +70,10 @@ export function GuestBookDialog({
             </form>
             <p className="mt-5 text-sm text-muted">
               Run a shop like this?{" "}
-              <Link to="/onboard" search={{ niche: niche as ShopNiche }} className="text-fg underline-offset-4 hover:underline">
+              <Link
+                href={`/onboard?niche=${encodeURIComponent(niche as ShopNiche)}`}
+                className="text-fg underline-offset-4 hover:underline"
+              >
                 Use this as my shop
               </Link>
             </p>

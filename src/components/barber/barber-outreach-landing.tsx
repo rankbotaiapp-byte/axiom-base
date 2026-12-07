@@ -269,7 +269,8 @@ export function BarberOutreachLanding({
   );
 }
 
-export function BarberOutreachLive({
+/** Full bookable barbershop demo (services, slots, booking). */
+export function BarberOutreachDemoLive({
   tenant,
   config = DEFAULT_BARBER_OUTREACH,
   studio = false,
