@@ -5,6 +5,7 @@ import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { bumpMasterTreasuryRefresh, MASTER_TREASURY_REFRESH_EVENT } from "@/lib/axiom/master-treasury-ui";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import type { MasterTreasuryPayload } from "@/lib/axiom/master-treasury.types";
+import { HudCardSkeleton } from "@/components/master/MasterHudSkeleton";
 
 function money(usd: number): string {
   return `$${usd.toFixed(2)}`;
@@ -12,6 +13,7 @@ function money(usd: number): string {
 
 export function LiveTreasuryBar({ refreshToken = 0 }: { refreshToken?: number }) {
   const [data, setData] = useState<MasterTreasuryPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [depositDraft, setDepositDraft] = useState("100");
   const [busy, setBusy] = useState(false);
@@ -21,10 +23,12 @@ export function LiveTreasuryBar({ refreshToken = 0 }: { refreshToken?: number })
     const res = await masterDeskFetch("/api/master/treasury");
     if (!res.ok) {
       setNote(`Treasury ${res.status}`);
+      setLoading(false);
       return;
     }
     setData((await res.json()) as MasterTreasuryPayload);
     setNote("");
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -98,12 +102,18 @@ export function LiveTreasuryBar({ refreshToken = 0 }: { refreshToken?: number })
         </div>
         <TreasurySyncActions busy={busy} onSync={() => void syncTreasury()} onDeposit={() => void deposit()} depositDraft={depositDraft} onDepositDraft={setDepositDraft} />
       </div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <TreasuryStat label="Operating account (Gear Guardian LLC)" value={money(operating)} accent="text-[#FFE500]" />
-        <TreasuryStat label="Stripe available" value={money(stripeAvail)} accent="text-[#00ffcc]" />
-        <TreasuryStat label="Stripe pending" value={money(stripePending)} accent="text-white/80" />
-        <TreasuryStat label="Total liquid runway" value={money(liquid)} accent="text-white" detail="Operating + Stripe available" />
-      </div>
+      {loading && !data ? (
+        <div className="mt-3">
+          <HudCardSkeleton />
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <TreasuryStat label="Operating account (Gear Guardian LLC)" value={money(operating)} accent="text-[#FFE500]" />
+          <TreasuryStat label="Stripe available" value={money(stripeAvail)} accent="text-[#00ffcc]" />
+          <TreasuryStat label="Stripe pending" value={money(stripePending)} accent="text-white/80" />
+          <TreasuryStat label="Total liquid runway" value={money(liquid)} accent="text-white" detail="Operating + Stripe available" />
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setExpanded((open) => !open)}

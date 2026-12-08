@@ -1,42 +1,52 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
-import { attachMasterSessionCookieOnly } from "@/lib/axiom/master-session-client";
 import {
   beginMasterSessionClaimOnce,
   captureMasterUrlKeyOnce,
   capturedMasterUrlKeySource,
 } from "@/lib/axiom/master-session-url";
 
+async function claimMasterGateSession(key: string, unlock: boolean): Promise<void> {
+  const res = await fetch("/api/master/session", {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ key, unlock }),
+    cache: "no-store",
+  });
+  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (res.status === 401) {
+    throw new Error(body.error || "That key does not open the desk.");
+  }
+  if (!res.ok || body.ok !== true) {
+    throw new Error(body.error || "The desk is offline.");
+  }
+  window.location.assign("/master");
+}
+
 export function MasterGateScreen() {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const attemptedUrlRef = useRef(false);
 
-  const submitKey = useCallback(
-    async (password: string, unlock = false) => {
-      const trimmed = password.trim();
-      if (trimmed.length < MASTER_KEY_MIN) {
-        setError(`Master key must be at least ${MASTER_KEY_MIN} characters.`);
-        return;
-      }
-      setBusy(true);
-      setError("");
-      try {
-        await attachMasterSessionCookieOnly(trimmed, { unlock });
-        router.refresh();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "That key does not open the desk.";
-        setError(message);
-      } finally {
-        setBusy(false);
-      }
-    },
-    [router],
-  );
+  const submitKey = useCallback(async (password: string, unlock = false) => {
+    const trimmed = password.trim();
+    if (trimmed.length < MASTER_KEY_MIN) {
+      setError(`Master key must be at least ${MASTER_KEY_MIN} characters.`);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await claimMasterGateSession(trimmed, unlock);
+    } catch (err) {
+      setBusy(false);
+      const message = err instanceof Error ? err.message : "That key does not open the desk.";
+      setError(message);
+    }
+  }, []);
 
   useEffect(() => {
     if (attemptedUrlRef.current) return;
@@ -97,7 +107,7 @@ export function MasterGateScreen() {
             disabled={busy}
             className="mt-1 min-h-11 rounded-lg border border-[#FFE500]/55 bg-[#FFE500] px-4 font-mono text-[11px] uppercase tracking-[0.18em] text-[#050507] transition hover:bg-[#ffe94d] disabled:opacity-50"
           >
-            {busy ? "Verifying…" : "Unlock desk"}
+            {busy ? "Opening desk…" : "Unlock desk"}
           </button>
         </form>
       </div>

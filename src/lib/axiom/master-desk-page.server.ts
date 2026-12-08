@@ -1,7 +1,9 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { runWithAbortBudget } from "@/lib/auth/desk-budget";
 import { getSessionUser } from "@/lib/auth/verify.server";
-import { bypassConfigured, localAutoAttachAllowed, requestHasMasterBypass } from "./master-bypass.server";
+import { verifyMasterPass } from "./master-bypass";
+import { MASTER_COOKIE } from "./master-owner";
+import { bypassConfigured, bypassSecret, localAutoAttachAllowed, requestHasMasterBypass } from "./master-bypass.server";
 
 async function buildMasterPageRequest(): Promise<Request> {
   const hdrs = await headers();
@@ -15,10 +17,31 @@ async function buildMasterPageRequest(): Promise<Request> {
   return new Request(`${proto}://${host}/master`, { headers: forwarded });
 }
 
+async function hasValidMasterDeskCookie(): Promise<boolean> {
+  const secret = bypassSecret();
+  if (!secret) return false;
+  const jar = await cookies();
+  const raw = jar.get(MASTER_COOKIE)?.value;
+  if (!raw) return false;
+  let token = raw;
+  try {
+    token = decodeURIComponent(raw);
+  } catch {
+    /* use raw */
+  }
+  try {
+    return verifyMasterPass(secret, token, Math.floor(Date.now() / 1000));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * True when `/master` may render the dashboard (cookie, dev auto-attach, or platform owner session).
  */
 export async function isMasterDeskPageUnlocked(): Promise<boolean> {
+  if (await hasValidMasterDeskCookie()) return true;
+
   const request = await buildMasterPageRequest();
   if (requestHasMasterBypass(request)) return true;
   if (localAutoAttachAllowed(request)) return true;

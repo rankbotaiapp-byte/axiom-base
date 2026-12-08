@@ -103,6 +103,7 @@ test("POST unlock sets a 90-day HttpOnly pass; wrong key is 401", async () => {
     }),
   );
   assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true });
   const cookie = ok.headers.get("set-cookie") ?? "";
   assert.match(cookie, /Max-Age=7776000/);
   assert.match(cookie, /HttpOnly/i);

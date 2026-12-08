@@ -9,6 +9,7 @@ import {
 } from "@/lib/axiom/master-treasury-ui";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import type { VendorRunwayCard, VendorRunwayPayload } from "@/lib/axiom/master-treasury.types";
+import { VendorCardSkeleton } from "@/components/master/MasterHudSkeleton";
 
 const PRESETS = [15, 25, 50, 100] as const;
 
@@ -20,6 +21,7 @@ function borderFor(status: VendorRunwayCard["status"]): string {
 
 export function VendorRunwayStrip({ refreshToken = 0 }: { refreshToken?: number }) {
   const [payload, setPayload] = useState<VendorRunwayPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [openVendor, setOpenVendor] = useState<string | null>(null);
   const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<Record<string, string>>({});
@@ -30,11 +32,13 @@ export function VendorRunwayStrip({ refreshToken = 0 }: { refreshToken?: number 
     const res = await masterDeskFetch("/api/master/vendor-runway");
     if (!res.ok) {
       setNote(`Runway ${res.status}`);
+      setLoading(false);
       return;
     }
     const body = (await res.json()) as VendorRunwayPayload;
     setPayload(body);
     setNote("");
+    setLoading(false);
     setAmounts((prev) => {
       const next = { ...prev };
       for (const vendor of body.vendors) {
@@ -116,6 +120,9 @@ export function VendorRunwayStrip({ refreshToken = 0 }: { refreshToken?: number 
   return (
     <section className="mt-4" data-copilot-target="vendor-runway-strip">
       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00ffcc]">Vendor runway & top-up</p>
+      {loading && vendors.length === 0 ? (
+        <VendorCardSkeleton />
+      ) : (
       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
         {vendors.map((vendor) => {
           const amount = amounts[vendor.vendorId] ?? vendor.recommendedTopUpUsd;
@@ -192,6 +199,7 @@ export function VendorRunwayStrip({ refreshToken = 0 }: { refreshToken?: number 
           );
         })}
       </div>
+      )}
       {note ? <p className="mt-2 text-xs text-[#ff8a95]">{note}</p> : null}
     </section>
   );
