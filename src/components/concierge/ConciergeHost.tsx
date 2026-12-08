@@ -71,7 +71,7 @@ export function ConciergeHost(props: ConciergeHostProps) {
       onDismiss={dismiss}
       onShown={markShown}
       onBook={props.onBook}
-      photoTriageEnabled={switches.emergency_photo_triage}
+      photoTriageEnabled={home ? false : switches.emergency_photo_triage}
     />
   );
 }

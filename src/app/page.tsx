@@ -17,11 +17,13 @@ type HomeProps = {
 export default async function Home({ searchParams }: HomeProps) {
   const query = await searchParams;
   return (
-    <div className="min-h-dvh bg-[#050507] [--landing-critical-h:138px] [--landing-thumb-h:76px] md:[--landing-critical-h:124px] md:[--landing-thumb-h:0px]">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#050507] pb-[var(--landing-thumb-h,0px)] md:pb-0 [--landing-thumb-h:76px] md:[--landing-thumb-h:0px]">
       <LandingCriticalOffer query={query} />
-      <Suspense fallback={null}>
-        <LandingV2Frame />
-      </Suspense>
+      <div className="relative min-h-0 flex-1 md:min-h-[min(78vh,920px)]">
+        <Suspense fallback={null}>
+          <LandingV2Frame />
+        </Suspense>
+      </div>
     </div>
   );
 }

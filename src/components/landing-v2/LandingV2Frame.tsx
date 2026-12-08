@@ -12,7 +12,7 @@ export default function LandingV2Frame() {
     <iframe
       title="AXIOM"
       src={src}
-      className="fixed left-0 right-0 top-[var(--landing-critical-h,138px)] bottom-[var(--landing-thumb-h,76px)] z-[80] h-auto w-full border-0 bg-[#050507] md:bottom-0"
+      className="absolute inset-0 z-[80] h-full min-h-[min(72vh,880px)] w-full border-0 bg-[#050507]"
       referrerPolicy="strict-origin-when-cross-origin"
       allow="fullscreen"
     />

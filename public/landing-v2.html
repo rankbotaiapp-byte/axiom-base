@@ -53,6 +53,20 @@ nav.top .nav-drawer a:hover{color:#fff}
   html.critical-chrome-parent body.lead-focus .sticky-claim{display:none!important}
   html.critical-chrome-parent #heroOffer{display:none}
 }
+/* Parent `/` embed: show hero copy immediately (no scroll-reveal dead zone). */
+html.critical-chrome-parent .hero{padding:80px 0 0}
+html.critical-chrome-parent .hero > .wrap > .reveal,
+html.critical-chrome-parent .hero > .wrap > .vstack.reveal,
+html.critical-chrome-parent .hero > .wrap > .hero-fine.reveal,
+html.critical-chrome-parent .hero > .wrap > form.reveal,
+html.critical-chrome-parent .hero > .wrap > label.reveal,
+html.critical-chrome-parent .hero > .wrap > .proof.reveal{opacity:1;transform:none;filter:none}
+html.critical-chrome-parent #live-apps{margin-top:28px}
+html.critical-chrome-parent #live-apps .demo-frame.reveal{opacity:1;transform:none;filter:none}
+html.critical-chrome-parent .stage{height:min(720px,52vh)}
+@media(max-width:767px){
+  html.critical-chrome-parent .stage{height:min(560px,46vh)}
+}
 
 /* ---------- hero ---------- */
 .hero{position:relative;padding:118px 0 0;text-align:center}
@@ -61,7 +75,12 @@ nav.top .nav-drawer a:hover{color:#fff}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid rgba(0,255,204,.3);background:rgba(0,255,204,.06);color:var(--cyan);font-size:11.5px;font-weight:800;letter-spacing:.16em}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.3}}
-h1{font-size:clamp(34px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;font-weight:800;max-width:980px;margin:22px auto 0}
+.hero h1{font-size:1.875rem;line-height:1.15;letter-spacing:-.03em;font-weight:800;max-width:min(64rem,calc(100% - 3rem));margin:22px auto 0;padding:0 1.5rem;box-sizing:border-box;text-wrap:balance;overflow-wrap:break-word}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .02em}
+@media(min-width:640px){.hero h1{font-size:2.25rem;line-height:1.12}}
+@media(min-width:1024px){.hero h1{font-size:2.75rem;line-height:1.08}}
+@media(min-width:1280px){.hero h1{font-size:3rem;line-height:1.06}}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:800;max-width:980px;margin:22px auto 0}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lede{max-width:720px;margin:20px auto 0;color:#b6bec7;font-size:clamp(16px,1.6vw,19px);line-height:1.55}
 .cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:30px}
@@ -892,12 +911,19 @@ const DEMOS = [
 const START = 'plumbing-night';
 /* Personalized links: ?b=Ace+Plumbing&trade=plumbing  (also ?name=, ?business=, &city=) */
 const TRADE_KEYS = {plumbing:'plumbing-night',plumber:'plumbing-night',hvac:'hvac',heating:'hvac',ac:'hvac',electrical:'electrician',electrician:'electrician',electric:'electrician',
-  barber:'barbershop',barbershop:'barbershop',tattoo:'tattoo',auto:'auto','auto-repair':'auto',mechanic:'auto',salon:'salon',beauty:'salon',hair:'salon',
-  fishing:'fishing','guided-fishing':'fishing','fishing-guide':'fishing',guide:'fishing',
-  hunting:'hunting','guided-hunting':'hunting','hunting-guide':'hunting',outfitter:'hunting'};
+  barber:'barbershop',barbershop:'barbershop',tattoo:'tattoo',auto:'auto',auto_repair:'auto','auto-repair':'auto',mechanic:'auto',salon:'salon',beauty:'salon',hair:'salon',
+  fishing:'fishing',fishing_guide:'fishing','guided-fishing':'fishing','fishing-guide':'fishing',guide:'fishing',
+  hunting:'hunting',hunting_guide:'hunting','guided-hunting':'hunting','hunting-guide':'hunting',outfitter:'hunting'};
 const TRADE_PARAM = {'plumbing-night':'plumbing',hvac:'hvac',electrician:'electrical',barbershop:'barber',tattoo:'tattoo',auto:'auto',salon:'salon',fishing:'fishing',hunting:'hunting'};
 const QS = new URLSearchParams(location.search);
-if (QS.get('criticalChrome') === '1') document.documentElement.classList.add('critical-chrome-parent');
+if (QS.get('criticalChrome') === '1') {
+  document.documentElement.classList.add('critical-chrome-parent');
+  const revealCriticalHero = () => {
+    document.querySelectorAll('.hero .wrap .reveal, #live-apps .demo-frame.reveal').forEach((el) => el.classList.add('in'));
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revealCriticalHero);
+  else revealCriticalHero();
+}
 const clean = (v, max) => (v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 let qName = clean(QS.get('b') || QS.get('name') || QS.get('business') || QS.get('biz'), 60);
 let qCity = clean(QS.get('city'), 40);
@@ -1100,15 +1126,71 @@ function leadReady() {
   const phone = String(lead.cell || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   return Boolean(lead.name && lead.city && phone.length === 10);
 }
+const LEAD_TRADE_COPY = {
+  plumbing: {
+    hook: 'Never Lose Another Emergency Plumbing Call',
+    lede: city => `Your ${city} plumbing storefront is already built and running on autopilot: fresh posts daily, live visitor rescue, and every booked job texted to you with the address, date and price.`,
+  },
+  electrical: {
+    hook: 'Never Lose Another After-Hours Electrical Call',
+    lede: city => `Your ${city} electrical storefront books panel work and outage calls on autopilot—live visitor rescue and every job texted with the address, window, and price.`,
+  },
+  hvac: {
+    hook: 'Never Lose Another No-Heat or No-Cool Call',
+    lede: city => `Your ${city} HVAC storefront runs on autopilot: daily posts, live visitor rescue, and booked comfort calls texted with the address, date and price.`,
+  },
+  barber: {
+    hook: 'Never Lose Another Walk-In or Booking Request',
+    lede: city => `Your ${city} barber storefront fills the chair on autopilot—live visitor rescue and every booked cut texted with the time and details.`,
+  },
+  tattoo: {
+    hook: 'Never Lose Another Consultation or Session Request',
+    lede: city => `Your ${city} tattoo storefront books consults on autopilot—live visitor rescue and every session texted with the window and deposit.`,
+  },
+  auto: {
+    hook: 'Never Lose Another Breakdown or Diagnostic Call',
+    lede: city => `Your ${city} auto repair storefront books bays on autopilot—live visitor rescue and every job texted with the vehicle issue and price band.`,
+  },
+  auto_repair: {
+    hook: 'Never Lose Another Breakdown or Diagnostic Call',
+    lede: city => `Your ${city} auto repair storefront books bays on autopilot—live visitor rescue and every job texted with the vehicle issue and price band.`,
+  },
+  fishing: {
+    hook: 'Never Lose Another Charter or Trip Inquiry',
+    lede: city => `Your ${city} fishing guide storefront books trips on autopilot—live visitor rescue and every charter texted with the river, date and party size.`,
+  },
+  fishing_guide: {
+    hook: 'Never Lose Another Charter or Trip Inquiry',
+    lede: city => `Your ${city} fishing guide storefront books trips on autopilot—live visitor rescue and every charter texted with the river, date and party size.`,
+  },
+  hunting: {
+    hook: 'Never Lose Another Hunt Booking Inquiry',
+    lede: city => `Your ${city} hunting outfitter storefront books hunts on autopilot—live visitor rescue and every inquiry texted with the season window and party size.`,
+  },
+  hunting_guide: {
+    hook: 'Never Lose Another Hunt Booking Inquiry',
+    lede: city => `Your ${city} hunting outfitter storefront books hunts on autopilot—live visitor rescue and every inquiry texted with the season window and party size.`,
+  },
+};
+function leadTradeKey() {
+  const slug = lead.idx >= 0 ? DEMOS[lead.idx]?.slug : (qTrade || START);
+  const key = TRADE_PARAM[slug] || QS.get('trade') || 'plumbing';
+  return String(key || 'plumbing').toLowerCase().replace(/-/g, '_');
+}
+function leadTradeCopy() {
+  const key = leadTradeKey();
+  return LEAD_TRADE_COPY[key] || LEAD_TRADE_COPY.plumbing;
+}
 function applyHero() {
   const h = $('#heroH1'), lede = $('#heroLede');
+  const copy = leadTradeCopy();
   if (lead.name && lead.city) {
-    h.innerHTML = `${esc(lead.name)}: Never Lose Another Emergency Plumbing Call in <em>${esc(lead.city)}</em>`;
-    lede.textContent = `Your ${lead.city} plumbing storefront is already built and running on autopilot: fresh posts daily, live visitor rescue, and every booked job texted to you with the address, date and price.`;
+    h.innerHTML = `${esc(lead.name)}: ${copy.hook} in <em>${esc(lead.city)}</em>`;
+    lede.textContent = copy.lede(lead.city);
   } else if (lead.name) {
-    h.innerHTML = `${esc(lead.name)}: Never Lose Another Emergency Plumbing Call`;
+    h.innerHTML = `${esc(lead.name)}: ${copy.hook}`;
   } else if (leadFocus) {
-    h.innerHTML = `Never Lose Another Emergency Plumbing Call${lead.city ? ` in <em>${esc(lead.city)}</em>` : ''}`;
+    h.innerHTML = `${copy.hook}${lead.city ? ` in <em>${esc(lead.city)}</em>` : ''}`;
   }
   const label = claimLabel();
   ['#heroClaim', '#stickyClaim', '#cbarBtn', '#vClaimM'].forEach(sel => { const el = $(sel); if (el) el.textContent = label; });
@@ -1496,6 +1578,8 @@ function openFunnel(plan, opts) {
   setTimeout(() => $('#fName').focus(), 350);
 }
 $$('[data-unlock]').forEach(b => b.addEventListener('click', () => openFunnel(b.dataset.plan)));
+/** Parent mobile thumb bar (`criticalChrome=1`) — iframe CTAs are display:none but must still unlock. */
+window.__axiomThumbUnlock = () => openFunnel();
 const editDetails = $('#editDetails');
 if (editDetails) editDetails.onclick = () => openFunnel(undefined, { forceForm: true });
 const tradeSwitch = $('#tradeSwitch');

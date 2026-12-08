@@ -18,7 +18,13 @@ export default function HomeChrome({ children }: { children: ReactNode }) {
       <PreviewHostBridge />
       {showLandingChrome ? <Atmosphere /> : null}
       {showLandingChrome ? <AxiomStarfieldBackground /> : null}
-      <div className={home ? "relative z-10 min-h-dvh bg-[#050507]" : "relative z-10 min-h-dvh bg-transparent"}>
+      <div
+        className={
+          home
+            ? "relative z-10 min-h-dvh overflow-x-hidden bg-[#050507]"
+            : "relative z-10 min-h-dvh bg-transparent"
+        }
+      >
         {children}
       </div>
       {home ? (
