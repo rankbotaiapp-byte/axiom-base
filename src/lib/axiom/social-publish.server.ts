@@ -598,6 +598,74 @@ export async function publishSocialPostForShop(input: {
     const already = parseDeliveredJson(input.existing);
     return { delivered: already, pending: parsePublishPlatforms(input.channels), lastError: "simulation_mode" };
   }
+  let slugForGuard = "";
+  try {
+    const sql = await getSql();
+    const shops = await sql<{ slug: string }>`
+      select slug from shops where id = ${input.shopId} limit 1
+    `;
+    slugForGuard = shops[0]?.slug ?? "";
+  } catch {
+    slugForGuard = "";
+  }
+  if (slugForGuard) {
+    const { fetchPlatformGuardrails, fetchTenantSocialGate } = await import("./tenant-social-billing.server");
+    const { tenantSocialFunded } = await import("@/lib/zernio-guards");
+    const [tenantGate, platform] = await Promise.all([
+      fetchTenantSocialGate(slugForGuard),
+      fetchPlatformGuardrails(),
+    ]);
+    if (tenantGate && !tenantSocialFunded(tenantGate)) {
+      const already = parseDeliveredJson(input.existing);
+      return {
+        delivered: already,
+        pending: parsePublishPlatforms(input.channels),
+        lastError: "social_trial_locked",
+      };
+    }
+    if (tenantGate && tenantSocialFunded(tenantGate) && !platform.allowOutboundSocialPublish) {
+      const already = parseDeliveredJson(input.existing);
+      return {
+        delivered: already,
+        pending: parsePublishPlatforms(input.channels),
+        lastError: "platform_publish_off",
+      };
+    }
+    if (
+      tenantGate &&
+      tenantSocialFunded(tenantGate) &&
+      platform.allowOutboundSocialPublish &&
+      tenantGate.zernioProfileIds.length > 0 &&
+      tenantGate.socialPostsUsedThisCycle < tenantGate.socialMonthlyPostQuota
+    ) {
+      const zernioAttempt = await import("@/lib/zernio")
+        .then((mod) =>
+          mod.tryZernioPublishForShopChannels({
+            slug: slugForGuard,
+            profileId: tenantGate.zernioProfileIds[0]!,
+            caption: input.caption,
+            channels: parsePublishPlatforms(input.channels),
+            publishNow: true,
+          }),
+        )
+        .catch(() => null);
+      if (zernioAttempt?.ok) {
+        const { parsePublishPlatforms } = await import("./social-publish.ts");
+        const delivered = zernioAttempt.delivered.map((row) => ({
+          channel: (parsePublishPlatforms([row.channel])[0] ?? row.channel) as import("./social-publish.ts").PublishPlatform,
+          platformPostId: row.platformPostId ?? "",
+          deliveredAt: row.deliveredAt ?? new Date().toISOString(),
+          ok: row.ok,
+          error: row.error,
+        }));
+        return {
+          delivered,
+          pending: parsePublishPlatforms(zernioAttempt.pending) as import("./social-publish.ts").PublishPlatform[],
+          lastError: zernioAttempt.lastError,
+        };
+      }
+    }
+  }
   const wanted = parsePublishPlatforms(input.channels);
   const targets = wanted.length ? wanted : defaultAutopilotChannels();
   const already = parseDeliveredJson(input.existing);

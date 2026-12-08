@@ -16,6 +16,7 @@ import { AxiomBusinessNumberCard } from "@/components/storefront/AxiomBusinessNu
 import { GoogleReviewUrlCard } from "@/components/admin/GoogleReviewUrlCard";
 import { PriceBookCard } from "@/components/admin/PriceBookCard";
 import { StorefrontStudio } from "@/components/storefront/StorefrontStudio";
+import { SocialAutopilotStatusCard } from "@/components/admin/SocialAutopilotStatusCard";
 
 export type OpData = {
   mode: AccessMode;
@@ -103,6 +104,7 @@ function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }
             ownerPhone={data.notificationPhone || data.notifyPhone}
           />
         </div>
+        <SocialAutopilotStatusCard shopSlug={data.shop.slug} />
         <AutopilotDashboard
           shopName={data.shop.name}
           shopSlug={data.shop.slug}

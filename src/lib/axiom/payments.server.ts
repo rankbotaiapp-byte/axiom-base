@@ -724,7 +724,7 @@ export async function createStorefrontUnlockCheckout(opts: {
   const { STOREFRONT_UNLOCK_CENTS } = await import("./hydrate-storefront");
   const shopSlug = cleanShopSlug(opts.slug);
   const origin = opts.origin.replace(/\/$/, "");
-  const success = `${origin}/t/${encodeURIComponent(shopSlug)}/welcome?unlocked=1&session_id=${ONBOARD_SUCCESS_SESSION_PLACEHOLDER}`;
+  const success = `${origin}/t/${encodeURIComponent(shopSlug)}/launch?session_id=${ONBOARD_SUCCESS_SESSION_PLACEHOLDER}`;
   const cancel = `${origin}/t/${encodeURIComponent(shopSlug)}`;
   const params = new URLSearchParams({
     mode: "payment",
@@ -1207,7 +1207,12 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
 
     if (family === "invoice_failed") {
       const slug = slugFromStripeObject(object ?? {});
-      if (slug) await syncTenantSubscriptionStatus(slug, "past_due");
+      if (slug) {
+        await syncTenantSubscriptionStatus(slug, "past_due");
+        await import("./tenant-social-billing.server")
+          .then((mod) => mod.syncSocialBillingFromInvoiceFailed(slug))
+          .catch(() => undefined);
+      }
       if (event.id) rememberStripeEvent(recentStripeEventIds, event.id);
       return Response.json({ received: true, companion: "alert", status: "past_due", shopSlug: slug });
     }
@@ -1215,6 +1220,11 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     if (family === "invoice_paid") {
       const slug = slugFromStripeObject(object ?? {});
       const paid = Number(object?.amount_paid || object?.amount_total || 0);
+      if (slug) {
+        await import("./tenant-social-billing.server")
+          .then((mod) => mod.syncSocialBillingFromInvoicePaid(slug, paid))
+          .catch(() => undefined);
+      }
       if (paid >= 15000) {
         void import("./growth-engine.server")
           .then((mod) =>
@@ -1295,16 +1305,19 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
         });
         if (settled.shopId) {
           try {
-            const { provisionAxiomNumberAfterUnlock } = await import("./axiom-business-number.server");
-            await provisionAxiomNumberAfterUnlock({
+            const { provisionTenantAutonomously } = await import("./provision-tenant-autonomous.server");
+            const { parseCheckoutProvisionMeta } = await import("./provision-tenant-autonomous");
+            const { resolvePublicAppOrigin } = await import("./public-app-url");
+            await provisionTenantAutonomously({
+              stripeSessionId: object.id,
               shopId: settled.shopId,
               slug: settled.shopSlug,
-              businessName: meta.business_name || meta.shop_name || settled.shopSlug,
-              ownerPhone: meta.phone,
+              meta: parseCheckoutProvisionMeta(meta, settled.shopSlug),
+              origin: resolvePublicAppOrigin(),
             });
           } catch (err) {
             console.error(
-              "[stripe-webhook] axiom number provision threw",
+              "[stripe-webhook] autonomous provision threw",
               err instanceof Error ? err.message.slice(0, 200) : err,
             );
           }
@@ -1404,6 +1417,26 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
           if (!benignCheckoutError(err)) throw err;
         }
         const shop = await provisionTerritoryForPayer({ leadSlug, userId: ownerId ?? "" });
+        try {
+          const { provisionTenantAutonomously } = await import("./provision-tenant-autonomous.server");
+          const { parseCheckoutProvisionMeta } = await import("./provision-tenant-autonomous");
+          const { resolvePublicAppOrigin } = await import("./public-app-url");
+          await provisionTenantAutonomously({
+            stripeSessionId: object.id,
+            shopId: shop.shopId,
+            slug: shop.slug || leadSlug,
+            meta: {
+              ...parseCheckoutProvisionMeta(meta, leadSlug),
+              businessName: meta.business_name || meta.shop_name || shop.slug || leadSlug,
+            },
+            origin: resolvePublicAppOrigin(),
+          });
+        } catch (err) {
+          console.error(
+            "[stripe-webhook] territory autonomous provision threw",
+            err instanceof Error ? err.message.slice(0, 200) : err,
+          );
+        }
         if (meta.showcase_theme_id) {
           try {
             const { applyShowcaseThemeToShop } = await import("./shop-accent.server");

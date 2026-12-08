@@ -23,6 +23,7 @@ import { MasterKeyInput } from "@/components/master/MasterKeyInput";
 import { AutopilotCollageStudio } from "@/components/master/AutopilotCollageStudio";
 import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAutopilotWorkspace";
 import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard";
+import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCard";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 
 const CREDIT_CENTS = 4;
@@ -259,6 +260,7 @@ function MasterAdminDashboardInner() {
         </nav>
 
         <AutopilotSwitchesCard attached={live} />
+        <PlatformGuardrailsCard attached={live} />
 
         <main className="min-w-0">
           <header className="mb-6">
