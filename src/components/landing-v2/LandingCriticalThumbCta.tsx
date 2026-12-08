@@ -10,6 +10,12 @@ export function LandingCriticalThumbCta({ label }: { label: string }) {
       style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
       onClick={() => {
         const frame = document.querySelector('iframe[title="AXIOM"]') as HTMLIFrameElement | null;
+        const unlock = (frame?.contentWindow as { __axiomThumbUnlock?: () => void } | null)
+          ?.__axiomThumbUnlock;
+        if (typeof unlock === "function") {
+          unlock();
+          return;
+        }
         const doc = frame?.contentDocument;
         const targets = ["heroClaim", "stickyClaim", "cmpClaim"];
         for (const id of targets) {
