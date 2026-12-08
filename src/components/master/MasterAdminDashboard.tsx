@@ -22,6 +22,8 @@ import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAuto
 import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard";
 import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCard";
 import { MasterCopilotBanner } from "@/components/master/MasterCopilotBanner";
+import { LiveTreasuryBar } from "@/components/master/LiveTreasuryBar";
+import { VendorRunwayStrip } from "@/components/master/VendorRunwayStrip";
 import { PageVisibilityMediaGuard } from "@/components/PageVisibilityMediaGuard";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 
@@ -103,6 +105,7 @@ function MasterAdminDashboardInner() {
   const [guideMode, setGuideMode] = useState(true);
   const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
   const [deskRefreshToken, setDeskRefreshToken] = useState(0);
+  const [treasuryRefreshToken, setTreasuryRefreshToken] = useState(0);
   const [lockBusy, setLockBusy] = useState(false);
   const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
 
@@ -274,6 +277,8 @@ function MasterAdminDashboardInner() {
           ))}
         </nav>
 
+        <LiveTreasuryBar refreshToken={treasuryRefreshToken} />
+
         <MasterCopilotBanner
           attached={live}
           guideMode={guideMode}
@@ -283,6 +288,7 @@ function MasterAdminDashboardInner() {
           onUnlockMasterSession={undefined}
           onRefreshed={() => {
             setDeskRefreshToken((n) => n + 1);
+            setTreasuryRefreshToken((n) => n + 1);
             router.refresh();
           }}
         />
@@ -303,6 +309,8 @@ function MasterAdminDashboardInner() {
           >
             Master session unlocked
           </p>
+
+          {section === "command" || section === "growth" ? <VendorRunwayStrip refreshToken={treasuryRefreshToken} /> : null}
 
           {section === "command" ? (
             <>

@@ -172,6 +172,24 @@ test("low Twilio balance warns below $25 and escalates below $10", () => {
   assert.equal(rowUrgent?.severity, "urgent_permission");
 });
 
+test("vendor runway red promotes Spotlight & Pay copilot card", () => {
+  const queue = evaluateMasterCopilotQueue(
+    baseCopilotState({
+      vendorRunwayPriority: {
+        vendorId: "twilio",
+        label: "Twilio",
+        status: "red",
+        recommendedTopUpUsd: 50,
+        why: "Twilio is PAY NOW",
+      },
+    }),
+  );
+  const vendor = queue.find((row) => row.id === "rule_vendor_twilio");
+  assert.equal(vendor?.title, "Vendor Payment / Top-Up Needed");
+  assert.equal(vendor?.spotlightPayLabel, "Spotlight & Pay");
+  assert.equal(vendor?.severity, "urgent_permission");
+});
+
 test("healthy all-clear when guardrails match billing", () => {
   const queue = evaluateMasterCopilotQueue(
     baseCopilotState({

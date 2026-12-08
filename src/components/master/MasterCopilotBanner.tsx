@@ -11,6 +11,7 @@ import type { CopilotPermissionActionId } from "@/lib/axiom/master-copilot";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { guideCaptionForTarget } from "@/lib/axiom/master-copilot-guide";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
+import { bumpMasterTreasuryRefresh, spotlightVendorPay } from "@/lib/axiom/master-treasury-ui";
 
 type VerifyResult = {
   ranAt: string;
@@ -149,6 +150,7 @@ export function MasterCopilotBanner({
     }
     setNote(body.message || "Done.");
     void loadQueue();
+    bumpMasterTreasuryRefresh();
     onRefreshed?.();
   }
 
@@ -159,6 +161,13 @@ export function MasterCopilotBanner({
       const el = document.querySelector(`[data-copilot-target="${item.targetControlId}"]`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 120);
+  }
+
+  function spotlightAndPay(item: MasterCopilotQueueItem) {
+    const vendorId = item.targetControlId.replace(/^vendor-/, "");
+    if (vendorId) spotlightVendorPay(vendorId);
+    showWhere(item);
+    onSpotlight(item.targetControlId);
   }
 
   const top = queue.filter((row) => row.severity !== "healthy").slice(0, 3);
@@ -206,6 +215,16 @@ export function MasterCopilotBanner({
                   className="rounded-full bg-[#FFE500] px-4 py-2 text-sm font-bold text-[#050507] disabled:opacity-50"
                 >
                   {busy === item.actionId ? "Running…" : "Approve & Run Now"}
+                </button>
+              ) : null}
+              {item.spotlightPayLabel ? (
+                <button
+                  type="button"
+                  onClick={() => spotlightAndPay(item)}
+                  className="rounded-full border border-[#FFE500]/55 bg-[#FFE500]/15 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#FFE500]"
+                >
+                  {item.spotlightPayLabel}
+                  {item.recommendedTopUpUsd ? ` · $${item.recommendedTopUpUsd}` : ""}
                 </button>
               ) : null}
               <button

@@ -178,6 +178,14 @@ export type MasterCopilotTenantCounts = {
   paused: number;
 };
 
+export type MasterCopilotVendorRunwayPriority = {
+  vendorId: string;
+  label: string;
+  status: "green" | "yellow" | "red";
+  recommendedTopUpUsd: number;
+  why: string;
+};
+
 export type MasterCopilotStateInput = {
   isSessionAttached: boolean;
   guardrails: MasterCopilotGuardrailsInput;
@@ -186,6 +194,7 @@ export type MasterCopilotStateInput = {
   oldestUnservedFundedHours: number;
   pendingActionQueueCount: number;
   twilioBalanceUsd?: number | null;
+  vendorRunwayPriority?: MasterCopilotVendorRunwayPriority | null;
 };
 
 export type MasterCopilotQueueItem = {
@@ -198,6 +207,8 @@ export type MasterCopilotQueueItem = {
   approveLabel?: string;
   targetTab: string;
   targetControlId: string;
+  spotlightPayLabel?: string;
+  recommendedTopUpUsd?: number;
 };
 
 const SEVERITY_RANK: Record<MasterCopilotSeverity, number> = {
@@ -229,6 +240,21 @@ export function evaluateMasterCopilotQueue(input: MasterCopilotStateInput): Mast
       why: "The desk is in view-only mode until you attach the master session key.",
       targetTab: "COMMAND CENTER",
       targetControlId: "master-session-attach",
+    });
+  }
+
+  if (input.vendorRunwayPriority && input.vendorRunwayPriority.status !== "green") {
+    const vendor = input.vendorRunwayPriority;
+    items.push({
+      id: `rule_vendor_${vendor.vendorId}`,
+      severity: vendor.status === "red" ? "urgent_permission" : "action_needed",
+      title: "Vendor Payment / Top-Up Needed",
+      why: vendor.why,
+      whatWillHappen: `Spotlight opens ${vendor.label} with a $${vendor.recommendedTopUpUsd} quick top-up drawer and logs the outflow from Gear Guardian operating cash.`,
+      targetTab: "COMMAND CENTER",
+      targetControlId: `vendor-${vendor.vendorId}`,
+      spotlightPayLabel: "Spotlight & Pay",
+      recommendedTopUpUsd: vendor.recommendedTopUpUsd,
     });
   }
 

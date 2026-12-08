@@ -100,14 +100,41 @@ function envConfigured(key: string): boolean {
   return Boolean((process.env[key] || "").trim());
 }
 
+async function loadVendorRunwayPriority(): Promise<MasterCopilotStateInput["vendorRunwayPriority"]> {
+  try {
+    const { readVendorRunway } = await import("@/lib/axiom/master-treasury.server");
+    const { pickVendorCopilotPriority } = await import("@/lib/axiom/master-vendor-runway");
+    const payload = await readVendorRunway(new Request("http://localhost/master"));
+    const rows = payload.vendors
+      .filter((vendor) => vendor.status !== "green")
+      .map((vendor) => {
+        const balance =
+          vendor.liveBalanceUsd != null && Number.isFinite(vendor.liveBalanceUsd)
+            ? vendor.liveBalanceUsd
+            : vendor.trackedCreditUsd;
+        return {
+          vendorId: vendor.vendorId,
+          label: vendor.label,
+          status: vendor.status,
+          recommendedTopUpUsd: vendor.recommendedTopUpUsd,
+          why: `${vendor.label} is ${vendor.statusLabel} — about $${balance.toFixed(2)} on hand vs $${vendor.monthlyMinimumUsd.toFixed(0)} minimum.`,
+        };
+      });
+    return pickVendorCopilotPriority(rows);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadMasterCopilotState(isSessionAttached: boolean): Promise<MasterCopilotStateInput> {
   const guardrails = await fetchPlatformGuardrails();
-  const [switchesPack, tenantCounts, oldestHours, pending, twilioBalanceUsd] = await Promise.all([
+  const [switchesPack, tenantCounts, oldestHours, pending, twilioBalanceUsd, vendorRunwayPriority] = await Promise.all([
     readAutopilotSwitches(),
     countTenantsBySocialStatus(),
     oldestUnservedFundedHours(guardrails),
     pendingActionQueueCount(),
     fetchTwilioBalanceUsd(),
+    loadVendorRunwayPriority(),
   ]);
   const { switches } = switchesPack;
 
@@ -123,6 +150,7 @@ export async function loadMasterCopilotState(isSessionAttached: boolean): Promis
     oldestUnservedFundedHours: oldestHours,
     pendingActionQueueCount: pending,
     twilioBalanceUsd,
+    vendorRunwayPriority,
   };
 }
 
