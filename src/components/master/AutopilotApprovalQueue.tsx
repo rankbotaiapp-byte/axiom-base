@@ -77,7 +77,10 @@ export function AutopilotApprovalQueue({ attached }: { attached: boolean }) {
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-[#FFE500]/35 bg-white/[0.04] p-5 backdrop-blur-xl">
+    <section
+      data-copilot-target="action-queue-panel"
+      className="mt-4 rounded-2xl border border-[#FFE500]/35 bg-white/[0.04] p-5 backdrop-blur-xl"
+    >
       <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#FFE500]">Autopilot action queue</p>
       <h2 className="mt-1 text-xl font-semibold tracking-tight">Approve or disapprove before anything consequential runs</h2>
       <p className="mt-2 max-w-3xl text-sm text-white/60">

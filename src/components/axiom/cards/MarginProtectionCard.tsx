@@ -104,7 +104,10 @@ export function MarginProtectionCard() {
   }
 
   return (
-    <section className="mt-4 rounded-xl border border-zinc-800/80 bg-zinc-950/80 p-5 text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <section
+      data-copilot-target="margin-protection-vendors"
+      className="mt-4 rounded-xl border border-zinc-800/80 bg-zinc-950/80 p-5 text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+    >
       <style>{`
         .margin-prot-slider::-webkit-slider-runnable-track {
           height: 6px;

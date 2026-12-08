@@ -9,8 +9,9 @@ import {
 } from "@/lib/axiom/autopilot-switches";
 import { invalidateAutopilotSwitchesCache } from "@/hooks/use-autopilot-switches";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
+import { guideCaptionForSwitch, guideCaptionForTarget } from "@/lib/axiom/master-copilot-guide";
 
-export function AutopilotSwitchesCard({ attached }: { attached: boolean }) {
+export function AutopilotSwitchesCard({ attached, guideMode = true }: { attached: boolean; guideMode?: boolean }) {
   const [switches, setSwitches] = useState<AutopilotSwitches>(DEFAULT_AUTOPILOT_SWITCHES);
   const [busyKey, setBusyKey] = useState<AutopilotSwitchKey | null>(null);
   const [note, setNote] = useState("");
@@ -50,21 +51,29 @@ export function AutopilotSwitchesCard({ attached }: { attached: boolean }) {
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-[#00f2fe]/20 bg-[#050507]/95 p-3 sm:p-4">
+    <section
+      data-copilot-target="autopilot-switches-card"
+      className="mb-6 rounded-2xl border border-[#00f2fe]/20 bg-[#050507]/95 p-3 sm:p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00f2fe]">Autopilot switches</p>
         {!attached ? (
           <span className="font-mono text-[9px] uppercase text-amber-400/90">View only — attach to edit</span>
         ) : null}
       </div>
+      {guideMode && guideCaptionForTarget("autopilot-switches-card") ? (
+        <p className="mt-2 text-xs text-white/45">{guideCaptionForTarget("autopilot-switches-card")}</p>
+      ) : null}
       <ul className="mt-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:gap-2">
         {AUTOPILOT_SWITCH_META.map((row) => {
           const on = switches[row.key];
           return (
             <li
               key={row.key}
-              className="flex flex-1 min-w-[min(100%,14rem)] items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2"
+              data-copilot-target={`autopilot-switch-${row.key}`}
+              className="flex flex-1 min-w-[min(100%,14rem)] flex-col gap-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2"
             >
+              <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-white/90">{row.label}</p>
               </div>
@@ -82,6 +91,10 @@ export function AutopilotSwitchesCard({ attached }: { attached: boolean }) {
               >
                 {busyKey === row.key ? "…" : on ? "On" : "Off"}
               </button>
+              </div>
+              {guideMode ? (
+                <p className="text-[11px] leading-snug text-white/40">{guideCaptionForSwitch(row.key)}</p>
+              ) : null}
             </li>
           );
         })}

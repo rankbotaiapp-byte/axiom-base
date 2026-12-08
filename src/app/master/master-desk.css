@@ -21,3 +21,39 @@
 .axiom-master-desk nav.axiom-master-nav button {
   cursor: pointer;
 }
+
+@keyframes copilot-spotlight-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #ffe500, 0 0 18px rgba(255, 229, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #ffe500, 0 0 32px rgba(255, 229, 0, 0.45);
+  }
+}
+
+.axiom-master-desk [data-copilot-spotlight="true"] {
+  position: relative;
+  z-index: 30;
+  border-radius: 1rem;
+  animation: copilot-spotlight-pulse 1.1s ease-in-out infinite;
+}
+
+.axiom-master-desk [data-copilot-spotlight="true"]::after {
+  content: "Click / Adjust Here";
+  position: absolute;
+  top: -0.35rem;
+  right: 0.75rem;
+  transform: translateY(-100%);
+  padding: 0.35rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 229, 0, 0.55);
+  background: #050507;
+  color: #ffe500;
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+}

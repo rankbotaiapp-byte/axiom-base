@@ -139,3 +139,202 @@ export function formatFactsBriefing(title: string, facts: unknown): string {
   const json = JSON.stringify(safe, null, 2);
   return `${title}\n\nGrounded in live tables (no invented metrics):\n${json}`;
 }
+
+/* ---------- Deterministic permission queue (side-effect free) ---------- */
+
+export const COPILOT_PERMISSION_ACTIONS = [
+  "lock_zernio_for_trials",
+  "unlock_zernio_for_funded",
+  "bump_funded_tenant_cap",
+  "pause_non_essential_autopilot",
+] as const;
+
+export type CopilotPermissionActionId = (typeof COPILOT_PERMISSION_ACTIONS)[number];
+
+export function isCopilotPermissionActionId(value: string): value is CopilotPermissionActionId {
+  return (COPILOT_PERMISSION_ACTIONS as readonly string[]).includes(value);
+}
+
+export type MasterCopilotSeverity = "urgent_permission" | "action_needed" | "healthy";
+
+export type MasterCopilotGuardrailsInput = {
+  allow_new_zernio_profiles: boolean;
+  allow_outbound_social_publish: boolean;
+  max_funded_social_tenants: number;
+};
+
+export type MasterCopilotAutopilotControlsInput = {
+  axiom_brand_autopilot: boolean;
+  collage_auto_crop: boolean;
+  concierge_widget: boolean;
+  exit_intent_checkin: boolean;
+  emergency_photo_triage: boolean;
+};
+
+export type MasterCopilotTenantCounts = {
+  trial_locked: number;
+  funded: number;
+  past_due: number;
+  paused: number;
+};
+
+export type MasterCopilotStateInput = {
+  isSessionAttached: boolean;
+  guardrails: MasterCopilotGuardrailsInput;
+  autopilotControls: MasterCopilotAutopilotControlsInput;
+  tenantCounts: MasterCopilotTenantCounts;
+  oldestUnservedFundedHours: number;
+  pendingActionQueueCount: number;
+  twilioBalanceUsd?: number | null;
+};
+
+export type MasterCopilotQueueItem = {
+  id: string;
+  severity: MasterCopilotSeverity;
+  title: string;
+  why: string;
+  whatWillHappen?: string;
+  actionId?: CopilotPermissionActionId;
+  approveLabel?: string;
+  targetTab: string;
+  targetControlId: string;
+};
+
+const SEVERITY_RANK: Record<MasterCopilotSeverity, number> = {
+  urgent_permission: 0,
+  action_needed: 1,
+  healthy: 2,
+};
+
+export function assertUnlockZernioForFundedAllowed(fundedTenantCount: number): void {
+  if (fundedTenantCount <= 0) {
+    const error = new Error("No cash-settled tenants — cannot enable Zernio social switches yet.");
+    (error as Error & { status: number }).status = 409;
+    throw error;
+  }
+}
+
+export function evaluateMasterCopilotQueue(input: MasterCopilotStateInput): MasterCopilotQueueItem[] {
+  const items: MasterCopilotQueueItem[] = [];
+  const funded = input.tenantCounts.funded;
+  const gr = input.guardrails;
+  const zernioOn = gr.allow_new_zernio_profiles || gr.allow_outbound_social_publish;
+  const zernioFullyOn = gr.allow_new_zernio_profiles && gr.allow_outbound_social_publish;
+
+  if (!input.isSessionAttached) {
+    items.push({
+      id: "rule_a_session",
+      severity: "action_needed",
+      title: "Attach Master Session to Unlock Live Controls",
+      why: "The desk is in view-only mode until you attach the master session key.",
+      targetTab: "COMMAND CENTER",
+      targetControlId: "master-session-attach",
+    });
+  }
+
+  if (funded === 0 && zernioOn) {
+    items.push({
+      id: "rule_b_trial_leak",
+      severity: "urgent_permission",
+      title: "URGENT: Lock Zernio Switches While Only $1 Trials Exist",
+      why: "No tenant has settled $150/mo or $1,500 yet. Keeping Zernio ON exposes you to unbudgeted social API spend during $1 trials.",
+      whatWillHappen: "Both Zernio platform switches flip OFF immediately. Trial tenants stay locked until Stripe funds a real plan.",
+      actionId: "lock_zernio_for_trials",
+      approveLabel: "Approve: Turn Zernio Switches OFF",
+      targetTab: "COMMAND CENTER",
+      targetControlId: "zernio-guardrails-card",
+    });
+  }
+
+  if (funded >= 1 && !zernioFullyOn) {
+    const urgent = input.oldestUnservedFundedHours >= 2;
+    items.push({
+      id: "rule_c_funded_wait",
+      severity: urgent ? "urgent_permission" : "action_needed",
+      title: urgent
+        ? "URGENT PERMISSION: Unlock Social Autopilot for Cash-Settled Client"
+        : "Funded Client Ready — Turn ON Zernio Social Switches",
+      why: "At least one client cleared $150/mo or $1,500 in Stripe, but Zernio profile creation or outbound publishing is still switched OFF.",
+      whatWillHappen:
+        "Both Zernio switches turn ON so funded clients can connect profiles and Autopilot can publish after your quotas allow.",
+      actionId: "unlock_zernio_for_funded",
+      approveLabel: "Approve: Turn Zernio Switches ON",
+      targetTab: "COMMAND CENTER",
+      targetControlId: "zernio-guardrails-card",
+    });
+  }
+
+  if (funded >= gr.max_funded_social_tenants && gr.max_funded_social_tenants > 0) {
+    items.push({
+      id: "rule_d_cap",
+      severity: "action_needed",
+      title: "Funded Social Tenant Cap Reached",
+      why: "Active funded social tenants hit max_funded_social_tenants. Raise the cap by +5 so the next paying client isn't blocked.",
+      whatWillHappen: "max_funded_social_tenants increases by 5 (hard cap 100).",
+      actionId: "bump_funded_tenant_cap",
+      approveLabel: "Approve: Raise Cap (+5)",
+      targetTab: "COMMAND CENTER",
+      targetControlId: "zernio-max-tenants",
+    });
+  }
+
+  if (typeof input.twilioBalanceUsd === "number" && input.twilioBalanceUsd < 25) {
+    const urgent = input.twilioBalanceUsd < 10;
+    items.push({
+      id: "rule_e_twilio",
+      severity: urgent ? "urgent_permission" : "action_needed",
+      title: "Low Twilio Balance — Protect Live Client Calls & SMS",
+      why: "Twilio balance is below $25. Top up billing so live contractor call forwarding and booking SMS never interrupt, or pause non-essential autopilot tasks.",
+      whatWillHappen:
+        "Axiom brand Autopilot posts pause; concierge + emergency photo triage stay ON for live booking flows.",
+      actionId: "pause_non_essential_autopilot",
+      approveLabel: "Approve: Pause Non-Essential Autopilot",
+      targetTab: "MARGIN PROTECTION",
+      targetControlId: "margin-protection-vendors",
+    });
+  }
+
+  if (input.tenantCounts.past_due > 0) {
+    items.push({
+      id: "rule_f_past_due",
+      severity: "action_needed",
+      title: "Past-Due Subscriptions Need Billing Review",
+      why: `${input.tenantCounts.past_due} tenant(s) are past_due — social autopilot and publishing should stay paused until Stripe recovers.`,
+      targetTab: "STRIPE TRIALS ($1)",
+      targetControlId: "stripe-trials-panel",
+    });
+  }
+
+  if (input.pendingActionQueueCount > 0) {
+    items.push({
+      id: "rule_f_queue",
+      severity: "action_needed",
+      title: "Action Queue Has Pending Owner Approvals",
+      why: `${input.pendingActionQueueCount} draft(s) or collage posts are waiting for your approve/reject decision before anything goes live.`,
+      targetTab: "ACTION QUEUE",
+      targetControlId: "action-queue-panel",
+    });
+  }
+
+  if (!items.length) {
+    items.push({
+      id: "rule_g_healthy",
+      severity: "healthy",
+      title: "All Systems Nominal — Guardrails & Billing Locks Verified",
+      why: "Session attached, Zernio switches match cash-settled billing, caps look healthy, and no urgent desk queues are backing up.",
+      targetTab: "COMMAND CENTER",
+      targetControlId: "master-command-console",
+    });
+  }
+
+  return items.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+}
+
+/** Maps copilot tab labels to `/master` section ids. */
+export function masterCopilotTabToSection(tab: string): string {
+  const key = tab.trim().toUpperCase();
+  if (key.includes("ACTION QUEUE")) return "queue";
+  if (key.includes("MARGIN")) return "margin";
+  if (key.includes("STRIPE") || key.includes("TRIAL")) return "trials";
+  return "command";
+}

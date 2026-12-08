@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ActiveLeadsCard } from "@/components/axiom/cards/ActiveLeadsCard";
 import { MarginProtectionCard } from "@/components/axiom/cards/MarginProtectionCard";
@@ -24,7 +24,10 @@ import { AutopilotCollageStudio } from "@/components/master/AutopilotCollageStud
 import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAutopilotWorkspace";
 import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard";
 import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCard";
+import { MasterCopilotBanner } from "@/components/master/MasterCopilotBanner";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
+
+const GUIDE_MODE_KEY = "axiom_master_guide_mode_v1";
 
 const CREDIT_CENTS = 4;
 
@@ -105,7 +108,49 @@ function MasterAdminDashboardInner() {
   const [attachBusy, setAttachBusy] = useState(false);
   const [pulseNote, setPulseNote] = useState("");
   const [pulsing, setPulsing] = useState<"good" | "warning" | "alert" | null>(null);
+  const [guideMode, setGuideMode] = useState(true);
+  const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
+  const [deskRefreshToken, setDeskRefreshToken] = useState(0);
   const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(GUIDE_MODE_KEY);
+      if (raw === "0") setGuideMode(false);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!spotlightTarget) return;
+    const el = document.querySelector(`[data-copilot-target="${spotlightTarget}"]`);
+    if (!(el instanceof HTMLElement)) return;
+    el.setAttribute("data-copilot-spotlight", "true");
+    const timer = window.setTimeout(() => {
+      el.removeAttribute("data-copilot-spotlight");
+      setSpotlightTarget(null);
+    }, 6000);
+    return () => {
+      window.clearTimeout(timer);
+      el.removeAttribute("data-copilot-spotlight");
+    };
+  }, [spotlightTarget]);
+
+  function setGuideModePersist(on: boolean) {
+    setGuideMode(on);
+    try {
+      localStorage.setItem(GUIDE_MODE_KEY, on ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const navigateCopilotTarget = useCallback((nextSection: string, _targetControlId: string) => {
+    if (NAV.some((item) => item.id === nextSection)) {
+      setSection(nextSection as SectionId);
+    }
+  }, []);
 
   /**
    * Telemetry is secondary: the desk is already attached when this runs, so a
@@ -242,13 +287,29 @@ function MasterAdminDashboardInner() {
     <div className="axiom-master-desk relative min-h-dvh bg-[#050507] text-white">
       <AxiomSpaceOrbitCanvas anchor={null} />
       <div className="relative z-10 mx-auto min-h-dvh max-w-[1400px] px-4 py-6 pb-28 sm:px-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-[#00ffcc]">Axiom</p>
-        <p className="mt-1 font-mono text-xs text-white/50">Master desk</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-[#00ffcc]">Axiom</p>
+            <p className="mt-1 font-mono text-xs text-white/50">Master desk</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGuideModePersist(!guideMode)}
+            className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] ${
+              guideMode
+                ? "border-[#FFE500]/50 bg-[#FFE500]/15 text-[#FFE500]"
+                : "border-white/15 text-white/45"
+            }`}
+          >
+            Guide Mode: {guideMode ? "ON" : "OFF"}
+          </button>
+        </div>
         <nav className="axiom-master-nav mt-6" aria-label="Master sections">
           {NAV.map((item) => (
             <button
               key={item.id}
               type="button"
+              data-copilot-target={`master-tab-${item.id}`}
               onClick={() => setSection(item.id)}
               className={`shrink-0 rounded-full border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:text-[11px] ${
                 section === item.id ? "border-[#00ffcc] bg-[#00ffcc]/10 text-[#00ffcc]" : "border-white/15 text-white/55 hover:bg-white/5 hover:text-white"
@@ -259,8 +320,20 @@ function MasterAdminDashboardInner() {
           ))}
         </nav>
 
-        <AutopilotSwitchesCard attached={live} />
-        <PlatformGuardrailsCard attached={live} />
+        <MasterCopilotBanner
+          attached={live}
+          guideMode={guideMode}
+          refreshToken={deskRefreshToken}
+          onNavigate={navigateCopilotTarget}
+          onSpotlight={(id) => setSpotlightTarget(id)}
+          onRefreshed={() => {
+            setDeskRefreshToken((n) => n + 1);
+            router.refresh();
+          }}
+        />
+
+        <AutopilotSwitchesCard attached={live} guideMode={guideMode} />
+        <PlatformGuardrailsCard attached={live} guideMode={guideMode} />
 
         <main className="min-w-0">
           <header className="mb-6">
@@ -274,6 +347,7 @@ function MasterAdminDashboardInner() {
           {phase === "need-key" || phase === "denied" ? (
             <form
               autoComplete="off"
+              data-copilot-target="master-session-attach"
               className="mb-6 grid gap-3 rounded-2xl border border-[#FFE500]/30 bg-white/[0.04] p-4 sm:grid-cols-[1fr_auto]"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -304,6 +378,15 @@ function MasterAdminDashboardInner() {
                 {attachBusy ? "Attaching…" : "Attach desk"}
               </button>
             </form>
+          ) : null}
+
+          {live ? (
+            <p
+              data-copilot-target="master-session-attach"
+              className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]"
+            >
+              Master session attached — live controls unlocked
+            </p>
           ) : null}
 
           {section === "command" ? (
@@ -405,7 +488,7 @@ function MasterAdminDashboardInner() {
           {section === "leads" ? <DatasetBrowser attached={live} /> : null}
 
           {section === "trials" ? (
-            <Panel title="Stripe trials at $1">
+            <Panel title="Stripe trials at $1" dataCopilotTarget="stripe-trials-panel">
               {numbers.tenants.filter((row) => row.subscriptionStatus === "trialing").length === 0 ? (
                 <p className="text-sm text-white/60">No trialing shops on the desk response.</p>
               ) : (
@@ -453,9 +536,20 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({
+  title,
+  children,
+  dataCopilotTarget,
+}: {
+  title: string;
+  children: ReactNode;
+  dataCopilotTarget?: string;
+}) {
   return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+    <section
+      data-copilot-target={dataCopilotTarget}
+      className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl"
+    >
       <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>

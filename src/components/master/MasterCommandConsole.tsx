@@ -45,7 +45,7 @@ export function MasterCommandConsole({ attached }: { attached: boolean }) {
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-[#00ffcc]/25 bg-[#050507] p-5">
+    <section data-copilot-target="master-command-console" className="mt-4 rounded-2xl border border-[#00ffcc]/25 bg-[#050507] p-5">
       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00ffcc]">Master autopilot command console</p>
       <h2 className="mt-1 text-lg font-semibold text-white">Ask in plain English. Numbers come from live tables.</h2>
       {!attached ? (

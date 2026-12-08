@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_PLATFORM_GUARDRAILS, type PlatformGuardrails } from "@/lib/zernio-guards";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
+import { guideCaptionForTarget } from "@/lib/axiom/master-copilot-guide";
 
 type GuardKey = "allowNewZernioProfiles" | "allowOutboundSocialPublish";
 
@@ -19,7 +20,7 @@ const ROWS: Array<{ key: GuardKey; label: string; hint: string }> = [
   },
 ];
 
-export function PlatformGuardrailsCard({ attached }: { attached: boolean }) {
+export function PlatformGuardrailsCard({ attached, guideMode = true }: { attached: boolean; guideMode?: boolean }) {
   const [guardrails, setGuardrails] = useState<PlatformGuardrails>(DEFAULT_PLATFORM_GUARDRAILS);
   const [busyKey, setBusyKey] = useState<GuardKey | null>(null);
   const [note, setNote] = useState("");
@@ -58,11 +59,17 @@ export function PlatformGuardrailsCard({ attached }: { attached: boolean }) {
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-[#ff2a3d]/25 bg-[#050507]/95 p-3 sm:p-4">
+    <section
+      data-copilot-target="zernio-guardrails-card"
+      className="mb-6 rounded-2xl border border-[#ff2a3d]/25 bg-[#050507]/95 p-3 sm:p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#ff8a95]">Zernio platform guardrails</p>
         <span className="font-mono text-[9px] uppercase text-white/40">Defaults OFF · cash-settled only</span>
       </div>
+      {guideMode && guideCaptionForTarget("zernio-guardrails-card") ? (
+        <p className="mt-2 text-xs text-white/45">{guideCaptionForTarget("zernio-guardrails-card")}</p>
+      ) : null}
       <ul className="mt-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:gap-2">
         {ROWS.map((row) => {
           const on = guardrails[row.key];
@@ -92,6 +99,18 @@ export function PlatformGuardrailsCard({ attached }: { attached: boolean }) {
           );
         })}
       </ul>
+      <div
+        data-copilot-target="zernio-max-tenants"
+        className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2"
+      >
+        <div>
+          <p className="text-xs font-medium text-white/90">Max funded social tenants</p>
+          {guideMode && guideCaptionForTarget("zernio-max-tenants") ? (
+            <p className="mt-1 text-[11px] text-white/40">{guideCaptionForTarget("zernio-max-tenants")}</p>
+          ) : null}
+        </div>
+        <span className="font-mono text-lg text-[#FFE500]">{guardrails.maxFundedSocialTenants}</span>
+      </div>
       {note ? <p className="mt-2 text-[11px] text-white/45">{note}</p> : null}
     </section>
   );
