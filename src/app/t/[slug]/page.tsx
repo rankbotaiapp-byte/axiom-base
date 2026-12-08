@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { after } from "next/server";
 import { BarberOutreachLive } from "@/components/barber/barber-outreach-live";
 import { TattooOutreachLive } from "@/components/tattoo/tattoo-outreach-live";
@@ -124,6 +124,17 @@ async function leadPreviewTarget(slug: string, query: Record<string, string | st
 export default async function TenantStorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const query = await searchParams;
+  const { resolveCanonicalSlugFromAlias } = await import("@/lib/axiom/custom-domain.server");
+  const canonicalSlug = await resolveCanonicalSlugFromAlias(slug);
+  if (canonicalSlug && canonicalSlug !== slug.trim().toLowerCase()) {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      const v = Array.isArray(value) ? value[0] : value;
+      if (v != null && String(v).length) qs.set(key, String(v));
+    }
+    const suffix = qs.toString();
+    permanentRedirect(`/t/${canonicalSlug}${suffix ? `?${suffix}` : ""}`);
+  }
   recordDemoVisit(slug, query);
   const niche = first(query.niche).toLowerCase();
   const electricalPreview = niche === "electrical" || isElectricalCampaign(slug);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { AccessMode, Appointment, Billing, Employee, PaymentSetup, Service, Shop, ShopNotice } from "@/lib/axiom/types";
 import { LiveDeskTelemetry } from "@/components/admin/LiveDeskTelemetry";
 import { DispatchJobsCard } from "@/components/admin/DispatchJobsCard";
@@ -17,6 +17,7 @@ import { GoogleReviewUrlCard } from "@/components/admin/GoogleReviewUrlCard";
 import { PriceBookCard } from "@/components/admin/PriceBookCard";
 import { StorefrontStudio } from "@/components/storefront/StorefrontStudio";
 import { SocialAutopilotStatusCard } from "@/components/admin/SocialAutopilotStatusCard";
+import { StorefrontDomainCard } from "@/components/tenant/StorefrontDomainCard";
 
 export type OpData = {
   mode: AccessMode;
@@ -56,6 +57,14 @@ function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }
   const billingStatus = (data.billing?.status || "").toLowerCase();
   const billingWarn = billingStatus === "past_due" || billingStatus === "canceled" || billingStatus === "unpaid";
   const roi = metricsFromAppointments(data.appointments, data.services, data.billing);
+  const [socialFunded, setSocialFunded] = useState(false);
+
+  useEffect(() => {
+    void fetch(`/api/tenant/social-autopilot?slug=${encodeURIComponent(data.shop.slug)}`)
+      .then(async (res) => (res.ok ? ((await res.json()) as { locked?: boolean }) : null))
+      .then((body) => setSocialFunded(Boolean(body && body.locked === false)))
+      .catch(() => undefined);
+  }, [data.shop.slug]);
 
   return (
     <main className="min-h-dvh bg-[#050507] text-[#f4f7fb]">
@@ -81,6 +90,7 @@ function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }
             <DeskLink href={`/${data.shop.slug}/admin/autopilot`}>Autopilot</DeskLink>
           </div>
         </header>
+        <StorefrontDomainCard shopSlug={data.shop.slug} funded={socialFunded || billingStatus === "active"} />
         <AxiomBusinessNumberCard
           slug={data.shop.slug}
           businessName={data.shop.name}
