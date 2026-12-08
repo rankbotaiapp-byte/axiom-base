@@ -9,7 +9,11 @@ import { AXIOM_COMPACT_FAB_CLASS } from "@/components/AxiomChatDrawer";
 import { AxiomTelemetryProvider, useAxiomTelemetry } from "@/context/AxiomTelemetryContext";
 import { useMasterSessionClaim } from "@/hooks/use-master-session-claim";
 import { masterDeskError, masterDeskFetch } from "@/lib/axiom/master-desk-client";
-import { claimMasterSession, fetchMasterSession } from "@/lib/axiom/master-session-client";
+import {
+  attachMasterSessionCookieOnly,
+  claimMasterSession,
+  fetchMasterSession,
+} from "@/lib/axiom/master-session-client";
 import { hasStoredMasterBypassKey, readMasterBypassKey } from "@/lib/axiom/master-desk-client";
 import { DatasetBrowser } from "@/components/master/dataset-browser";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
@@ -111,6 +115,9 @@ function MasterAdminDashboardInner() {
   const [guideMode, setGuideMode] = useState(true);
   const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
   const [deskRefreshToken, setDeskRefreshToken] = useState(0);
+  const [settingsKeyDraft, setSettingsKeyDraft] = useState("");
+  const [settingsAttachBusy, setSettingsAttachBusy] = useState(false);
+  const [settingsAttachStatus, setSettingsAttachStatus] = useState("");
   const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
 
   useEffect(() => {
@@ -150,6 +157,17 @@ function MasterAdminDashboardInner() {
     if (NAV.some((item) => item.id === nextSection)) {
       setSection(nextSection as SectionId);
     }
+  }, []);
+
+  const focusMasterSessionUnlock = useCallback(() => {
+    setSection("settings");
+    window.setTimeout(() => {
+      document
+        .querySelector('[data-copilot-target="master-session-attach"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const input = document.getElementById("master-session-unlock-input");
+      if (input instanceof HTMLInputElement) input.focus();
+    }, 120);
   }, []);
 
   /**
@@ -277,6 +295,24 @@ function MasterAdminDashboardInner() {
     }
   }, [attachDeskSurface]);
 
+  const attachFromSettings = useCallback(async () => {
+    const key = settingsKeyDraft.trim();
+    if (key.length < MASTER_KEY_MIN) return;
+    setSettingsAttachBusy(true);
+    setSettingsAttachStatus("");
+    try {
+      await attachMasterSessionCookieOnly(key);
+      setSettingsAttachStatus("Connected");
+      setSettingsKeyDraft("");
+      setConfigured(true);
+      attachDeskSurface();
+    } catch (err) {
+      setSettingsAttachStatus(err instanceof Error ? err.message : "Attach failed.");
+    } finally {
+      setSettingsAttachBusy(false);
+    }
+  }, [settingsKeyDraft, attachDeskSurface]);
+
   useMasterSessionClaim(loadDesk);
 
   const margin = exposureOf(numbers);
@@ -326,6 +362,7 @@ function MasterAdminDashboardInner() {
           refreshToken={deskRefreshToken}
           onNavigate={navigateCopilotTarget}
           onSpotlight={(id) => setSpotlightTarget(id)}
+          onUnlockMasterSession={focusMasterSessionUnlock}
           onRefreshed={() => {
             setDeskRefreshToken((n) => n + 1);
             router.refresh();
@@ -508,8 +545,48 @@ function MasterAdminDashboardInner() {
 
           {section === "settings" ? (
             <Panel title="System settings">
-              <p className="text-sm text-white/70">Outreach stays in simulation unless the server is set to live. This desk does not store keys in the browser.</p>
-              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ffb020]">Simulation lock on</p>
+              <p className="text-sm text-white/70">
+                Outreach stays in simulation unless the server is set to live. This desk does not store keys in the browser.
+              </p>
+              {!live ? (
+                <div
+                  data-copilot-target="master-session-attach"
+                  className="mt-5 rounded-2xl border border-[#FFE500]/35 bg-black/40 p-4"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FFE500]">Master session unlock</p>
+                  <p className="mt-2 text-sm text-white/60">
+                    Paste your server <span className="font-mono text-white/75">MASTER_ADMIN_BYPASS_KEY</span>. We set an
+                    HttpOnly cookie only — nothing is saved to local or session storage.
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+                    <label className="grid gap-1">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">Bypass key</span>
+                      <MasterKeyInput
+                        id="master-session-unlock-input"
+                        value={settingsKeyDraft}
+                        onChange={setSettingsKeyDraft}
+                        placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : `Owner key (${MASTER_KEY_MIN}+ characters)`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={settingsAttachBusy || settingsKeyDraft.trim().length < MASTER_KEY_MIN}
+                      onClick={() => void attachFromSettings()}
+                      className="self-end rounded-lg border border-[#00ffcc]/50 bg-[#00ffcc]/10 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-40"
+                    >
+                      {settingsAttachBusy ? "Attaching…" : "Attach & Unlock Desk"}
+                    </button>
+                  </div>
+                  {live || settingsAttachStatus === "Connected" ? (
+                    <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#00ffcc]">Connected</p>
+                  ) : settingsAttachStatus ? (
+                    <p className="mt-3 text-sm text-[#ff8a95]">{settingsAttachStatus}</p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#00ffcc]">Connected</p>
+              )}
+              <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ffb020]">Simulation lock on</p>
             </Panel>
           ) : null}
         </main>

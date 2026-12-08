@@ -16,18 +16,23 @@ import {
  */
 export function useMasterSessionClaim(loadDesk: (key?: string, unlock?: boolean) => Promise<void>): void {
   const capturedKeyRef = useRef<string | null>(null);
-  const postedRef = useRef(false);
 
   if (typeof window !== "undefined" && capturedKeyRef.current === null) {
     capturedKeyRef.current = captureMasterUrlKeyOnce();
   }
 
   useEffect(() => {
-    if (postedRef.current) return;
-    if (!beginMasterSessionClaimOnce()) return;
-    postedRef.current = true;
     const key = (capturedKeyRef.current ?? "").trim();
     const unlock = capturedMasterUrlKeySource() === "unlock";
-    void loadDesk(key.length >= MASTER_KEY_MIN ? key : undefined, unlock);
+    if (key.length >= MASTER_KEY_MIN) {
+      if (!beginMasterSessionClaimOnce()) {
+        // Strict Mode remount: still probe the HttpOnly cookie — never stay on "Attaching session".
+        void loadDesk(undefined);
+        return;
+      }
+      void loadDesk(key, unlock);
+      return;
+    }
+    void loadDesk(undefined);
   }, [loadDesk]);
 }

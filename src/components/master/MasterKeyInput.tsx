@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 
 type Props = {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -17,12 +18,12 @@ type Props = {
  * `-webkit-text-security` is not a password field, so no autofill fires; the
  * ignore attributes cover LastPass, 1Password and Bitwarden.
  */
-export function MasterKeyInput({ value, onChange, placeholder, className }: Props) {
+export function MasterKeyInput({ id = "master-session-token", value, onChange, placeholder, className }: Props) {
   return (
     <input
       type="text"
       name="master-session-token"
-      id="master-session-token"
+      id={id}
       autoComplete="off"
       autoCorrect="off"
       autoCapitalize="off"

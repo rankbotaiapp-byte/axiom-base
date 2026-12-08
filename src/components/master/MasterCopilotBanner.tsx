@@ -60,6 +60,7 @@ export function MasterCopilotBanner({
   onNavigate,
   onSpotlight,
   onRefreshed,
+  onUnlockMasterSession,
   refreshToken,
 }: {
   attached: boolean;
@@ -67,6 +68,7 @@ export function MasterCopilotBanner({
   onNavigate: (section: string, targetControlId: string) => void;
   onSpotlight: (targetControlId: string | null) => void;
   onRefreshed?: () => void;
+  onUnlockMasterSession?: () => void;
   refreshToken?: number;
 }) {
   const [queue, setQueue] = useState<MasterCopilotQueueItem[]>([]);
@@ -215,7 +217,16 @@ export function MasterCopilotBanner({
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
-          <MachineChecksHeader purpose="Machine Checks" action={attached ? () => void runVerify() : undefined} busy={busy === "verify"} />
+          <MachineChecksHeader
+            purpose="Machine Checks"
+            action={attached ? () => void runVerify() : undefined}
+            busy={busy === "verify"}
+            secondaryAction={
+              !attached && onUnlockMasterSession
+                ? { label: "Unlock Master Session", onClick: onUnlockMasterSession }
+                : undefined
+            }
+          />
           {verify ? (
             <ul className="mt-3 space-y-2">
               {verify.checks.map((check) => (
@@ -281,24 +292,37 @@ function MachineChecksHeader({
   purpose,
   action,
   busy,
+  secondaryAction,
 }: {
   purpose: string;
   action?: () => void;
   busy?: boolean;
+  secondaryAction?: { label: string; onClick: () => void };
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00ffcc]">{purpose}</p>
-      {action ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={action}
-          className="rounded-full border border-[#00ffcc]/40 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#00ffcc] disabled:opacity-50"
-        >
-          {busy ? "Running…" : "Run Checks Now"}
-        </button>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {secondaryAction ? (
+          <button
+            type="button"
+            onClick={secondaryAction.onClick}
+            className="rounded-full border border-[#FFE500]/55 bg-[#FFE500]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#FFE500]"
+          >
+            {secondaryAction.label}
+          </button>
+        ) : null}
+        {action ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={action}
+            className="rounded-full border border-[#00ffcc]/40 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#00ffcc] disabled:opacity-50"
+          >
+            {busy ? "Running…" : "Run Checks Now"}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

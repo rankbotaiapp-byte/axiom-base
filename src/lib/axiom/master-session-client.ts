@@ -68,6 +68,35 @@ export async function fetchMasterSession(): Promise<MasterSessionState> {
   }
 }
 
+/**
+ * Attach via HttpOnly cookie only — does not write the key to sessionStorage.
+ * Use on System Settings where we promise keys never persist in the browser.
+ */
+export async function attachMasterSessionCookieOnly(
+  key: string,
+  opts: { unlock?: boolean } = {},
+): Promise<MasterSessionState> {
+  const trimmed = key.trim();
+  const res = await fetchMasterDeskRequest(
+    "/api/master/session",
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key: trimmed, unlock: opts.unlock === true }),
+    },
+    "Master session attach timed out after 15 seconds",
+    15_000,
+  );
+  if (!res.ok) throw new Error(await masterDeskError(res));
+  const body = (await res.json().catch(() => ({}))) as Partial<MasterSessionState>;
+  return {
+    attached: body.attached === true,
+    configured: body.configured === true,
+    access: "bypass",
+  };
+}
+
 /** `unlock` = the `/master?unlock=` bookmark: server sets a 30-day HttpOnly pass. */
 export async function claimMasterSession(key: string, opts: { unlock?: boolean } = {}): Promise<MasterSessionState> {
   const trimmed = key.trim();
