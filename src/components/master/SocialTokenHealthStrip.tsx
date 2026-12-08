@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 
 type Alert = {
@@ -14,25 +15,25 @@ type Alert = {
 export function SocialTokenHealthStrip({ attached }: { attached: boolean }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
 
+  const load = useCallback(async () => {
+    if (!attached) return;
+    const res = await masterDeskFetch("/api/master/social-health");
+    if (!res.ok) return;
+    const body = (await res.json()) as { alerts?: Alert[] };
+    setAlerts(body.alerts ?? []);
+  }, [attached]);
+
   useEffect(() => {
     if (!attached) {
       setAlerts([]);
       return;
     }
-    let cancelled = false;
-    const load = async () => {
-      const res = await masterDeskFetch("/api/master/social-health");
-      if (!res.ok || cancelled) return;
-      const body = (await res.json()) as { alerts?: Alert[] };
-      if (!cancelled) setAlerts(body.alerts ?? []);
-    };
     void load();
-    const id = window.setInterval(() => void load(), 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [attached]);
+  }, [attached, load]);
+
+  useVisibleInterval(() => {
+    void load();
+  }, attached ? 60_000 : null);
 
   if (!attached || alerts.length === 0) return null;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 
 type Proposal = {
@@ -55,9 +56,11 @@ export function AutopilotApprovalQueue({ attached }: { attached: boolean }) {
 
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => void load(), 15_000);
-    return () => window.clearInterval(id);
   }, [load]);
+
+  useVisibleInterval(() => {
+    void load();
+  }, 15_000);
 
   async function decide(id: string, action: "approve" | "disapprove") {
     setBusy(`${action}:${id}`);

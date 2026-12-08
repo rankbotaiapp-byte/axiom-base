@@ -308,6 +308,7 @@ export function useIntentTimeline(options: UseIntentTimelineOptions) {
     };
 
     const tick = () => {
+      if (document.hidden) return;
       const now = Date.now();
       flushSection(now, true);
       const cfg = configRef.current;

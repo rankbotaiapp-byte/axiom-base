@@ -30,6 +30,8 @@ import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard
 import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCard";
 import { MasterCopilotBanner } from "@/components/master/MasterCopilotBanner";
 import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
+import { PageVisibilityMediaGuard } from "@/components/PageVisibilityMediaGuard";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 
 const GUIDE_MODE_KEY = "axiom_master_guide_mode_v1";
 
@@ -315,12 +317,17 @@ function MasterAdminDashboardInner() {
 
   useMasterSessionClaim(loadDesk);
 
+  useVisibleInterval(() => {
+    if (phase === "attached") void loadTelemetry();
+  }, 60_000);
+
   const margin = exposureOf(numbers);
   const live = phase === "attached";
   const blocked = !live;
 
   return (
     <div className="axiom-master-desk relative min-h-dvh bg-[#050507] text-white">
+      <PageVisibilityMediaGuard />
       <AxiomSpaceOrbitCanvas anchor={null} />
       <div className="relative z-10 mx-auto min-h-dvh max-w-[1400px] px-4 py-6 pb-28 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3">

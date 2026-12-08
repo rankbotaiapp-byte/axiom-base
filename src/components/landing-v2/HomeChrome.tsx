@@ -6,6 +6,7 @@ import { AxiomStarfieldBackground } from "@/components/AxiomStarfieldBackground"
 import { Atmosphere } from "@/app/atmosphere";
 import { ConciergeHost } from "@/components/concierge/ConciergeHost";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { PageVisibilityMediaGuard } from "@/components/PageVisibilityMediaGuard";
 
 /** Home `/` is the landing document iframe — skip WebGL chrome that delays LCP. */
 export default function HomeChrome({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export default function HomeChrome({ children }: { children: ReactNode }) {
   const showLandingChrome = !home && !tenantStorefront;
   return (
     <>
+      <PageVisibilityMediaGuard />
       <PreviewHostBridge />
       {showLandingChrome ? <Atmosphere /> : null}
       {showLandingChrome ? <AxiomStarfieldBackground /> : null}

@@ -75,7 +75,13 @@ export function AxiomSpaceOrbitCanvas({ anchor }: { anchor: OrbitAnchor | null }
       }
     };
 
+    let paused = document.hidden;
+
     const draw = () => {
+      if (paused) {
+        frame = 0;
+        return;
+      }
       context.clearRect(0, 0, width, height);
       const magnet = anchorRef.current;
       const box = magnet ? canvas.getBoundingClientRect() : null;
@@ -124,12 +130,19 @@ export function AxiomSpaceOrbitCanvas({ anchor }: { anchor: OrbitAnchor | null }
       frame = window.requestAnimationFrame(draw);
     };
 
+    const onVisibility = () => {
+      paused = document.hidden;
+      if (!paused && !frame) frame = window.requestAnimationFrame(draw);
+    };
+
     fit();
-    frame = window.requestAnimationFrame(draw);
+    if (!paused) frame = window.requestAnimationFrame(draw);
     window.addEventListener("resize", fit);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", fit);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

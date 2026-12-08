@@ -77,6 +77,24 @@ export const HeroLoopVideo = forwardRef<HTMLVideoElement, HeroLoopVideoProps>(fu
   }, []);
 
   useEffect(() => {
+    const onVisibility = () => {
+      const el = localRef.current;
+      if (!el) return;
+      if (document.hidden) {
+        if (!el.paused) el.dataset.axiomWasPlaying = "1";
+        el.pause();
+        return;
+      }
+      if (el.dataset.axiomWasPlaying === "1" || el.autoplay) {
+        delete el.dataset.axiomWasPlaying;
+        void el.play().catch(() => undefined);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
     setLane(film ? "primary" : "poster");
   }, [film]);
 
@@ -138,6 +156,7 @@ export const HeroLoopVideo = forwardRef<HTMLVideoElement, HeroLoopVideoProps>(fu
       ref={setRefs}
       className={className}
       data-tactile-film=""
+      data-axiom-pause-when-hidden=""
       src={activeSrc}
       poster={plate}
       loop={loop}

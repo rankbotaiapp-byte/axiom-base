@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ClipboardEvent, type DragEvent, type ReactNode } from "react";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
 
@@ -130,9 +131,11 @@ export function DailyCockpit({ attached }: { attached: boolean }) {
   useEffect(() => {
     if (!attached) return;
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 30_000);
-    return () => window.clearInterval(timer);
   }, [attached, refresh]);
+
+  useVisibleInterval(() => {
+    if (attached) void refresh();
+  }, 30_000);
 
   const replaceLead = (lead: Lead) =>
     setSnap((s) => (s ? { ...s, leads: s.leads.map((l) => (l.slug === lead.slug ? lead : l)) } : s));

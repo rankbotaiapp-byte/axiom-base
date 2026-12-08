@@ -1891,6 +1891,24 @@ hydrateFromDataset();
   el('cgTrial').onclick = () => { hide('done'); openFunnel(lead.plan || 'monthly'); };
   el('cgLook').onclick = () => hide('done');
 })();
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (typeof raf !== 'undefined' && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      lastTs = 0;
+    }
+    document.querySelectorAll('video').forEach((v) => {
+      try { v.pause(); } catch (e) { /* ignore */ }
+    });
+  } else {
+    if (typeof kick === 'function') kick();
+    document.querySelectorAll('video').forEach((v) => {
+      if (v.muted && v.loop) void v.play().catch(() => {});
+    });
+  }
+});
 </script>
 </body>
 </html>

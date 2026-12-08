@@ -10,6 +10,7 @@ import {
 import type { CopilotPermissionActionId } from "@/lib/axiom/master-copilot";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { guideCaptionForTarget } from "@/lib/axiom/master-copilot-guide";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 
 type VerifyResult = {
   ranAt: string;
@@ -88,6 +89,10 @@ export function MasterCopilotBanner({
   useEffect(() => {
     void loadQueue();
   }, [loadQueue, attached, refreshToken]);
+
+  useVisibleInterval(() => {
+    void loadQueue();
+  }, 60_000);
 
   useEffect(() => {
     try {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 
 type Slice = {
@@ -61,9 +62,11 @@ export function GrowthTreasuryCard({ attached }: { attached: boolean }) {
 
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => void load(), 20_000);
-    return () => window.clearInterval(id);
   }, [load]);
+
+  useVisibleInterval(() => {
+    void load();
+  }, 20_000);
 
   async function resume() {
     await masterDeskFetch("/api/master/growth", {
