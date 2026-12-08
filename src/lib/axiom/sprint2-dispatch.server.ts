@@ -328,6 +328,23 @@ export async function loadDay1Onboarding(slug: string) {
   }
 }
 
+export async function completeLaunchWizard(slug: string): Promise<void> {
+  const key = slug.trim().toLowerCase();
+  if (!key) return;
+  const sql = await getSql();
+  await sql`
+    update shops
+    set onboarding_completed_at = coalesce(onboarding_completed_at, now())
+    where slug = ${key}
+  `.catch(() => undefined);
+  await sql`
+    update tenants t
+    set onboarding_completed_at = coalesce(t.onboarding_completed_at, now())
+    from shops s
+    where t.shop_id = s.id and s.slug = ${key}
+  `.catch(() => undefined);
+}
+
 export async function saveDay1Onboarding(input: {
   slug: string;
   ownerPhone: string;

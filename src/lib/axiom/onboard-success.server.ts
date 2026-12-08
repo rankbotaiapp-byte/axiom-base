@@ -104,6 +104,7 @@ export async function grantOnboardLaunchDesk(input: GrantOnboardLaunchInput): Pr
   const deskPath = shopDay1Href(slug, {
     claimToken: page.claimToken || undefined,
     phone: e164,
+    sessionId,
   });
 
   return {

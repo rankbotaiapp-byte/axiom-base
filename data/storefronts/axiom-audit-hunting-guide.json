@@ -1,0 +1,109 @@
+{
+  "tenantId": "tenant_axiom-audit-hunting-guide",
+  "slug": "axiom-audit-hunting-guide",
+  "businessName": "Audit Hunting Outfitters",
+  "licenseBadge": "Local dispatch",
+  "theme": {
+    "canvasBg": "#050507",
+    "surfaceBg": "#0B0D12",
+    "primaryAccent": "#00f2fe",
+    "secondaryAccent": "#ff2a3d",
+    "ringColor": "#FFE500",
+    "ringHot": "#FF9900",
+    "callCta": "#FF9900",
+    "bookCta": "#00ffcc",
+    "showcaseThemeId": "solar_gold",
+    "cinemaGrade": true
+  },
+  "hero": {
+    "eyebrow": "Medford",
+    "headline": "Audit Hunting Outfitters",
+    "subheadline": "The camp is set when you book.",
+    "responseSlaBadge": "Preview · unlock to edit",
+    "primaryCtaLabel": "Book a visit",
+    "secondaryCtaLabel": "Dispatch now",
+    "media": {
+      "kind": "loop-video",
+      "posterUrl": "/media/hunting-guide-default.jpg",
+      "videoUrl": "/media/hunting-guide-default.mp4",
+      "alt": "Audit Hunting Outfitters storefront",
+      "focalPoint": {
+        "x": 50,
+        "y": 46
+      }
+    }
+  },
+  "trust": {
+    "licenseNumber": "",
+    "insuredAndBonded": false,
+    "yearsInBusiness": 0,
+    "warrantyHeadline": "Workmanship on the booked job",
+    "ratingSummary": {
+      "score": 5,
+      "count": 0,
+      "label": "New on Axiom"
+    }
+  },
+  "services": [
+    {
+      "id": "visit",
+      "title": "Booked visit",
+      "summary": "The camp is set when you book.",
+      "startingPriceLabel": "Quote",
+      "estimatedDuration": "Scheduled",
+      "isEmergencyEligible": false
+    },
+    {
+      "id": "dispatch",
+      "title": "Same-day dispatch",
+      "summary": "A crew confirms the window after you unlock the page.",
+      "startingPriceLabel": "Dispatch",
+      "estimatedDuration": "Same day",
+      "isEmergencyEligible": true
+    }
+  ],
+  "projects": [
+    {
+      "id": "proof",
+      "title": "Job proof",
+      "summary": "Swap these stills for a real before and after in Studio.",
+      "beforeUrl": "/media/hunting-guide-default.jpg",
+      "afterUrl": "/media/hunting-guide-default.jpg"
+    }
+  ],
+  "testimonials": [],
+  "conversion": {
+    "mode": "hybrid-dispatch",
+    "intakeQuestions": [
+      {
+        "id": "service",
+        "label": "What do you need?",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Booked visit",
+          "Same-day dispatch",
+          "Not sure"
+        ]
+      },
+      {
+        "id": "urgency",
+        "label": "How soon?",
+        "kind": "urgency",
+        "required": true,
+        "options": [
+          "Right now",
+          "Today",
+          "This week"
+        ]
+      }
+    ],
+    "displayPhone": "(541) 555-0192",
+    "serviceCities": [
+      "Medford"
+    ],
+    "notificationEmail": "audit@example.com",
+    "primaryCtaLabel": "Book a visit",
+    "emergencyCtaLabel": "Dispatch now"
+  }
+}

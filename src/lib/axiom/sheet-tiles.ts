@@ -10,6 +10,7 @@ import {
   tilesForNiche,
   type SheetTile,
 } from "../../config/niche-sheets.ts";
+import { tileMatchesTravelDate, tileSeasonProfile, type TravelDateContext } from "./collage-season-lock.ts";
 import { assetPublishKey, pickUnusedAssetUrl } from "./autopilot-caption.ts";
 import {
   buildTenantPublishBundle,
@@ -44,6 +45,8 @@ export function selectSheetTile(input: {
   collageCategory?: SheetTile["category"];
   /** Hard block list (e.g. tiles used in the last 21 days). */
   excludeTileIds?: readonly string[];
+  /** When set, drop tiles that fight the post date season/holiday window. */
+  seasonTravel?: TravelDateContext;
 }): TilePick | null {
   const sheets = sheetsForNiche(input.niche);
   let tiles = tilesForNiche(input.niche);
@@ -51,6 +54,9 @@ export function selectSheetTile(input: {
   const blocked = new Set((input.excludeTileIds ?? []).filter(Boolean));
   if (blocked.size) tiles = tiles.filter((tile) => !blocked.has(tile.id));
   if (input.collageCategory) tiles = tiles.filter((tile) => tile.category === input.collageCategory);
+  if (input.seasonTravel) {
+    tiles = tiles.filter((tile) => tileMatchesTravelDate(tileSeasonProfile(tile), input.seasonTravel!).ok);
+  }
   if (!tiles.length) return null;
   const niche = sheets[0].niche;
   const recent = (input.recentTileIds ?? []).filter((id) => Boolean(sheetTileById(id)) && !blocked.has(id));
@@ -96,15 +102,31 @@ export function selectAutopilotStill(input: {
   recentTileIds?: readonly string[];
   daySeed?: number;
   preferredSheetId?: string;
+  collageCategory?: SheetTile["category"];
+  /** Skip owner photos — force a sheet tile (seasonal lock / collage QA). */
+  sheetTilesOnly?: boolean;
+  forcedTileId?: string;
 }): StillPick {
+  if (input.forcedTileId) {
+    const found = sheetTileById(input.forcedTileId);
+    if (found) {
+      return {
+        source: "sheet_tile",
+        url: sheetTileUrl(found.tile, input.niche ?? found.sheet.niche),
+        tile: found.tile,
+        reason: "unused",
+      };
+    }
+  }
   const owned = input.ownerPhotos.filter((url) => url && !isSheetTileUrl(url));
-  const owner = pickUnusedAssetUrl(owned, input.usedKeys as Set<string>, input.shopId);
+  const owner = input.sheetTilesOnly ? null : pickUnusedAssetUrl(owned, input.usedKeys as Set<string>, input.shopId);
   if (owner) return { source: "owner", url: owner };
   const pick = selectSheetTile({
     niche: input.niche,
     recentTileIds: input.recentTileIds,
     daySeed: input.daySeed,
     preferredSheetId: input.preferredSheetId,
+    collageCategory: input.collageCategory,
   });
   if (pick) return { source: "sheet_tile", url: pick.url, tile: pick.tile, reason: pick.reason };
   return { source: "none", url: "" };
@@ -274,9 +296,18 @@ export type SheetDryRunPreview = {
 };
 
 /** Builds the post a tenant would get and runs it through the simulation adapter only. */
+export type SheetDryRunOptions = {
+  now?: Date;
+  daySeed?: number;
+  preferredSheetId?: string;
+  collageCategory?: SheetTile["category"];
+  forcedTileId?: string;
+  sheetTilesOnly?: boolean;
+};
+
 export async function buildSheetDryRunPreview(
   tenant: SheetDryRunTenant,
-  opts: { now?: Date; daySeed?: number } = {},
+  opts: SheetDryRunOptions = {},
 ): Promise<SheetDryRunPreview> {
   const now = opts.now ?? new Date();
   const gate = gateAutopilotChannels(SOCIAL_PUBLISH_TARGETS, tenant.permissions, now.getTime());
@@ -292,6 +323,10 @@ export async function buildSheetDryRunPreview(
     usedKeys: tenant.usedKeys ?? new Set(),
     recentTileIds: tenant.recentTileIds,
     daySeed: opts.daySeed,
+    preferredSheetId: opts.preferredSheetId,
+    collageCategory: opts.collageCategory,
+    forcedTileId: opts.forcedTileId,
+    sheetTilesOnly: opts.sheetTilesOnly ?? Boolean(opts.collageCategory ?? opts.forcedTileId),
   });
   const shopProof = (tenant.proofAtom ?? "").trim();
   const proofAtom = shopProof || still.tile?.defaultHeadline || "";

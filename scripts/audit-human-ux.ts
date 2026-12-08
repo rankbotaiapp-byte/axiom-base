@@ -26,6 +26,11 @@ import {
 import { renderOutreachMessage } from "../src/lib/axiom/funnel.ts";
 import { renderTouch, withTrickleTracking } from "../src/lib/axiom/outreach-live-optimizer.ts";
 import { outreachDestination } from "../src/lib/axiom/preview-link.ts";
+import {
+  renderNicheMatrix,
+  runAllNicheAudits,
+  type NicheResult,
+} from "./audit-human-ux-niche-runner.ts";
 
 loadDotenv({ path: ".env.local" });
 loadDotenv({ path: ".env" });
@@ -613,6 +618,7 @@ function renderReport(
   reviews: PersonaReview[],
   visionLabel: string,
   storefrontSlug: string,
+  nicheResults: NicheResult[],
 ): string {
   const ranked = rankFixes(reviews);
   const shotTable = captures
@@ -696,6 +702,31 @@ function renderReport(
     "",
     rankedList,
     "",
+    "## Eight-niche matrix",
+    "",
+    renderNicheMatrix(nicheResults),
+    "",
+    `**Niches passing:** ${nicheResults.filter((row) => row.ok).length}/${nicheResults.length}`,
+    "",
+  ].join("\n");
+}
+
+function renderNicheAuditMd(base: string, results: NicheResult[]): string {
+  const blocks = results.map((row) => {
+    const lines = row.steps.map((step) => `- ${step.ok ? "PASS" : "FAIL"} **${step.step}** — ${step.detail}`);
+    return [`### ${row.id} — ${row.ok ? "PASS" : "FAIL"}`, "", ...lines, ""].join("\n");
+  });
+  return [
+    "# Eight-niche UX audit",
+    "",
+    `**Generated:** ${new Date().toISOString()}`,
+    `**Base URL:** ${base}`,
+    "",
+    renderNicheMatrix(results),
+    "",
+    "## Per-niche steps",
+    "",
+    blocks.join("\n"),
   ].join("\n");
 }
 
@@ -708,10 +739,22 @@ async function main(): Promise<void> {
   writeFileSync(join(OUT_DIR, "outreach-sms-trickle-touch1.txt"), outreach.trickleTouch1SmsBody);
   writeFileSync(join(OUT_DIR, "outreach-preview-path.txt"), outreach.previewPath);
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    timeout: 20_000,
+    args: [
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--no-first-run",
+      "--no-default-browser-check",
+    ],
+  });
   const captures: CaptureBundle[] = [];
   let storefrontSlug = STOREFRONT_SLUG_CANDIDATES[0] ?? "stedfast-plumbing-drain";
   let storefrontPath = slugPath(storefrontSlug);
+  let nicheResults: NicheResult[] = [];
 
   try {
     const mobileContext = await browser.newContext({
@@ -724,6 +767,14 @@ async function main(): Promise<void> {
     const resolved = await resolveStorefrontPath(mobilePage);
     storefrontSlug = resolved.slug;
     storefrontPath = resolved.path;
+
+    const flushNicheProgress = (row: NicheResult) => {
+      nicheResults.push(row);
+      writeFileSync(join(OUT_DIR, "niche-results.json"), JSON.stringify(nicheResults, null, 2));
+      writeFileSync(join(OUT_DIR, "NICHE-AUDIT.md"), renderNicheAuditMd(BASE, nicheResults));
+    };
+    process.stdout.write("[audit:human-ux] eight-niche matrix (mobile)…\n");
+    nicheResults = await runAllNicheAudits(ROOT, BASE, mobileContext, flushNicheProgress);
 
     const routes: { id: string; label: string; path: string }[] = [
       { id: "axiom-home", label: "AXIOM main landing", path: "/" },
@@ -774,14 +825,25 @@ async function main(): Promise<void> {
       status: row.status,
     })),
     reviews,
+    nicheResults,
   };
   writeFileSync(join(OUT_DIR, "manifest.json"), JSON.stringify(manifest, null, 2));
+  writeFileSync(join(OUT_DIR, "niche-results.json"), JSON.stringify(nicheResults, null, 2));
 
-  const report = renderReport(captures, outreach, reviews, visionLabel, storefrontSlug);
+  const nicheReportPath = join(OUT_DIR, "NICHE-AUDIT.md");
+  writeFileSync(nicheReportPath, renderNicheAuditMd(BASE, nicheResults));
+
+  const report = renderReport(captures, outreach, reviews, visionLabel, storefrontSlug, nicheResults);
   const reportPath = join(OUT_DIR, "REPORT.md");
   writeFileSync(reportPath, report);
   process.stdout.write(`Wrote ${reportPath}\n`);
+  process.stdout.write(`Wrote ${nicheReportPath}\n`);
+  process.stdout.write(`${renderNicheMatrix(nicheResults)}\n`);
   process.stdout.write(`${report.split("\n").slice(0, 24).join("\n")}\n`);
+
+  if (nicheResults.length > 0 && nicheResults.some((row) => !row.ok)) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err: unknown) => {

@@ -19,12 +19,12 @@ test("territory checkout success lands on the PWA handshake", () => {
   assert.equal(onboardSuccessHref("cs_test_abc"), "/onboard/success?session_id=cs_test_abc");
   assert.equal(
     territoryCheckoutSuccessUrl("https://app.axiom.test/"),
-    "https://app.axiom.test/onboard/success?session_id={CHECKOUT_SESSION_ID}",
+    "https://app.axiom.test/onboard/launch?session_id=%7BCHECKOUT_SESSION_ID%7D",
   );
   assert.equal(shopAdminHref("accurate-plumbing", "tok"), "/accurate-plumbing/admin?claim=tok");
   assert.equal(
     shopDay1Href("accurate-plumbing", { claimToken: "tok", phone: "+15415550100" }),
-    "/t/accurate-plumbing/welcome?setup=1&claim=tok&phone=%2B15415550100",
+    "/t/accurate-plumbing/launch?claim=tok&phone=%2B15415550100",
   );
   assert.equal(isCheckoutSessionId("cs_live_12345678"), true);
   assert.equal(isCheckoutSessionId("not-a-session"), false);

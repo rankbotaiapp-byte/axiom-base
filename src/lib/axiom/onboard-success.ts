@@ -1,6 +1,9 @@
 /** Post-purchase PWA + permission handshake after Stripe territory checkout. */
 
+import { onboardLaunchRedirectHref, shopLaunchWizardHref } from "./launch-wizard.ts";
+
 export const ONBOARD_SUCCESS_PATH = "/onboard/success";
+export { shopLaunchWizardHref };
 export const ONBOARD_SUCCESS_SESSION_PLACEHOLDER = "{CHECKOUT_SESSION_ID}";
 
 export function onboardSuccessHref(sessionId: string): string {
@@ -10,7 +13,7 @@ export function onboardSuccessHref(sessionId: string): string {
 
 export function territoryCheckoutSuccessUrl(origin: string): string {
   const base = origin.replace(/\/$/, "");
-  return `${base}${ONBOARD_SUCCESS_PATH}?session_id=${ONBOARD_SUCCESS_SESSION_PLACEHOLDER}`;
+  return `${base}${onboardLaunchRedirectHref(ONBOARD_SUCCESS_SESSION_PLACEHOLDER)}`;
 }
 
 export function shopAdminHref(slug: string, claimToken?: string): string {
@@ -19,14 +22,12 @@ export function shopAdminHref(slug: string, claimToken?: string): string {
   return token ? `${path}?claim=${encodeURIComponent(token)}` : path;
 }
 
-export function shopDay1Href(slug: string, opts?: { claimToken?: string; phone?: string }): string {
-  const path = `/t/${encodeURIComponent(slug)}/welcome`;
-  const qs = new URLSearchParams({ setup: "1" });
-  const token = (opts?.claimToken ?? "").trim();
-  if (token) qs.set("claim", token);
-  const phone = (opts?.phone ?? "").trim();
-  if (phone) qs.set("phone", phone);
-  return `${path}?${qs.toString()}`;
+export function shopDay1Href(slug: string, opts?: { claimToken?: string; phone?: string; sessionId?: string }): string {
+  return shopLaunchWizardHref(slug, {
+    claimToken: opts?.claimToken,
+    phone: opts?.phone,
+    sessionId: opts?.sessionId,
+  });
 }
 
 export function isCheckoutSessionId(value: unknown): value is string {

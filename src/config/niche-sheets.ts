@@ -32,6 +32,9 @@ export type SheetTileCategory =
   | "scouting"
   | "trophy";
 
+/** When Autopilot picks collage stills for a season/holiday window. */
+export type SheetSeasonWindow = "winter" | "spring" | "summer" | "fall" | "holiday" | "evergreen";
+
 export type SheetTile = {
   id: string;
   /** Owning sheet id (e.g. `plumbing`, `plumbing2`). */
@@ -41,6 +44,10 @@ export type SheetTile = {
   category: SheetTileCategory;
   promptContext: string;
   defaultHeadline: string;
+  /** Explicit season/holiday windows; when omitted, collage-season-lock infers from copy. */
+  seasonWindows?: readonly SheetSeasonWindow[];
+  /** Visual subject tokens for caption lock checks (defaults to headline-derived tokens). */
+  visualKeywords?: readonly string[];
   /** Pixel crop on the master sheet when `layout` is `panels` (non-uniform collage). */
   crop?: TileBounds;
 };

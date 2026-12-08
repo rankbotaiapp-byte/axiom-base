@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AxiomBusinessNumberCard } from "@/components/storefront/AxiomBusinessNumberCard";
-import { TestDriveDispatchPanel } from "@/components/storefront/TestDriveDispatchPanel";
+import { Day1LaunchCard } from "@/components/onboard/Day1LaunchCard";
 import { Day1SetupCard } from "@/components/onboard/Day1SetupCard";
+import { TestDriveDispatchPanel } from "@/components/storefront/TestDriveDispatchPanel";
 import { cleanShopSlug } from "@/lib/axiom/hydrate-storefront";
 import { loadTenantStorefrontConfig } from "@/lib/storefront/load-tenant-config";
 import { shopAdminHref } from "@/lib/axiom/onboard-success";
@@ -52,7 +52,13 @@ export default async function StorefrontWelcomePage({ params, searchParams }: Pa
             then keep this thread open in Messages.
           </p>
         </header>
-        <TestDriveDispatchPanel slug={slug} businessName={businessName} niche={day1?.niche || desk?.niche || ""} variant="card" />
+        <Day1LaunchCard
+          slug={slug}
+          businessName={businessName}
+          niche={day1?.niche || desk?.niche || ""}
+          initialOwnerPhone={prefillPhone}
+          initialNumber={initial}
+        />
         {showSetup ? (
           <Day1SetupCard
             slug={slug}
@@ -66,13 +72,21 @@ export default async function StorefrontWelcomePage({ params, searchParams }: Pa
             adminHref={shopAdminHref(slug, first(query.claim))}
           />
         ) : null}
-        <AxiomBusinessNumberCard
-          slug={slug}
-          businessName={businessName}
-          initial={initial}
-          showInstructions
-          showNav
-        />
+        <div className="flex flex-wrap gap-3 pt-2">
+          <a
+            className="inline-flex min-h-11 items-center rounded-full border border-[#00f2fe]/40 px-4 py-2 text-sm font-semibold text-[#00f2fe]"
+            href={`/t/${encodeURIComponent(slug)}`}
+          >
+            Open live storefront
+          </a>
+          <a
+            className="inline-flex min-h-11 items-center rounded-full border border-[#ffe500]/40 px-4 py-2 text-sm font-semibold text-[#ffe500]"
+            href={shopAdminHref(slug, first(query.claim))}
+          >
+            Open my dashboard
+          </a>
+        </div>
+        <TestDriveDispatchPanel slug={slug} businessName={businessName} niche={day1?.niche || desk?.niche || ""} variant="bar" />
       </div>
     </main>
   );

@@ -171,6 +171,58 @@ async function insertStagedPost(input: {
   }
 }
 
+export async function seedAutopilotWeekForShopInternal(shopId: string, origin?: string): Promise<number> {
+  const publicOrigin = resolvePublicAppOrigin(origin) || "https://www.rankbotapp.com";
+  const sql = await getSql();
+  const rows = await sql<ShopRow>`
+    select id, slug, name, niche, address, owner_phone, notify_phone, notification_phone
+    from shops where id = ${shopId} limit 1
+  `.catch(() => [] as ShopRow[]);
+  const shop = rows[0];
+  if (!shop) return 0;
+  const niche = normalizeDemandNiche(shop.niche || shop.slug);
+  const zip = zipFromAddress(shop.address || "");
+  const city = shopCity(shop.address || "") || shop.slug;
+  const state = parseUsStateFromAddress(shop.address || "") || "OR";
+  const areaBrief = await buildAreaStatusBrief({
+    city,
+    state,
+    niche,
+    address: shop.address || "",
+    zipCode: zip,
+  }).catch(() => null);
+  const alerts = await fetchNoaaAlerts().catch(() => [] as NoaaAlertFeature[]);
+  const mapped = mapNoaaFeaturesToSignals(alerts, zip, niche);
+  const areaSignals = areaBrief ? areaBriefToDemandSignals(areaBrief, zip) : [];
+  for (const signal of [...mapped, ...areaSignals]) {
+    await persistSignal(signal);
+  }
+  const token = mintApprovalToken();
+  const posts = stageWeeklyPosts({
+    shopId: shop.id,
+    shopName: shop.name,
+    slug: shop.slug,
+    city,
+    state,
+    niche,
+    zipCode: zip,
+    origin: publicOrigin,
+    signals: [...mapped, ...areaSignals],
+    areaBrief,
+    existingHashes: await existingHashes(shop.id),
+    recentTileIds: await recentSheetTileIds(shop.id),
+    tenantPhone: await tenantCaptionPhone(shop.id),
+    proofSummaries: await recentProofSummaries(shop.id),
+  });
+  const keep = posts.slice(0, Math.max(WEEKLY_POST_MIN, Math.min(WEEKLY_POST_MAX, posts.length)));
+  let staged = 0;
+  for (const post of keep) {
+    const ok = await insertStagedPost({ shopId: shop.id, token, post });
+    if (ok) staged += 1;
+  }
+  return staged;
+}
+
 export async function runDemandRadarSweep(origin?: string): Promise<{
   shops: number;
   signals: number;

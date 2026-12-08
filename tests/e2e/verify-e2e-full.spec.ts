@@ -39,18 +39,14 @@ test("mobile StorefrontCriticalHero: poster, name, Call + Book CTAs, no page err
   expect(fatal).toEqual([]);
 });
 
-test("owner test-drive + CallForwardingSetupCard on welcome", async ({ page }) => {
+test("Day-1 Launch Card: test-drive + call forwarding on welcome", async ({ page }) => {
   const welcomePath = `/t/${slug}/welcome?${welcomeQuery}`;
   const welcomeRes = await page.goto(welcomePath, { waitUntil: "domcontentloaded", timeout: 45_000 });
   expect(welcomeRes?.ok()).toBeTruthy();
   await expect(page).toHaveURL(new RegExp(`/t/${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/welcome`));
 
-  await expect(page.getByRole("heading", { name: /test-drive your dispatch line/i }).first()).toBeVisible({
-    timeout: 25_000,
-  });
-
-  const panel = page.getByRole("main").getByTestId("test-drive-dispatch-panel").first();
-  await expect(panel).toBeVisible();
+  const panel = page.getByRole("main").getByTestId("day-1-launch-card").first();
+  await expect(panel).toBeVisible({ timeout: 25_000 });
   const phoneInput = panel.getByTestId("test-drive-phone");
   await expect(phoneInput).toBeVisible();
   await phoneInput.fill(ownerPhone.replace(/^\+1/, "").slice(-10));
@@ -59,6 +55,6 @@ test("owner test-drive + CallForwardingSetupCard on welcome", async ({ page }) =
   await expect(submit).toBeEnabled();
   await submit.click();
 
-  await expect(page.getByText(/test sms simulated|test sms sent/i)).toBeVisible({ timeout: 30_000 });
+  await expect(panel.getByText(/test sms simulated|test sms sent/i)).toBeVisible({ timeout: 30_000 });
   await expect(panel.getByTestId("call-forwarding-setup")).toBeVisible();
 });

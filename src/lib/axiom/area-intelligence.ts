@@ -4,6 +4,7 @@
  */
 
 import { sheetTileUrl, type SheetTileCategory } from "../../config/niche-sheets.ts";
+import { travelContextForYmd } from "./collage-season-lock.ts";
 import { selectSheetTile } from "./sheet-tiles.ts";
 import {
   HOLIDAY_HOOKS,
@@ -532,6 +533,31 @@ export function collageSheetIdForBrief(brief: AreaStatusBrief): CollageSheetId {
   return "plumbing";
 }
 
+function seasonalCollageSheetId(niche: DemandNiche): string | undefined {
+  const map: Partial<Record<DemandNiche, string>> = {
+    plumbing: "plumbing2",
+    electrical: "electrical2",
+    barber: "barber2",
+    tattoo: "tattoo_seasonal",
+    hvac: "hvac2",
+    auto: "auto_repair2",
+    fishing_guide: "fishing_guide2",
+    hunting_guide: "hunting_guide2",
+  };
+  return map[niche];
+}
+
+function sheetIdForOccasion(
+  brief: AreaStatusBrief,
+  occasion: { collageCategory: SheetTileCategory },
+  defaultSheet: string | undefined,
+): string | undefined {
+  if (occasion.collageCategory === "seasonal") {
+    return seasonalCollageSheetId(brief.niche) ?? defaultSheet;
+  }
+  return defaultSheet;
+}
+
 type OccasionPlan = {
   occasionRank: OccasionRank;
   collageCategory: SheetTileCategory;
@@ -685,13 +711,15 @@ export function planCollageWeek(brief: AreaStatusBrief, slotCountOrOptions: numb
     const occasion = occasions[index] ?? occasions[occasions.length - 1]!;
     const postDate = postDates[index] ?? postDates[postDates.length - 1] ?? localDateYmd(now, timeZone);
     const daySeed = Number(postDate.replace(/-/g, "").slice(0, 8)) + index;
+    const seasonTravel = travelContextForYmd(postDate, timeZone);
     const pick = selectSheetTile({
       niche: brief.niche,
       recentTileIds: options.recentTileIds,
       excludeTileIds: [...blocked],
-      preferredSheetId: sheetId,
+      preferredSheetId: sheetIdForOccasion(brief, occasion, sheetId),
       collageCategory: occasion.collageCategory,
       daySeed,
+      seasonTravel,
     });
     if (pick) blocked.add(pick.tile.id);
     scheduled.push({
