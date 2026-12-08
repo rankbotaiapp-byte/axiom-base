@@ -7,14 +7,8 @@ import { MarginProtectionCard } from "@/components/axiom/cards/MarginProtectionC
 import { AxiomSpaceOrbitCanvas } from "@/components/axiom/AxiomSpaceOrbitCanvas";
 import { AXIOM_COMPACT_FAB_CLASS } from "@/components/AxiomChatDrawer";
 import { AxiomTelemetryProvider, useAxiomTelemetry } from "@/context/AxiomTelemetryContext";
-import { useMasterSessionClaim } from "@/hooks/use-master-session-claim";
 import { masterDeskError, masterDeskFetch } from "@/lib/axiom/master-desk-client";
-import {
-  attachMasterSessionCookieOnly,
-  claimMasterSession,
-  fetchMasterSession,
-} from "@/lib/axiom/master-session-client";
-import { hasStoredMasterBypassKey, readMasterBypassKey } from "@/lib/axiom/master-desk-client";
+import { clearMasterSession } from "@/lib/axiom/master-session-client";
 import { DatasetBrowser } from "@/components/master/dataset-browser";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
@@ -23,13 +17,11 @@ import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { DailyCockpit } from "@/components/master/DailyCockpit";
 import { ContentDraftQueue } from "@/components/master/ContentDraftQueue";
-import { MasterKeyInput } from "@/components/master/MasterKeyInput";
 import { AutopilotCollageStudio } from "@/components/master/AutopilotCollageStudio";
 import { AxiomBrandAutopilotWorkspace } from "@/components/master/AxiomBrandAutopilotWorkspace";
 import { AutopilotSwitchesCard } from "@/components/master/AutopilotSwitchesCard";
 import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCard";
 import { MasterCopilotBanner } from "@/components/master/MasterCopilotBanner";
-import { MASTER_KEY_MIN } from "@/lib/axiom/master-owner";
 import { PageVisibilityMediaGuard } from "@/components/PageVisibilityMediaGuard";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 
@@ -69,8 +61,6 @@ type DeskNumbers = {
   sessionError: string;
 };
 
-type DeskPhase = "loading" | "need-key" | "attached" | "denied";
-
 const EMPTY: DeskNumbers = {
   trials: 0,
   leads: 0,
@@ -107,19 +97,13 @@ function MasterAdminDashboardInner() {
   const router = useRouter();
   const telemetry = useAxiomTelemetry();
   const [section, setSection] = useState<SectionId>("command");
-  const [phase, setPhase] = useState<DeskPhase>("loading");
   const [numbers, setNumbers] = useState<DeskNumbers>(EMPTY);
-  const [configured, setConfigured] = useState(false);
-  const [keyDraft, setKeyDraft] = useState("");
-  const [attachBusy, setAttachBusy] = useState(false);
   const [pulseNote, setPulseNote] = useState("");
   const [pulsing, setPulsing] = useState<"good" | "warning" | "alert" | null>(null);
   const [guideMode, setGuideMode] = useState(true);
   const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
   const [deskRefreshToken, setDeskRefreshToken] = useState(0);
-  const [settingsKeyDraft, setSettingsKeyDraft] = useState("");
-  const [settingsAttachBusy, setSettingsAttachBusy] = useState(false);
-  const [settingsAttachStatus, setSettingsAttachStatus] = useState("");
+  const [lockBusy, setLockBusy] = useState(false);
   const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
 
   useEffect(() => {
@@ -161,21 +145,16 @@ function MasterAdminDashboardInner() {
     }
   }, []);
 
-  const focusMasterSessionUnlock = useCallback(() => {
-    setSection("settings");
-    window.setTimeout(() => {
-      document
-        .querySelector('[data-copilot-target="master-session-attach"]')
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      const input = document.getElementById("master-session-unlock-input");
-      if (input instanceof HTMLInputElement) input.focus();
-    }, 120);
-  }, []);
+  const lockDesk = useCallback(async () => {
+    setLockBusy(true);
+    try {
+      await clearMasterSession();
+      router.refresh();
+    } finally {
+      setLockBusy(false);
+    }
+  }, [router]);
 
-  /**
-   * Telemetry is secondary: the desk is already attached when this runs, so a
-   * slow pooler only leaves the counts blank — it never re-locks the session.
-   */
   const loadTelemetry = useCallback(async () => {
     const timeout = { ms: 15_000, reason: "Telemetry timed out after 15 seconds" };
     const [telemetryRes, tenantsRes] = await Promise.allSettled([
@@ -187,16 +166,12 @@ function MasterAdminDashboardInner() {
     const tenants = ok(tenantsRes);
     const denied = [telemetry, tenants].find((res) => res && (res.status === 401 || res.status === 403));
     if (denied) {
-      if (hasStoredMasterBypassKey()) {
-        setNumbers((prev) => ({
-          ...prev,
-          note: "Session attached. Telemetry auth is slow or offline — counts may stay blank until refresh.",
-          sessionError: "",
-        }));
+      if (denied.status === 401) {
+        await clearMasterSession().catch(() => undefined);
+        router.refresh();
         return;
       }
       const message = await masterDeskError(denied);
-      setPhase(denied.status === 401 ? "need-key" : "denied");
       setNumbers({ ...EMPTY, note: message, sessionError: message });
       return;
     }
@@ -227,103 +202,29 @@ function MasterAdminDashboardInner() {
       }
     }
     if (!telemetry?.ok && !tenants?.ok) {
-      next.note = "Session attached. Telemetry is slow or offline — counts stay blank until refresh.";
+      next.note = "Telemetry is slow or offline — counts stay blank until refresh.";
     }
     setNumbers(next);
-  }, []);
+  }, [router]);
 
-  const attachDeskSurface = useCallback(() => {
-    setPhase("attached");
-    setSection("leads");
-    setNumbers({ ...EMPTY, note: "Session attached. Loading live counts…", sessionError: "" });
+  useEffect(() => {
+    setNumbers({ ...EMPTY, note: "Loading live counts…", sessionError: "" });
     void loadTelemetry().catch(() =>
       setNumbers((prev) => ({
         ...prev,
-        note: "Session attached. Telemetry is slow — counts may stay blank until refresh.",
+        note: "Telemetry is slow — counts may stay blank until refresh.",
         sessionError: "",
       })),
     );
   }, [loadTelemetry]);
 
-  const loadDesk = useCallback(async (claimKey?: string, unlock = false) => {
-    const urlKey = claimKey?.trim() ?? "";
-    const storedBypass = readMasterBypassKey().length >= MASTER_KEY_MIN;
-    if (!urlKey.length && storedBypass) {
-      setConfigured(true);
-      attachDeskSurface();
-      void fetchMasterSession()
-        .then((session) => {
-          setConfigured(session.configured);
-          if (!session.attached && !hasStoredMasterBypassKey()) {
-            setPhase("need-key");
-            setNumbers({
-              ...EMPTY,
-              note: "Desk session expired. Re-attach with your master key.",
-              sessionError: "",
-            });
-          }
-        })
-        .catch(() => undefined);
-      return;
-    }
-    setPhase("loading");
-    try {
-      if (urlKey.length >= MASTER_KEY_MIN) {
-        const claimed = await claimMasterSession(urlKey, { unlock });
-        setConfigured(claimed.configured);
-      } else {
-        const session = await fetchMasterSession();
-        setConfigured(session.configured);
-        if (!session.attached) {
-          setPhase("need-key");
-          setNumbers({
-            ...EMPTY,
-            note: session.configured
-              ? "Paste MASTER_ADMIN_BYPASS_KEY, or bookmark /master?unlock=<key> for one-click access."
-              : "No bypass key in env yet. Sign in as a platform owner, or set MASTER_ADMIN_BYPASS_KEY.",
-          });
-          return;
-        }
-      }
-      attachDeskSurface();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "The desk is offline.";
-      setPhase("need-key");
-      setNumbers({
-        ...EMPTY,
-        note: message,
-        sessionError: message,
-      });
-    }
-  }, [attachDeskSurface]);
-
-  const attachFromSettings = useCallback(async () => {
-    const key = settingsKeyDraft.trim();
-    if (key.length < MASTER_KEY_MIN) return;
-    setSettingsAttachBusy(true);
-    setSettingsAttachStatus("");
-    try {
-      await attachMasterSessionCookieOnly(key);
-      setSettingsAttachStatus("Connected");
-      setSettingsKeyDraft("");
-      setConfigured(true);
-      attachDeskSurface();
-    } catch (err) {
-      setSettingsAttachStatus(err instanceof Error ? err.message : "Attach failed.");
-    } finally {
-      setSettingsAttachBusy(false);
-    }
-  }, [settingsKeyDraft, attachDeskSurface]);
-
-  useMasterSessionClaim(loadDesk);
-
   useVisibleInterval(() => {
-    if (phase === "attached") void loadTelemetry();
+    void loadTelemetry();
   }, 60_000);
 
   const margin = exposureOf(numbers);
-  const live = phase === "attached";
-  const blocked = !live;
+  const live = true;
+  const blocked = false;
 
   return (
     <div className="axiom-master-desk relative min-h-dvh bg-[#050507] text-white">
@@ -335,17 +236,27 @@ function MasterAdminDashboardInner() {
             <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-[#00ffcc]">Axiom</p>
             <p className="mt-1 font-mono text-xs text-white/50">Master desk</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setGuideModePersist(!guideMode)}
-            className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] ${
-              guideMode
-                ? "border-[#FFE500]/50 bg-[#FFE500]/15 text-[#FFE500]"
-                : "border-white/15 text-white/45"
-            }`}
-          >
-            Guide Mode: {guideMode ? "ON" : "OFF"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void lockDesk()}
+              disabled={lockBusy}
+              className="rounded-full border border-white/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55 hover:border-[#ff2a3d]/45 hover:text-[#ff6b7a] disabled:opacity-40"
+            >
+              {lockBusy ? "Locking…" : "Lock desk"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuideModePersist(!guideMode)}
+              className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] ${
+                guideMode
+                  ? "border-[#FFE500]/50 bg-[#FFE500]/15 text-[#FFE500]"
+                  : "border-white/15 text-white/45"
+              }`}
+            >
+              Guide Mode: {guideMode ? "ON" : "OFF"}
+            </button>
+          </div>
         </div>
         <nav className="axiom-master-nav mt-6" aria-label="Master sections">
           {NAV.map((item) => (
@@ -369,7 +280,7 @@ function MasterAdminDashboardInner() {
           refreshToken={deskRefreshToken}
           onNavigate={navigateCopilotTarget}
           onSpotlight={(id) => setSpotlightTarget(id)}
-          onUnlockMasterSession={focusMasterSessionUnlock}
+          onUnlockMasterSession={undefined}
           onRefreshed={() => {
             setDeskRefreshToken((n) => n + 1);
             router.refresh();
@@ -381,57 +292,17 @@ function MasterAdminDashboardInner() {
 
         <main className="min-w-0">
           <header className="mb-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#ffb020]">
-              {phase === "attached" ? "Live desk" : phase === "loading" ? "Attaching session" : "Session required"}
-            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#00ffcc]">Live desk</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">{NAV.find((item) => item.id === section)?.label}</h1>
             {numbers.note ? <p className="mt-2 max-w-xl text-sm text-white/55">{numbers.note}</p> : null}
           </header>
 
-          {phase === "need-key" || phase === "denied" ? (
-            <form
-              autoComplete="off"
-              data-copilot-target="master-session-attach"
-              className="mb-6 grid gap-3 rounded-2xl border border-[#FFE500]/30 bg-white/[0.04] p-4 sm:grid-cols-[1fr_auto]"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const key = keyDraft.trim();
-                if (key.length < MASTER_KEY_MIN) return;
-                setAttachBusy(true);
-                void loadDesk(key)
-                  .catch(() => undefined)
-                  .finally(() => {
-                    setAttachBusy(false);
-                    setKeyDraft("");
-                  });
-              }}
-            >
-              <label className="grid gap-1">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">Master session</span>
-                <MasterKeyInput
-                  value={keyDraft}
-                  onChange={setKeyDraft}
-                  placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : `Owner key (${MASTER_KEY_MIN}+ characters)`}
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={attachBusy || keyDraft.trim().length < MASTER_KEY_MIN}
-                className="self-end rounded-lg border border-[#00ffcc]/50 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-40"
-              >
-                {attachBusy ? "Attaching…" : "Attach desk"}
-              </button>
-            </form>
-          ) : null}
-
-          {live ? (
-            <p
-              data-copilot-target="master-session-attach"
-              className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]"
-            >
-              Master session attached — live controls unlocked
-            </p>
-          ) : null}
+          <p
+            data-copilot-target="master-session-attach"
+            className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]/80"
+          >
+            Master session unlocked
+          </p>
 
           {section === "command" ? (
             <>
@@ -553,46 +424,10 @@ function MasterAdminDashboardInner() {
           {section === "settings" ? (
             <Panel title="System settings">
               <p className="text-sm text-white/70">
-                Outreach stays in simulation unless the server is set to live. This desk does not store keys in the browser.
+                Outreach stays in simulation unless the server is set to live. Session passes live in an HttpOnly cookie for
+                90 days per device — use <span className="font-mono text-white/80">Lock desk</span> to clear it.
               </p>
-              {!live ? (
-                <div
-                  data-copilot-target="master-session-attach"
-                  className="mt-5 rounded-2xl border border-[#FFE500]/35 bg-black/40 p-4"
-                >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FFE500]">Master session unlock</p>
-                  <p className="mt-2 text-sm text-white/60">
-                    Paste your server <span className="font-mono text-white/75">MASTER_ADMIN_BYPASS_KEY</span>. We set an
-                    HttpOnly cookie only — nothing is saved to local or session storage.
-                  </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
-                    <label className="grid gap-1">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">Bypass key</span>
-                      <MasterKeyInput
-                        id="master-session-unlock-input"
-                        value={settingsKeyDraft}
-                        onChange={setSettingsKeyDraft}
-                        placeholder={configured ? "MASTER_ADMIN_BYPASS_KEY" : `Owner key (${MASTER_KEY_MIN}+ characters)`}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      disabled={settingsAttachBusy || settingsKeyDraft.trim().length < MASTER_KEY_MIN}
-                      onClick={() => void attachFromSettings()}
-                      className="self-end rounded-lg border border-[#00ffcc]/50 bg-[#00ffcc]/10 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-40"
-                    >
-                      {settingsAttachBusy ? "Attaching…" : "Attach & Unlock Desk"}
-                    </button>
-                  </div>
-                  {live || settingsAttachStatus === "Connected" ? (
-                    <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#00ffcc]">Connected</p>
-                  ) : settingsAttachStatus ? (
-                    <p className="mt-3 text-sm text-[#ff8a95]">{settingsAttachStatus}</p>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#00ffcc]">Connected</p>
-              )}
+              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#00ffcc]">Session connected</p>
               <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ffb020]">Simulation lock on</p>
             </Panel>
           ) : null}

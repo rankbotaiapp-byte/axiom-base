@@ -52,9 +52,9 @@ test.describe("Axiom 10-stage UI gauntlet", () => {
     test.setTimeout(60_000);
     const res = await page.goto("/master", { waitUntil: "load", timeout: 30_000 });
     expect(res?.ok() || (res?.status() ?? 500) < 500).toBeTruthy();
-    const desk = page.locator(".axiom-master-desk, .axiom-master-shell").first();
-    await expect(desk).toBeVisible({ timeout: 30_000 });
-    await expect(desk).toContainText(/command|master|axiom/i);
+    const surface = page.locator('[data-testid="master-gate"], .axiom-master-desk, .axiom-master-shell').first();
+    await expect(surface).toBeVisible({ timeout: 30_000 });
+    await expect(surface).toContainText(/command|master|axiom|gate|unlock desk/i);
   });
 
   test("stage 10 — /privacy and /terms are HTTP 200", async ({ page, request }) => {

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { bypassConfigured, bypassSecret, acceptMasterKey } from "@/lib/axiom/master-bypass.server";
-import { MASTER_MAX_AGE_SECONDS, MASTER_UNLOCK_MAX_AGE_SECONDS } from "@/lib/axiom/master-owner";
+import { MASTER_UNLOCK_MAX_AGE_SECONDS } from "@/lib/axiom/master-owner";
 import { failClosedMasterSession } from "@/lib/axiom/master-session-response";
 import {
   attachMasterCookie,
+  attachMasterDeskSessionCookie,
+  clearMasterDeskSessionCookie,
   resolveMasterSessionGet,
 } from "@/lib/axiom/master-session.server";
 import {
@@ -82,9 +84,17 @@ export async function POST(request: Request) {
       },
       { headers: NO_STORE },
     );
-    attachMasterCookie(response, request, unlock ? MASTER_UNLOCK_MAX_AGE_SECONDS : MASTER_MAX_AGE_SECONDS);
+    attachMasterDeskSessionCookie(response, unlock ? MASTER_UNLOCK_MAX_AGE_SECONDS : undefined);
     return response;
   } catch (err) {
     return failClosedMasterSession(err, bypassConfigured());
   }
+}
+
+/** Clear the HttpOnly desk pass so the owner can lock the desk from the HUD. */
+export async function DELETE(request: Request) {
+  setAmbientRequest(request);
+  const response = NextResponse.json({ ok: true, locked: true }, { headers: NO_STORE });
+  clearMasterDeskSessionCookie(response);
+  return response;
 }

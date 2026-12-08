@@ -7,7 +7,11 @@ import {
   requestHasMasterCookie,
 } from "@/lib/axiom/master-bypass.server";
 import { signMasterPass } from "@/lib/axiom/master-bypass";
-import { MASTER_COOKIE, MASTER_UNLOCK_MAX_AGE_SECONDS } from "@/lib/axiom/master-owner";
+import {
+  MASTER_COOKIE,
+  MASTER_DESK_SESSION_MAX_AGE_SECONDS,
+  MASTER_UNLOCK_MAX_AGE_SECONDS,
+} from "@/lib/axiom/master-owner";
 import {
   emptyMasterSessionJson,
   failClosedMasterSession,
@@ -28,6 +32,10 @@ export function cookieSecure(request: Request): boolean {
 }
 
 /** Sign a fresh HttpOnly pass onto `response`. The raw key never enters the cookie. */
+export function masterDeskCookieSecure(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
 export function attachMasterCookie(response: NextResponse, request: Request, maxAgeSeconds: number): boolean {
   const secret = bypassSecret();
   if (!secret) return false;
@@ -40,6 +48,31 @@ export function attachMasterCookie(response: NextResponse, request: Request, max
     maxAge: maxAgeSeconds,
   });
   return true;
+}
+
+/** Validated bypass-key unlock: 90-day HttpOnly pass with production-only Secure. */
+export function attachMasterDeskSessionCookie(response: NextResponse, maxAgeSeconds = MASTER_DESK_SESSION_MAX_AGE_SECONDS): boolean {
+  const secret = bypassSecret();
+  if (!secret) return false;
+  const exp = Math.floor(Date.now() / 1000) + maxAgeSeconds;
+  response.cookies.set(MASTER_COOKIE, signMasterPass(secret, exp), {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: masterDeskCookieSecure(),
+    maxAge: maxAgeSeconds,
+  });
+  return true;
+}
+
+export function clearMasterDeskSessionCookie(response: NextResponse): void {
+  response.cookies.set(MASTER_COOKIE, "", {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: masterDeskCookieSecure(),
+    maxAge: 0,
+  });
 }
 
 function bypassAttached(extra: Record<string, unknown> = {}) {

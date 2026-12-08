@@ -75,7 +75,7 @@ test("GET resolves a signed cookie and localhost without touching the database",
     const setCookie = local.headers.get("set-cookie") ?? "";
     assert.match(setCookie, /axiom_master=v1\.\d+\./);
     assert.match(setCookie, /HttpOnly/i);
-    assert.match(setCookie, /Max-Age=2592000/);
+    assert.match(setCookie, /Max-Age=7776000/);
     assert.ok(!setCookie.includes(KEY), "raw key never goes into the cookie");
 
     env.NODE_ENV = "production";
@@ -90,8 +90,11 @@ test("GET resolves a signed cookie and localhost without touching the database",
   }
 });
 
-test("POST unlock sets a 30-day HttpOnly pass; wrong key is 401", async () => {
+test("POST unlock sets a 90-day HttpOnly pass; wrong key is 401", async () => {
+  const prev = env.NODE_ENV;
+  env.NODE_ENV = "production";
   const { POST } = await import("../../app/api/master/session/route.ts");
+  try {
   const ok = await POST(
     new Request("https://rankbotapp.com/api/master/session", {
       method: "POST",
@@ -101,7 +104,7 @@ test("POST unlock sets a 30-day HttpOnly pass; wrong key is 401", async () => {
   );
   assert.equal(ok.status, 200);
   const cookie = ok.headers.get("set-cookie") ?? "";
-  assert.match(cookie, /Max-Age=2592000/);
+  assert.match(cookie, /Max-Age=7776000/);
   assert.match(cookie, /HttpOnly/i);
   assert.match(cookie, /Secure/i);
   const bad = await POST(
@@ -112,4 +115,29 @@ test("POST unlock sets a 30-day HttpOnly pass; wrong key is 401", async () => {
     }),
   );
   assert.equal(bad.status, 401);
+  } finally {
+    env.NODE_ENV = prev;
+  }
+});
+
+test("DELETE clears the master session cookie", async () => {
+  const { POST, DELETE } = await import("../../app/api/master/session/route.ts");
+  const ok = await POST(
+    new Request("https://rankbotapp.com/api/master/session", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-proto": "https" },
+      body: JSON.stringify({ key: KEY }),
+    }),
+  );
+  assert.equal(ok.status, 200);
+  const cleared = await DELETE(
+    new Request("https://rankbotapp.com/api/master/session", {
+      method: "DELETE",
+      headers: { "x-forwarded-proto": "https" },
+    }),
+  );
+  assert.equal(cleared.status, 200);
+  const cookie = cleared.headers.get("set-cookie") ?? "";
+  assert.match(cookie, /axiom_master=;/);
+  assert.match(cookie, /Max-Age=0/);
 });

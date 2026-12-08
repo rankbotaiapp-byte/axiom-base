@@ -120,3 +120,15 @@ export async function claimMasterSession(key: string, opts: { unlock?: boolean }
   rememberMasterBypassKey(trimmed);
   return bypassSessionState(true);
 }
+
+export async function clearMasterSession(): Promise<void> {
+  await fetchMasterDeskRequest(
+    "/api/master/session",
+    {
+      method: "DELETE",
+      credentials: "include",
+    },
+    "Master session lock timed out",
+    8_000,
+  );
+}
