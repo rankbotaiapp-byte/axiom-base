@@ -86,9 +86,14 @@ export async function POST(request: Request) {
       );
     }
 
-    if (data.smsConsent === true && data.phone) {
+    let normalizedPhone = data.phone?.trim() || "";
+    if (normalizedPhone) {
+      const { toE164 } = await import("@/lib/axiom/notify-target");
+      normalizedPhone = toE164(normalizedPhone) || normalizedPhone;
+    }
+    if (data.smsConsent === true && normalizedPhone) {
       const { recordSmsOptIn } = await import("@/lib/axiom/sms-opt-in.server");
-      await recordSmsOptIn(data.phone, "checkout");
+      await recordSmsOptIn(normalizedPhone, "checkout");
     }
     const session = await createTenantLicenseCheckout({
       slug: data.shopSlug,
@@ -100,7 +105,7 @@ export async function POST(request: Request) {
       userId,
       publishAfter: data.publishAfter,
       leadId: data.leadId,
-      phone: data.phone,
+      phone: normalizedPhone || data.phone,
       smsConsent: data.smsConsent,
       email: data.email,
       city: data.city,

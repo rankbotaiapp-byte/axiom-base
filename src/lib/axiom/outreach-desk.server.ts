@@ -5,6 +5,7 @@ import { generateBackgroundMotion, generateProofTouchupSlot, hostLeadPhotoDataUr
 import { assertValidBranding } from "./studio-visual-blueprint";
 import { founderOfferPitchUrl } from "@/lib/stripe/commercial";
 import { resolvePublicAppOrigin } from "./public-app-url";
+import { renderOutreachMessage } from "./funnel.ts";
 import {
   applyClaimUrl,
   industrialNoirHeroDirective,
@@ -282,15 +283,18 @@ export function renderLeadOutreach(
 ): { sms: string; emailSubject: string; emailBody: string; visualMode: LeadVisualMode } {
   const pack = outreachPresentationForVisualMode(lead.visualMode);
   const claimUrl = claimUrlForLead(origin, lead);
+  const business = lead.businessName.replace(/\s+/g, " ").trim();
+  const tokens = {
+    business,
+    url: claimUrl,
+    owner: lead.contactName || business,
+  };
   const fill = (template: string) =>
-    applyClaimUrl(template, claimUrl)
-      .replaceAll("{business}", lead.businessName)
-      .replaceAll("{owner}", lead.contactName || lead.businessName)
-      .replaceAll("{url}", claimUrl);
+    renderOutreachMessage(applyClaimUrl(template, claimUrl), tokens);
   return {
     visualMode: pack.visualMode,
     sms: fill(pack.sms),
-    emailSubject: fill(pack.emailSubject),
+    emailSubject: fill(pack.emailSubject).slice(0, 200),
     emailBody: fill(pack.emailBody),
   };
 }

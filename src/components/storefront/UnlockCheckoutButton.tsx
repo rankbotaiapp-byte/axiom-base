@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ClaimThreeFieldSheet, type ClaimThreeFieldValues } from "./ClaimThreeFieldSheet";
 
 type UnlockCheckoutButtonProps = {
   slug: string;
@@ -27,8 +28,15 @@ export function UnlockCheckoutButton({
 }: UnlockCheckoutButtonProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  async function unlock() {
+  const initial: ClaimThreeFieldValues = {
+    businessName,
+    phone: phone?.replace(/\D/g, "").length === 10 ? phone : phone || "",
+    email: email || "",
+  };
+
+  async function startCheckout(values: ClaimThreeFieldValues) {
     setBusy(true);
     setError("");
     try {
@@ -38,13 +46,14 @@ export function UnlockCheckoutButton({
         body: JSON.stringify({
           shopSlug: slug,
           planId: "unlock",
-          businessName,
+          businessName: values.businessName,
           niche,
-          phone,
-          email,
+          phone: values.phone,
+          email: values.email,
           city,
           leadId: leadId || slug,
           origin: window.location.origin,
+          unlockPlan: "monthly",
         }),
       });
       const json = (await response.json()) as { url?: string; signInUrl?: string; error?: string };
@@ -61,16 +70,28 @@ export function UnlockCheckoutButton({
   }
 
   return (
-    <span className="inline-flex flex-col items-stretch">
-      <button
-        type="button"
-        onClick={() => void unlock()}
-        disabled={busy}
-        className={className ?? "rounded-full bg-[#00f2fe] px-3 py-2 text-sm font-semibold text-[#050507] disabled:opacity-60"}
-      >
-        {busy ? "Opening checkout…" : unlockLabel}
-      </button>
-      {error ? <span className="mt-1 text-xs text-[#ff2a3d]">{error}</span> : null}
-    </span>
+  <>
+      <span className="inline-flex flex-col items-stretch">
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          disabled={busy}
+          className={className ?? "rounded-full bg-[#00f2fe] px-3 py-2 text-sm font-semibold text-[#050507] disabled:opacity-60"}
+        >
+          {busy ? "Opening checkout…" : unlockLabel}
+        </button>
+      </span>
+      <ClaimThreeFieldSheet
+        open={sheetOpen}
+        onClose={() => {
+          if (!busy) setSheetOpen(false);
+        }}
+        initial={initial}
+        unlockLabel={unlockLabel}
+        busy={busy}
+        error={error}
+        onConfirm={startCheckout}
+      />
+  </>
   );
 }

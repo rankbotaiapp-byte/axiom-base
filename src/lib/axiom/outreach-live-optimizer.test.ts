@@ -136,6 +136,7 @@ test("event mapping from providers, inbound SMS, and funnel beacons", () => {
   assert.equal(interactionFromTelemetry("queued"), null);
   assert.equal(interactionFromInboundSms("STOP"), "unsubscribed");
   assert.equal(interactionFromInboundSms("how much is it?"), "replied");
+  assert.equal(interactionFromInboundSms("I am out of office until Tuesday."), null);
   assert.equal(interactionFromFunnelEvent("clicked"), "clicked_demo");
   assert.equal(interactionFromFunnelEvent("help_sim_used"), "called_demo");
   assert.equal(interactionFromFunnelEvent("dwell_ms"), null);
@@ -180,18 +181,20 @@ test("3-step gate: arming alone never fires; fire stamp must postdate the arm", 
   assert.equal(normalizeRuntimeSettings({ trickle_fired_at: new Date("2026-12-01T17:05:00.000Z") }).trickleFiredAt, "2026-12-01T17:05:00.000Z");
 });
 
-test("window status: weekday 9 AM–4 PM PT", () => {
+test("window status: weekday 8 AM–12 PM PT", () => {
   // Tue 2026-12-01 10:00 PST = 18:00Z
   assert.equal(trickleWindowStatus(new Date("2026-12-01T18:00:00.000Z")).open, true);
   // Tue 07:00 PST
   const early = trickleWindowStatus(new Date("2026-12-01T15:00:00.000Z"));
   assert.equal(early.open, false);
   assert.equal(early.reason, "outside_window");
-  assert.equal(early.nextOpenAt, "2026-12-01T17:00:00.000Z");
+  assert.equal(early.nextOpenAt, "2026-12-01T16:00:00.000Z");
+  // Tue 14:00 PST — after morning window
+  assert.equal(trickleWindowStatus(new Date("2026-12-01T22:00:00.000Z")).open, false);
   // Sat 2026-12-05 noon PST
   const sat = trickleWindowStatus(new Date("2026-12-05T20:00:00.000Z"));
   assert.equal(sat.reason, "weekend");
-  assert.equal(sat.nextOpenAt, "2026-12-07T17:00:00.000Z");
+  assert.equal(sat.nextOpenAt, "2026-12-07T16:00:00.000Z");
 });
 
 test("preflight ticket: signed, short-lived, bound to the arm and settings", () => {

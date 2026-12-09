@@ -105,19 +105,7 @@ export function outreachPreviewPathForNiche(niche: UxAuditNiche): string {
 }
 
 export function outreachFullUrl(origin: string, niche: UxAuditNiche): string {
-  const trade = niche.tradeParams[0] ?? niche.id;
-  return (
-    tenantPreviewUrl(origin, {
-      businessName: niche.businessName,
-      tradeType: trade,
-      leadSlug: niche.storefrontSlug,
-      leadId: SAMPLE_LEAD.leadId,
-      phone: SAMPLE_LEAD.phone,
-      city: SAMPLE_LEAD.city,
-      county: SAMPLE_LEAD.county,
-      greet: true,
-    }) ?? new URL(outreachPreviewPathForNiche(niche), `${origin}/`).toString()
-  );
+  return new URL(outreachPreviewPathForNiche(niche), `${origin}/`).toString();
 }
 
 export function storefrontPathForNiche(niche: UxAuditNiche): string {

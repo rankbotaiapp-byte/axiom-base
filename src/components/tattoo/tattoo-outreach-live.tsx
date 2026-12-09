@@ -14,6 +14,7 @@ import {
   tattooSignOverlayStyle,
 } from "@/lib/axiom/niche-default-heroes";
 import { TattooHero } from "./TattooHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./tattoo-default-hero.css";
 
 type TattooOutreachLiveProps = {
@@ -48,6 +49,7 @@ export function TattooOutreachLive({ tenant, slug }: TattooOutreachLiveProps) {
     <div className="relative min-h-dvh bg-[#050507] text-[#eef6f8]">
       <TattooUnlockStrip slug={slug} businessName={business} phone={phone} city={tenant.city} />
       <TattooHero {...hero} />
+      <OutreachProofOfWorkGallery niche="tattoo" city={tenant.city} bookHref="#book" />
     </div>
   );
 }

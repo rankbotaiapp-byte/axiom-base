@@ -11,8 +11,8 @@ export type OutreachMode = "simulation" | "live";
 
 export const DEFAULT_TRICKLE_SECONDS = TRICKLE_DELAY_MIN_SECONDS;
 export const DEFAULT_CHUNK_SIZE = 5;
-/** Pacific wall-clock releases: 9:00 AM, 1:00 PM, 4:00 PM. */
-export const DEFAULT_TRICKLE_SLOT_MINUTES = [9 * 60, 13 * 60, 16 * 60] as const;
+/** Pacific morning trickle slots (8:00 AM–12:00 PM window). */
+export const DEFAULT_TRICKLE_SLOT_MINUTES = [8 * 60, 9 * 60, 10 * 60, 11 * 60] as const;
 export const DEFAULT_SMS_DAILY_CAP = AUTOPILOT_SMS_DAILY_CAP;
 export const DEFAULT_EMAIL_DAILY_CAP = AUTOPILOT_EMAIL_DAILY_CAP;
 

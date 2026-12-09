@@ -346,17 +346,56 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
           const to = channel === "sms" ? row.phone : row.email;
           const { withBatchTimeout, ENGINE_PROVIDER_TIMEOUT_MS } = await import("./outbound-engine");
           // Daily Cockpit leads: send the exact approved email (hero, CTA, footer, one-click unsubscribe).
+          const plumbingNiche = /plumb/i.test(row.niche || "");
           const cockpit =
-            channel === "email" && row.touch_step === 1 && row.lead_slug
+            channel === "email" && row.touch_step === 1 && row.lead_slug && !plumbingNiche
               ? await import("./daily-cockpit.server").then((mod) => mod.cockpitEmailForSend(db, row.lead_slug))
               : null;
+          let subject = cockpit?.subject || row.subject || `${row.business_name} · Axiom`;
+          let body = cockpit?.text || row.body || "";
+          if (!body.trim() && plumbingNiche) {
+            const { resolvePublicAppOrigin } = await import("./public-app-url");
+            const { tenantPreviewUrl } = await import("./preview-link");
+            const { renderEmergencyPlumbingEmail, renderEmergencyPlumbingSms } = await import(
+              "./emergency-plumbing-outreach"
+            );
+            const origin = resolvePublicAppOrigin(env("NEXT_PUBLIC_APP_URL") || "");
+            const preview =
+              tenantPreviewUrl(origin, {
+                businessName: row.business_name,
+                tradeType: "plumbing",
+                leadSlug: row.lead_slug,
+                county: "",
+              }) || "";
+            const touch = (row.touch_step === 3 ? 3 : row.touch_step === 2 ? 2 : 1) as 1 | 2 | 3;
+            const leadId = row.lead_slug || row.business_name;
+            if (channel === "sms") {
+              body = renderEmergencyPlumbingSms({
+                businessName: row.business_name,
+                previewUrl: preview,
+                leadId,
+              });
+              subject = "";
+            } else {
+              const mail = renderEmergencyPlumbingEmail(touch, {
+                businessName: row.business_name,
+                previewUrl: preview,
+                leadId,
+              });
+              subject = mail.subject;
+              body = mail.text;
+            }
+            const { finalizeOutreachBody } = await import("./legal-notices");
+            body = finalizeOutreachBody(body, channel);
+          }
+          if (!body.trim()) body = `Hi — ${row.business_name} has a booking page ready.`;
           const result = await withBatchTimeout(
             deliverOutreachMessage({
               channel,
               to,
-              subject: cockpit?.subject || row.subject || `${row.business_name} · Axiom`,
-              body: cockpit?.text || row.body || `Hi — ${row.business_name} has a booking page ready.`,
-              html: cockpit?.html,
+              subject,
+              body,
+              html: plumbingNiche ? undefined : cockpit?.html,
               unsubscribeUrl: cockpit?.unsubscribeUrl,
             }),
             ENGINE_PROVIDER_TIMEOUT_MS,
@@ -418,7 +457,7 @@ function decisionRateLimited(channel: OutreachQueueChannel, used: number): boole
 
 function holdReason(reason: string, channel: OutreachQueueChannel): string {
   if (reason === "weekend") return "Held: weekend dispatch blocked.";
-  if (reason === "outside_window") return "Held: outside 9:00 AM–4:00 PM window.";
+  if (reason === "outside_window") return "Held: outside 8:00 AM–12:00 PM window.";
   if (reason === "sms_cap" || reason === "email_cap") return `Held: daily ${channel} cap reached`;
   return `Held: ${reason}`;
 }

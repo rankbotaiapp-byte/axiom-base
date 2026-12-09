@@ -20,6 +20,8 @@ export type JobLeadMeta = {
   contractor_nudge_sent_at?: string;
   accepted_at?: string;
   triage_ref?: string;
+  preferred_employee_id?: string;
+  preferred_employee_name?: string;
 };
 
 export function parseJobLeadMeta(raw: unknown): JobLeadMeta {
@@ -44,6 +46,8 @@ export function parseJobLeadMeta(raw: unknown): JobLeadMeta {
     contractor_nudge_sent_at: String(answers.contractor_nudge_sent_at || "").slice(0, 40),
     accepted_at: String(answers.accepted_at || "").slice(0, 40),
     triage_ref: String(answers.triage_ref || "").slice(0, 80),
+    preferred_employee_id: String(answers.preferred_employee_id || "").slice(0, 80),
+    preferred_employee_name: String(answers.preferred_employee_name || "").slice(0, 80),
   };
 }
 

@@ -1,5 +1,6 @@
 ﻿import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
+import type { AccessMode } from "@/lib/axiom/types";
 
 function stubFn<T extends Record<string, unknown> | unknown = Record<string, unknown>>(result?: unknown) {
   return createServerFn({ method: "POST" })
@@ -25,8 +26,50 @@ export const getOperatorData = createServerFn({ method: "GET" })
   .validator((d: string | { slug: string }) => d)
   .handler(async ({ data }) => {
     const slug = typeof data === "string" ? data : data.slug;
-    return {
-      mode: "preview" as const,
+    const base: {
+      mode: AccessMode;
+      shop: {
+        id: string;
+        slug: string;
+        name: string;
+        niche: string;
+        customNiche: string;
+        tagline: string;
+        description: string;
+        ringColor: string;
+        heroImageUrl: string;
+        heroVideoUrl: string;
+        isShowcase: boolean;
+        ownerUserId: string | null;
+        onboardingStep: string;
+        onboarding: { hero: boolean; service: boolean; employee: boolean; testBooked: boolean };
+        hours: Record<string, never>;
+        address: string;
+        acceptsCard: boolean;
+        worksAlone: boolean;
+        dashboardOverride: boolean;
+        dashboardConfig: Record<string, never>;
+        themeProfile: Record<string, never>;
+        neonAccent: string;
+        glowEnabled: boolean;
+        layout: never[];
+        tradeProfile: { hud: { layers: Record<string, never>; headline: string } };
+        createdAt: string;
+      };
+      appointments: never[];
+      billing: null;
+      services: never[];
+      employees: never[];
+      notices: Awaited<ReturnType<typeof import("./operator-data.server").loadShopNotices>>;
+      notifyEmail: string;
+      notifyPhone: string;
+      notifySmsEnabled: boolean;
+      notifyEmailEnabled: boolean;
+      notificationPhone: string;
+      notificationEmail: string;
+      payments: Record<string, never>;
+    } = {
+      mode: "preview",
       shop: {
         id: `shop_${slug}`,
         slug,
@@ -39,7 +82,7 @@ export const getOperatorData = createServerFn({ method: "GET" })
         heroImageUrl: "",
         heroVideoUrl: "",
         isShowcase: true,
-        ownerUserId: null,
+        ownerUserId: null as string | null,
         onboardingStep: "complete",
         onboarding: { hero: true, service: true, employee: true, testBooked: true },
         hours: {},
@@ -59,7 +102,7 @@ export const getOperatorData = createServerFn({ method: "GET" })
       billing: null,
       services: [],
       employees: [],
-      notices: [],
+      notices: [] as Awaited<ReturnType<typeof import("./operator-data.server").loadShopNotices>>,
       notifyEmail: "",
       notifyPhone: "",
       notifySmsEnabled: false,
@@ -68,6 +111,22 @@ export const getOperatorData = createServerFn({ method: "GET" })
       notificationEmail: "",
       payments: {},
     };
+    try {
+      const { loadOperatorDeskSnapshot } = await import("./operator-data.server");
+      const snapshot = await loadOperatorDeskSnapshot(slug);
+      if (snapshot) {
+        base.shop.id = snapshot.shop.id;
+        base.shop.slug = snapshot.shop.slug;
+        base.shop.name = snapshot.shop.name;
+        base.shop.niche = snapshot.shop.niche;
+        base.shop.ownerUserId = snapshot.shop.ownerUserId;
+        base.notices = snapshot.notices;
+        base.mode = "owner";
+      }
+    } catch {
+      /* stub desk when DB unavailable */
+    }
+    return base;
   });
 
 export const listMyShops = stubGet([]);

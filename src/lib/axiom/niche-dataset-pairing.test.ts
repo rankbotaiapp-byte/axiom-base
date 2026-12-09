@@ -43,7 +43,7 @@ describe("niche dataset pairing", () => {
       leadSlug: "rogue-bay-auto-medford",
     });
     assert.equal(preview.niche, "auto");
-    assert.equal(preview.heroVideoUrl, "/media/infrastructure-hero-animation.mp4");
+    assert.equal(preview.heroVideoUrl, "/media/auto-mechanic-default-hero.mp4");
     assert.equal(preview.overlay.businessName, "Rogue Bay Auto");
     assert.equal(preview.overlay.phone, "541-555-0100");
     assert.equal(preview.overlay.location, "Medford · Jackson County");

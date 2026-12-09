@@ -132,7 +132,8 @@ test("each hook writes a different text and email for the same lead", () => {
   for (const draft of drafts) {
     assert.match(draft.text, /Fade Masters Barbershop/);
     assert.match(draft.text, /fade-masters-miami/);
-    assert.match(draft.email, /Luis Ortega/);
+    assert.match(draft.email, /Fade Masters Barbershop/);
+    assert.match(draft.email, /Hey Fade Masters Barbershop team,/);
     assert.match(draft.email, /Miami-Dade/);
   }
   assert.match(drafts[0]?.text ?? "", /no website/);

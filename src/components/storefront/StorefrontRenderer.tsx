@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState, Suspense } from "react";
 import type { CSSProperties } from "react";
-import type { BeforeAfterProject, TenantStorefrontConfig } from "@/lib/schemas/tenant";
+import type { TenantStorefrontConfig } from "@/lib/schemas/tenant";
 import { DefaultAssetPlaceholder } from "@/components/default-asset-placeholder";
 import { ConversionDrawer } from "./ConversionDrawer";
 import { HeroMediaSlot } from "./HeroMediaSlot";
@@ -18,10 +18,6 @@ const ConciergeHost = dynamic(
   () => import("@/components/concierge/ConciergeHost").then((mod) => ({ default: mod.ConciergeHost })),
   { ssr: false },
 );
-const StorefrontProofSlots = dynamic(
-  () => import("./StorefrontProofSlots").then((mod) => ({ default: mod.StorefrontProofSlots })),
-  { ssr: false },
-);
 const TestDriveDispatchPanel = dynamic(
   () => import("./TestDriveDispatchPanel").then((mod) => ({ default: mod.TestDriveDispatchPanel })),
   { ssr: false },
@@ -32,6 +28,7 @@ import { UnlockTrialSetupDrawer } from "./UnlockTrialSetupDrawer";
 import type { UnlockPhase } from "@/lib/axiom/hydrate-storefront";
 import { BarberHero } from "@/components/barber/BarberHero";
 import { TattooHero } from "@/components/tattoo/TattooHero";
+import { BeautySalonHero } from "@/components/beauty-salon/BeautySalonHero";
 import {
   BARBER_UNLOCK_CTA,
   barberDefaultHeroDefaults,
@@ -44,6 +41,12 @@ import {
   mergeTattooDefaultHero,
   tattooDefaultHeroDefaults,
 } from "@/lib/axiom/tattoo-outreach";
+import {
+  BEAUTY_SALON_UNLOCK_CTA,
+  beautySalonHeroDefaults,
+  isBeautySalonCampaign,
+  mergeBeautySalonHero,
+} from "@/lib/axiom/beauty-salon-outreach";
 import {
   autoRepairSignCopy,
   autoRepairSignOverlayStyle,
@@ -68,6 +71,7 @@ import {
   fishingGuideDefaultHeroMedia,
   barberDefaultHeroMedia,
   tattooDefaultHeroMedia,
+  beautySalonDefaultHeroMedia,
   huntingGuideDefaultHeroMedia,
   formatVanCallout,
   hvacDefaultHeroMedia,
@@ -100,21 +104,30 @@ import { hvacHeroDefaults, isHvacCampaign, mergeHvacHero } from "@/lib/axiom/hva
 import { emptyOutreachTenant, isPlumbingCampaign } from "@/lib/axiom/plumber-outreach";
 import HeroLoop, { mergePlumbingHero, plumbingHeroDefaults } from "@/components/HeroLoop";
 import type { ShopProofSlots } from "@/lib/axiom/shop-proof-slots";
+import { ProofOfWorkGallery } from "./ProofOfWorkGallery";
+import { resolveProofGalleryNiche } from "@/lib/axiom/proof-gallery-niche";
+import { StorefrontTeamSection } from "@/components/storefront/StorefrontTeamSection";
+import type { Employee, PortfolioItem } from "@/lib/axiom/types";
 
 type StorefrontRendererProps = {
   config: TenantStorefrontConfig;
   initialUrgency?: boolean;
   phase?: UnlockPhase;
   proofSlots?: ShopProofSlots | null;
+  /** Outreach / preloaded niche hint for curated proof tiles. */
+  nicheKey?: string | null;
   /** Pins the intent assist's funnel context (`?ctx=emergency|seasonal|proof|counter`). */
   funnelContext?: FunnelContext | string | null;
   /** Shows the intent debug panel (`?intent_debug=1`). */
   intentDebug?: boolean;
+  teamEmployees?: Employee[];
+  teamPortfolio?: PortfolioItem[];
 };
 
 type DrawerRequest = {
   serviceId: string | null;
   urgency: boolean;
+  employeeId?: string | null;
 };
 
 function telHref(phone: string): string {
@@ -126,9 +139,14 @@ export function StorefrontRenderer({
   initialUrgency = false,
   phase = "published",
   proofSlots = null,
+  nicheKey = null,
   funnelContext = null,
   intentDebug = false,
+  teamEmployees = [],
+  teamPortfolio = [],
 }: StorefrontRendererProps) {
+  const galleryNiche = nicheKey ?? resolveProofGalleryNiche(config.slug);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerRequest | null>(initialUrgency ? { serviceId: null, urgency: true } : null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpPulse, setHelpPulse] = useState(false);
@@ -144,12 +162,12 @@ export function StorefrontRenderer({
     color: "#f4f7fb",
   } as CSSProperties;
 
-  function openBooking(serviceId: string | null = null) {
-    setDrawer({ serviceId, urgency: false });
+  function openBooking(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
+    setDrawer({ serviceId, urgency: false, employeeId });
   }
 
-  function openEmergency(serviceId: string | null = null) {
-    setDrawer({ serviceId, urgency: true });
+  function openEmergency(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
+    setDrawer({ serviceId, urgency: true, employeeId });
   }
 
   const plumbingLoop =
@@ -223,6 +241,20 @@ export function StorefrontRenderer({
       isTattooCampaign(config.hero.media.alt) ||
       isTattooCampaign(config.hero.media.posterUrl) ||
       isTattooCampaign(config.hero.eyebrow));
+  const beautySalonLoop =
+    !plumbingLoop &&
+    !electricalLoop &&
+    !hvacLoop &&
+    !autoRepairLoop &&
+    !fishingGuideLoop &&
+    !huntingGuideLoop &&
+    !barberLoop &&
+    !tattooLoop &&
+    (isBeautySalonCampaign(config.slug) ||
+      isBeautySalonCampaign(config.hero.media.videoUrl) ||
+      isBeautySalonCampaign(config.hero.media.alt) ||
+      isBeautySalonCampaign(config.hero.media.posterUrl) ||
+      isBeautySalonCampaign(config.hero.eyebrow));
 
   const ownerHero = proofSlots?.heroUrl || "";
   const fishingHull = fishingGuideHullCopy(config.businessName, conversion.displayPhone);
@@ -231,13 +263,15 @@ export function StorefrontRenderer({
   const tattooPlaque = tattooPlaqueCopy(config.businessName, conversion.displayPhone);
   const guideUnlockCta = tattooLoop
     ? { niche: "tattoo" as const, label: TATTOO_UNLOCK_CTA }
-    : barberLoop
-      ? { niche: "barber" as const, label: BARBER_UNLOCK_CTA }
-      : fishingGuideLoop
-        ? { niche: "fishing_guide" as const, label: FISHING_GUIDE_UNLOCK_CTA }
-        : huntingGuideLoop
-          ? { niche: "hunting_guide" as const, label: HUNTING_GUIDE_UNLOCK_CTA }
-          : null;
+    : beautySalonLoop
+      ? { niche: "beauty_salon" as const, label: BEAUTY_SALON_UNLOCK_CTA }
+      : barberLoop
+        ? { niche: "barber" as const, label: BARBER_UNLOCK_CTA }
+        : fishingGuideLoop
+          ? { niche: "fishing_guide" as const, label: FISHING_GUIDE_UNLOCK_CTA }
+          : huntingGuideLoop
+            ? { niche: "hunting_guide" as const, label: HUNTING_GUIDE_UNLOCK_CTA }
+            : null;
 
   return (
     <div style={style} className="relative min-h-dvh bg-[#050507] text-[#f4f7fb]">
@@ -257,6 +291,28 @@ export function StorefrontRenderer({
             primaryCta: { label: conversion.emergencyCtaLabel || tattooDefaultHeroDefaults.primaryCta.label },
             secondaryCta: {
               label: config.hero.primaryCtaLabel || tattooDefaultHeroDefaults.secondaryCta.label,
+              href: "#book",
+            },
+            bg: theme.canvasBg || "#050507",
+          })}
+          onBook={() => openBooking()}
+        />
+      ) : null}
+      {beautySalonLoop ? (
+        <BeautySalonHero
+          {...mergeBeautySalonHero(undefined, {
+            ...beautySalonHeroDefaults,
+            ...beautySalonDefaultHeroMedia(),
+            videoSrc: ownerHero
+              ? ""
+              : config.hero.media.videoUrl || beautySalonDefaultHeroMedia().videoUrl,
+            poster: ownerHero || config.hero.media.posterUrl || beautySalonDefaultHeroMedia().posterUrl,
+            tagline: config.hero.eyebrow || beautySalonHeroDefaults.tagline,
+            businessName: config.businessName,
+            phone: conversion.displayPhone,
+            primaryCta: { label: conversion.emergencyCtaLabel || beautySalonHeroDefaults.primaryCta.label },
+            secondaryCta: {
+              label: config.hero.primaryCtaLabel || beautySalonHeroDefaults.secondaryCta.label,
               href: "#book",
             },
             bg: theme.canvasBg || "#050507",
@@ -439,7 +495,8 @@ export function StorefrontRenderer({
         fishingGuideLoop ||
         huntingGuideLoop ||
         barberLoop ||
-        tattooLoop) &&
+        tattooLoop ||
+        beautySalonLoop) &&
       phase === "locked" ? (
         <div className="pointer-events-none absolute right-4 top-3 z-50 sm:right-6">
           <div className="pointer-events-auto max-w-[min(100vw-2rem,280px)]">
@@ -467,6 +524,7 @@ export function StorefrontRenderer({
       huntingGuideLoop ||
       barberLoop ||
       tattooLoop ||
+      beautySalonLoop ||
       (plumbingLoop && phase === "published") ? null : (
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[var(--canvasBg)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
@@ -568,6 +626,20 @@ export function StorefrontRenderer({
           </div>
         </section>
 
+        {teamEmployees.length > 0 ? (
+          <StorefrontTeamSection
+            slug={config.slug}
+            employees={teamEmployees}
+            portfolio={teamPortfolio}
+            selectedEmployeeId={selectedEmployeeId}
+            onSelect={setSelectedEmployeeId}
+            onBook={(employeeId) => {
+              setSelectedEmployeeId(employeeId);
+              openBooking(null, employeeId);
+            }}
+          />
+        ) : null}
+
         <section id="book" data-axiom-section="services" className="mx-auto max-w-6xl px-4 py-12">
           <h2 className="text-2xl font-semibold tracking-tight">Services</h2>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -599,19 +671,16 @@ export function StorefrontRenderer({
           </div>
         </section>
 
-        {proofSlots ? <StorefrontProofSlots slots={proofSlots} bookHref={`/${config.slug}/book`} /> : null}
+        <ProofOfWorkGallery
+          nicheKey={galleryNiche}
+          proofSlots={proofSlots}
+          projects={config.projects}
+          bookHref={`/${config.slug}/book`}
+          cinemaGrade={theme.cinemaGrade}
+        />
 
         <section data-axiom-section="proof" className="mx-auto max-w-6xl px-4 pb-12">
-          <h2 className="text-2xl font-semibold tracking-tight">Proof of work</h2>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            {(proofSlots?.beforeAfter.length
-              ? []
-              : config.projects
-            ).map((project) => (
-              <CompareCard key={project.id} project={project} cinemaGrade={theme.cinemaGrade} />
-            ))}
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {config.testimonials.map((item) => (
               <blockquote key={item.id} className="rounded-2xl border border-white/10 bg-[var(--surfaceBg)] p-4">
                 <p className="text-sm leading-relaxed text-white/85">“{item.quote}”</p>
@@ -657,6 +726,8 @@ export function StorefrontRenderer({
         config={config}
         serviceId={drawer?.serviceId ?? null}
         urgency={drawer?.urgency ?? false}
+        preferredEmployeeId={drawer?.employeeId ?? selectedEmployeeId}
+        teamEmployees={teamEmployees}
       />
       <IntentAssist
         scope={config.slug}
@@ -708,66 +779,3 @@ function TrustFact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CompareCard({
-  project,
-  cinemaGrade,
-}: {
-  project: BeforeAfterProject;
-  cinemaGrade?: boolean;
-}) {
-  const [split, setSplit] = useState(52);
-  const [beforeFailed, setBeforeFailed] = useState(false);
-  const [afterFailed, setAfterFailed] = useState(false);
-  const grade = resolveCinemaGrade(cinemaGrade, project.cinemaGrade);
-  return (
-    <figure className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--surfaceBg)]">
-      <CinematicMediaFrame cinemaGrade={grade} className="relative aspect-[4/5] sm:aspect-[5/4]">
-        {beforeFailed || !project.beforeUrl ? (
-          <DefaultAssetPlaceholder compact label="Before still" />
-        ) : (
-          <img
-            src={project.beforeUrl}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            onError={() => setBeforeFailed(true)}
-          />
-        )}
-        {afterFailed || !project.afterUrl ? null : (
-          <img
-            src={project.afterUrl}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-            onError={() => setAfterFailed(true)}
-          />
-        )}
-        <div className="pointer-events-none absolute inset-y-0" style={{ left: `${split}%` }} data-cmf-ui>
-          <span className="absolute top-0 h-full w-px -translate-x-1/2 bg-[var(--primaryAccent)]" />
-        </div>
-        <span className="absolute left-3 top-3 z-[3] rounded-full bg-[var(--canvasBg)]/80 px-2 py-1 text-[10px] uppercase tracking-[0.14em]" data-cmf-ui>
-          Before
-        </span>
-        <span className="absolute right-3 top-3 z-[3] rounded-full bg-[var(--canvasBg)]/80 px-2 py-1 text-[10px] uppercase tracking-[0.14em]" data-cmf-ui>
-          After
-        </span>
-        <label className="absolute inset-x-3 bottom-3">
-          <span className="sr-only">Compare before and after for {project.title}</span>
-          <input
-            type="range"
-            min={8}
-            max={92}
-            value={split}
-            onChange={(event) => setSplit(Number(event.target.value))}
-            className="w-full accent-[var(--primaryAccent)]"
-            data-testid="proof-compare-slider"
-            aria-label={`Compare before and after for ${project.title}`}
-          />
-        </label>
-      </CinematicMediaFrame>
-      <figcaption className="p-4">
-        <p className="font-semibold">{project.title}</p>
-        {project.summary ? <p className="mt-1 text-sm text-white/65">{project.summary}</p> : null}
-      </figcaption>
-    </figure>
-  );
-}

@@ -8,6 +8,7 @@ import { isFishingGuideCampaign } from "./fishing-guide-outreach";
 import { isHuntingGuideCampaign } from "./hunting-guide-outreach";
 import { isBarberCampaign } from "./barber-outreach";
 import { isTattooCampaign } from "./tattoo-outreach";
+import { isBeautySalonCampaign } from "./beauty-salon-outreach";
 
 /** Poster URL for LCP — tenant hero, proof slot, or niche default still. */
 export function resolveStorefrontHeroPoster(
@@ -27,6 +28,7 @@ export function resolveStorefrontHeroPoster(
     ["hunting_guide", isHuntingGuideCampaign],
     ["barber", isBarberCampaign],
     ["tattoo", isTattooCampaign],
+    ["beauty_salon", isBeautySalonCampaign],
   ] as const;
   for (const [key, probe] of niches) {
     if (probe(slug) || probe(config.hero.media.alt) || probe(config.hero.media.videoUrl)) {

@@ -17,6 +17,7 @@ export function AutoRepairHero(props: AutoRepairHeroProps) {
   const [videoSrc, setVideoSrc] = useState(props.videoSrc);
   const [poster, setPoster] = useState(props.poster);
   const [showVideo, setShowVideo] = useState(Boolean(props.videoSrc));
+  const [videoReady, setVideoReady] = useState(false);
   const tel = liveCallHref(props.phone);
   const bookHref = props.secondaryCta.href || "#book";
 
@@ -33,19 +34,23 @@ export function AutoRepairHero(props: AutoRepairHeroProps) {
         />
         {showVideo ? (
           <video
-            className="ar-loop"
+            className={`ar-loop${videoReady ? " is-ready" : ""}`}
             src={videoSrc}
             poster={poster}
             muted
             loop
             playsInline
             autoPlay
+            preload="metadata"
+            onCanPlay={() => setVideoReady(true)}
             onError={() => {
               if (AUTO_REPAIR_HERO_LOOP_FALLBACK && videoSrc !== AUTO_REPAIR_HERO_LOOP_FALLBACK) {
                 setVideoSrc(AUTO_REPAIR_HERO_LOOP_FALLBACK);
+                setVideoReady(false);
                 return;
               }
               setShowVideo(false);
+              setVideoReady(false);
             }}
           />
         ) : null}

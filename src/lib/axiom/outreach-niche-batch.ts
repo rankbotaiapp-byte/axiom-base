@@ -18,7 +18,8 @@ export const PLUMBING_CAMPAIGN_HERO = "/media/axio-plumber-hero.mp4";
 export const PLUMBING_CAMPAIGN_GREETING =
   "/media/welcome-to-axiom.mp4";
 export const PLUMBING_CAMPAIGN_GREETING_SAFE = "/media/welcome-to-axiom.mp4";
-export const PLUMBING_CAMPAIGN_TEMPLATE = "/?lead_id={id}&b={name}&phone={phone}&city={city}&trade=plumbing";
+export const PLUMBING_CAMPAIGN_TEMPLATE =
+  "/?niche=plumbing&lead_id={id}&biz={name}&phone={phone}&city={city}";
 
 /**
  * Active Automate slate. Frozen on Emergency Plumbing until that dataset is exhausted.
@@ -133,43 +134,23 @@ export function demoStorefrontPath(input: {
   if (input.tradeLabel?.trim()) params.set("trade", input.tradeLabel.trim().slice(0, 80));
   const hero = outreachNicheHero(niche, input.tradeLabel);
   params.set("hero", hero);
-  if (niche === "plumbing") {
-    const bound = landingPreviewPath({
-      leadId: input.leadId,
-      leadSlug: input.leadSlug,
-      businessName: input.businessName,
-      phone: input.phone,
-      email: input.email,
-      city: input.city,
-      trade: "plumbing",
-    });
-    const url = new URL(bound, "https://axiom.local");
-    url.searchParams.set("utm_source", "desk");
-    url.searchParams.set("greet", "1");
-    url.searchParams.set("hero", PLUMBING_CAMPAIGN_HERO);
-    return `${url.pathname}?${url.searchParams.toString()}`;
+  const bound = landingPreviewPath({
+    leadId: input.leadId,
+    leadSlug: input.leadSlug,
+    businessName: input.businessName,
+    phone: input.phone,
+    email: input.email,
+    city: input.city,
+    trade: input.tradeLabel || niche,
+  });
+  const url = new URL(bound, "https://axiom.local");
+  url.searchParams.set("utm_source", "desk");
+  url.searchParams.set("greet", "1");
+  if (niche === "plumbing") url.searchParams.set("hero", PLUMBING_CAMPAIGN_HERO);
+  for (const [key, value] of params.entries()) {
+    if (!url.searchParams.has(key)) url.searchParams.set(key, value);
   }
-  if (niche === "electrical" && tenantSlug) {
-    const bound = electricianCampaignPath(tenantSlug, { greet: true });
-    const url = new URL(bound, "https://axiom.local");
-    for (const [key, value] of params.entries()) {
-      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
-    }
-    url.searchParams.set("niche", "electrical");
-    url.searchParams.set("greet", "1");
-    return `${url.pathname}?${url.searchParams.toString()}`;
-  }
-  if (niche === "barber" && tenantSlug) {
-    const bound = barberCampaignPath(tenantSlug, { greet: true });
-    const url = new URL(bound, "https://axiom.local");
-    for (const [key, value] of params.entries()) {
-      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
-    }
-    url.searchParams.set("niche", "barber");
-    url.searchParams.set("greet", "1");
-    return `${url.pathname}?${url.searchParams.toString()}`;
-  }
-  return `/demo/${niche}?${params.toString()}`;
+  return `${url.pathname}?${url.searchParams.toString()}`;
 }
 
 export function barberStorefrontHref(slug: string): string {

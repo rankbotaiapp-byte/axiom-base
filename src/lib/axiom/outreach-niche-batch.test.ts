@@ -39,7 +39,7 @@ test("Emergency Plumbing locks to axio-plumber-hero", () => {
   assert.equal(PLUMBING_CAMPAIGN_GREETING, "/media/welcome-to-axiom.mp4");
   assert.equal(
     PLUMBING_CAMPAIGN_TEMPLATE,
-    "/?lead_id={id}&b={name}&phone={phone}&city={city}&trade=plumbing",
+    "/?niche=plumbing&lead_id={id}&biz={name}&phone={phone}&city={city}",
   );
   assert.equal(plumbingStorefrontHref("rogue-pipe-co"), "/t/rogue-pipe-co?niche=plumbing&greet=1");
   assert.match(outreachNicheLabel("plumbing"), /Plumbing/);
@@ -54,8 +54,8 @@ test("demo storefront path carries niche, business inlay, and plumbing hero pin"
     county: "Jackson County",
   });
   assert.match(path, /^\//);
-  assert.match(path, /trade=plumbing/);
-  assert.match(path, /b=Rogue\+Pipe\+Co/);
+  assert.match(path, /niche=plumbing/);
+  assert.match(path, /biz=Rogue\+Pipe\+Co/);
   assert.match(path, /city=Medford/);
   assert.match(path, /hero=%2Fmedia%2Faxio-plumber-hero\.mp4/);
   assert.match(path, /utm_source=desk/);
@@ -69,9 +69,9 @@ test("electrical demo storefront path binds the electrician outreach landing", (
     city: "Talent",
     county: "Jackson County",
   });
-  assert.match(path, /^\/t\/cascade-electric\?/);
+  assert.match(path, /^\/?\?/);
   assert.match(path, /niche=electrical/);
-  assert.match(path, /business=Cascade\+Electric/);
+  assert.match(path, /biz=Cascade\+Electric/);
   assert.equal(electricianStorefrontHref("cascade-electric"), "/t/cascade-electric?niche=electrical&greet=1");
 });
 
@@ -83,8 +83,9 @@ test("barber demo storefront path binds the barbershop landing", () => {
     city: "Ashland",
     county: "Jackson County",
   });
-  assert.match(path, /^\/t\/ashland-barber\?/);
+  assert.match(path, /^\/?\?/);
   assert.match(path, /niche=barber/);
+  assert.match(path, /biz=Ashland\+Barber\+Co/);
   assert.equal(barberStorefrontHref("ashland-barber"), "/t/ashland-barber?niche=barber&greet=1");
 });
 

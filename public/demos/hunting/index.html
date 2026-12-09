@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050507">
+<title>Rogue Valley Hunting Guides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050507;--c1:#00ffcc;--c2:#99f6e4;--text:#e7e5e4;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif}
+.hero{position:relative;height:72vh;min-height:420px;overflow:hidden;background:#000}
+.hero video,.hero .hero-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,7,.4),rgba(5,5,7,.2) 38%,rgba(5,5,7,.94) 90%)}
+.copy{position:absolute;left:0;right:0;bottom:0;padding:0 18px 28px;z-index:2}
+#brand{font-family:Oswald,sans-serif;font-size:1.05rem;color:var(--c2);letter-spacing:.08em;text-transform:uppercase}
+.pill{display:inline-flex;margin-top:10px;padding:7px 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c1) 45%,transparent);color:var(--c1);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1.big{margin-top:12px;font-family:Oswald,sans-serif;font-size:clamp(1.75rem,6vw,2.35rem);line-height:1.05;color:#fafaf9;text-transform:uppercase}
+.lede{margin-top:10px;font-size:.95rem;line-height:1.5;color:var(--muted);max-width:34ch}
+main{padding:20px 18px 100px}
+.card{margin-top:12px;border-radius:16px;border:1px solid rgba(0,255,204,.22);background:rgba(15,23,42,.55);padding:14px 16px}
+.card b{display:block;color:var(--c1);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.card p{margin-top:6px;font-size:.92rem;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;padding:16px;border-radius:14px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;background:linear-gradient(90deg,#00ffcc,#14b8a6);color:#022c22}
+</style>
+</head>
+<body>
+<section class="hero" aria-label="Guided hunting hero">
+  <img class="hero-poster" src="/media/hunting-guide-default.jpg" alt="" decoding="async" fetchpriority="high" />
+  <video src="/media/hunting-guide-default.mp4" poster="/media/hunting-guide-default.jpg" muted loop playsinline preload="metadata" hidden></video>
+  <div class="copy">
+    <p id="brand">High Country Outfitters</p>
+    <div class="pill">Elk &amp; backcountry · Oregon</div>
+    <h1 class="big" id="title">Western elk &amp; pack-in hunts</h1>
+    <p class="lede">Guided rifle and archery hunts with camp support, meat care, and seasoned local knowledge.</p>
+  </div>
+</section>
+<main>
+  <div class="card"><b>Booking desk</b><p>Trophy bull elk hunts from $4,850 — spike camp, guide, and field care included.</p></div>
+  <a class="btn" href="tel:+15415550142">Call the outfitter</a>
+</main>
+<script src="/demos/axiom-carousel-hero.js"></script>
+</body>
+</html>

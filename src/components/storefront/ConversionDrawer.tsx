@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import type { IntakeQuestion, TenantStorefrontConfig } from "@/lib/schemas/tenant";
+import type { Employee } from "@/lib/axiom/types";
 import { SmsConsentField } from "@/components/legal/SmsConsentField";
 import { JOB_LEAD_TIME_WINDOWS } from "@/lib/axiom/storefront-job-lead";
 import { compressImageFileToDataUrl } from "@/lib/axiom/client-image-compress";
@@ -27,6 +28,8 @@ type ConversionDrawerProps = {
   config: TenantStorefrontConfig;
   serviceId?: string | null;
   urgency?: boolean;
+  preferredEmployeeId?: string | null;
+  teamEmployees?: Employee[];
 };
 
 const FALLBACK_URGENCY = ["Right now", "Today", "This week"];
@@ -42,7 +45,13 @@ function optionsFor(question: IntakeQuestion): string[] {
   return [];
 }
 
-function seedAnswers(config: TenantStorefrontConfig, serviceId: string | null, urgency: boolean): Record<string, string> {
+function seedAnswers(
+  config: TenantStorefrontConfig,
+  serviceId: string | null,
+  urgency: boolean,
+  preferredEmployeeId: string | null,
+  teamEmployees: Employee[],
+): Record<string, string> {
   const answers: Record<string, string> = {};
   const service = config.services.find((item) => item.id === serviceId) ?? null;
   for (const question of config.conversion.intakeQuestions) {
@@ -56,10 +65,23 @@ function seedAnswers(config: TenantStorefrontConfig, serviceId: string | null, u
     }
   }
   if (service) answers.serviceId = service.id;
+  if (preferredEmployeeId) {
+    answers.preferred_employee_id = preferredEmployeeId;
+    const emp = teamEmployees.find((e) => e.id === preferredEmployeeId);
+    if (emp) answers.preferred_employee_name = emp.displayName;
+  }
   return answers;
 }
 
-export function ConversionDrawer({ open, onClose, config, serviceId = null, urgency = false }: ConversionDrawerProps) {
+export function ConversionDrawer({
+  open,
+  onClose,
+  config,
+  serviceId = null,
+  urgency = false,
+  preferredEmployeeId = null,
+  teamEmployees = [],
+}: ConversionDrawerProps) {
   const titleId = useId();
   const { conversion } = config;
   const useSpeedFunnel = true;
@@ -76,6 +98,7 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
   const [name, setName] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [bookEmployeeId, setBookEmployeeId] = useState<string | null>(preferredEmployeeId);
   const [status, setStatus] = useState<DrawerStatus>("idle");
   const [error, setError] = useState("");
 
@@ -88,12 +111,13 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
     setZipOrCity(conversion.serviceCities[0] || "");
     setTimeWindow(urgency ? JOB_LEAD_TIME_WINDOWS[0] : JOB_LEAD_TIME_WINDOWS[1]);
     setTriageRef("");
-    setAnswers(seedAnswers(config, serviceId, urgency));
+    setBookEmployeeId(preferredEmployeeId);
+    setAnswers(seedAnswers(config, serviceId, urgency, preferredEmployeeId, teamEmployees));
     setName("");
     setSmsConsent(false);
     setStatus("idle");
     setError("");
-  }, [open, config, serviceId, urgency, conversion.serviceCities]);
+  }, [open, config, serviceId, urgency, preferredEmployeeId, teamEmployees, conversion.serviceCities]);
 
   useEffect(() => {
     if (!open) return;
@@ -171,6 +195,8 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
           issue: issue.trim(),
           zipOrCity: zipOrCity.trim(),
           isSimulated: false,
+          preferredEmployeeId: bookEmployeeId || undefined,
+          preferredEmployeeName: teamEmployees.find((e) => e.id === bookEmployeeId)?.displayName,
         }),
       });
       const body = (await response.json().catch(() => null)) as {
@@ -253,12 +279,18 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
         return;
       }
     }
+    const intakeAnswers = { ...answers };
+    if (bookEmployeeId) {
+      intakeAnswers.preferred_employee_id = bookEmployeeId;
+      const emp = teamEmployees.find((e) => e.id === bookEmployeeId);
+      if (emp) intakeAnswers.preferred_employee_name = emp.displayName;
+    }
     const payload: LeadIntakePayload = {
       tenantId: config.tenantId,
       slug: config.slug,
       mode: conversion.mode,
       contact: { name: name.trim(), phone: phone.trim() },
-      answers,
+      answers: intakeAnswers,
       sourceRoute: `/t/${config.slug}`,
       isSimulated: false,
       smsConsent,
@@ -346,6 +378,36 @@ export function ConversionDrawer({ open, onClose, config, serviceId = null, urge
         ) : useSpeedFunnel ? (
           step === 1 ? (
             <form className="mt-5 space-y-3" onSubmit={onSubmitStep1}>
+              {teamEmployees.length > 0 ? (
+                <fieldset className="text-sm">
+                  <legend className="mb-2 text-white/70">Preferred pro (optional)</legend>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBookEmployeeId(null)}
+                      className={`rounded-full border px-3 py-1 text-xs ${
+                        !bookEmployeeId ? "border-[var(--primaryAccent)] text-[var(--primaryAccent)]" : "border-white/15 text-white/50"
+                      }`}
+                    >
+                      Anyone
+                    </button>
+                    {teamEmployees.map((emp) => (
+                      <button
+                        key={emp.id}
+                        type="button"
+                        onClick={() => setBookEmployeeId(emp.id)}
+                        className={`rounded-full border px-3 py-1 text-xs ${
+                          bookEmployeeId === emp.id
+                            ? "border-[var(--primaryAccent)] text-[var(--primaryAccent)]"
+                            : "border-white/15 text-white/50"
+                        }`}
+                      >
+                        {emp.displayName}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
               <label className="block text-sm">
                 <span className="mb-1 block text-white/70">What do you need?</span>
                 <textarea

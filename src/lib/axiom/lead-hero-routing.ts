@@ -60,7 +60,9 @@ const AXIOM_DEFAULT_PREFIXES = [
   "/media/electrical-default-hero",
   "/media/electrical-hero-animation",
   "/media/hvac-default-hero",
+  "/media/hvac-default-hero-anmation",
   "/media/hvac-hero-animation",
+  "/media/auto-mechanic-default-hero",
   "/media/auto-repair-default-hero",
   "/media/auto-repair-default",
   "/media/fishing-default-hero",
@@ -68,9 +70,12 @@ const AXIOM_DEFAULT_PREFIXES = [
   "/media/hunting-guide-default",
   "/media/hunting-hero",
   "/media/barber-default-hero",
+  "/media/barber-default-hero-animation",
   "/media/barber-default",
   "/media/tattoo-default-hero",
   "/media/tattoo-default",
+  "/media/tattoo-shop-default-hero",
+  "/media/beauty-salon-default-hero",
 ];
 
 function isAxiomStockHeroUrl(url: string): boolean {

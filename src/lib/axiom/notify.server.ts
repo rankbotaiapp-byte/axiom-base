@@ -18,6 +18,7 @@ import {
   type NotifyShopResult,
 } from "./notify-dispatch";
 import { resolvePublicAppOrigin } from "./public-app-url";
+import type { ShopNotice } from "./types";
 
 export { twilioSmsFailureDetail } from "./notify-twilio";
 
@@ -773,6 +774,24 @@ export async function notifyBookingParties(input: BookingNoticeInput) {
     const shopPhone = alerts.phone ? toE164(alerts.phone) : null;
     const staff = await loadStaffContact(input.shopId, input.employeeId);
     const staffPhone = staff?.phone ? toE164(staff.phone) : null;
+    const { employeeSmsAllowed, pingEmployeeInbox } = await import("./employee-desk.server");
+    const smsOk =
+      staff?.phone &&
+      (await employeeSmsAllowed(input.shopId, input.employeeId, staff.phone));
+    const inboxKind: ShopNotice["kind"] =
+      copy.kind === "booking_paid" ||
+      copy.kind === "booking_confirmed" ||
+      copy.kind === "booking_request" ||
+      copy.kind === "inquiry"
+        ? copy.kind
+        : "booking_request";
+    await pingEmployeeInbox({
+      shopId: input.shopId,
+      employeeId: input.employeeId,
+      kind: inboxKind,
+      subject: copy.staff.subject,
+      body: copy.staff.body,
+    }).catch(() => undefined);
     if (staff) {
       await reach({
         shopId: input.shopId,
@@ -783,7 +802,7 @@ export async function notifyBookingParties(input: BookingNoticeInput) {
         notice: { kind: copy.kind, subject: copy.staff.subject, body: copy.staff.body },
         inboxDetail: "",
         skipEmail: !staff.email || staff.email === shopEmail,
-        skipSms: !staffPhone || staffPhone === shopPhone,
+        skipSms: !smsOk || !staffPhone || staffPhone === shopPhone,
       });
     }
 

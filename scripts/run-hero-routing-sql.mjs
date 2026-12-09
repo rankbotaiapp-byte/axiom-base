@@ -29,14 +29,19 @@ const STOCK_HERO_SQL = `
   or hero_image_url like '/media/electrical-default-hero%'
   or hero_image_url like '/media/electrical-hero-animation%'
   or hero_image_url like '/media/hvac-default-hero%'
+  or hero_image_url like '/media/hvac-default-hero-anmation%'
   or hero_image_url like '/media/hvac-hero-animation%'
+  or hero_image_url like '/media/auto-mechanic-default%'
   or hero_image_url like '/media/auto-repair-default%'
   or hero_image_url like '/media/fishing-default-hero%'
   or hero_image_url like '/media/fishing-hero%'
   or hero_image_url like '/media/hunting-guide-default%'
   or hero_image_url like '/media/hunting-hero%'
   or hero_image_url like '/media/barber-default%'
+  or hero_image_url like '/media/barber-default-hero-animation%'
   or hero_image_url like '/media/tattoo-default%'
+  or hero_image_url like '/media/tattoo-shop-default%'
+  or hero_image_url like '/media/beauty-salon-default%'
 `;
 
 const UNROUTED = `coalesce(nullif(btrim(hero_status), ''), '') = ''`;
@@ -51,6 +56,9 @@ const HAS_REAL_HERO_IMAGE = `
     and custom_hero_url not like '/media/axio-plumber-hero%'
     and custom_hero_url not like '/media/electrical-default-hero%'
     and custom_hero_url not like '/media/hvac-default-hero%'
+    and custom_hero_url not like '/media/hvac-default-hero-anmation%'
+    and custom_hero_url not like '/media/barber-default%'
+    and custom_hero_url not like '/media/barber-default-hero-animation%'
   )
 `;
 
@@ -94,17 +102,19 @@ const STEP2_SQL = `
       when p.niche in ('electrical', 'electrician') or p.trade_type ilike '%electric%'
         then '/media/electrical-hero-animation.mp4'
       when p.niche = 'hvac' or p.trade_type ilike '%hvac%' or p.trade_type ilike '%furnace%'
-        then '/media/hvac-hero-animation.mp4'
+        then '/media/hvac-default-hero-anmation.mp4'
       when p.niche in ('auto_repair', 'auto', 'mechanic') or p.trade_type ilike '%auto%' or p.trade_type ilike '%mechanic%'
-        then '/media/auto-repair-default.mp4'
+        then '/media/auto-mechanic-default-hero.mp4'
       when p.niche in ('fishing_guide', 'fishing') or p.trade_type ilike '%fish%'
         then '/media/fishing-default-hero.mp4'
       when p.niche in ('hunting_guide', 'hunting') or p.trade_type ilike '%hunt%'
         then '/media/hunting-guide-default.mp4'
       when p.niche = 'barber' or p.trade_type ilike '%barber%'
-        then '/media/barber-default.mp4'
+        then '/media/barber-default-hero-animation.mp4'
       when p.niche = 'tattoo' or p.trade_type ilike '%tattoo%'
-        then '/media/tattoo-default.mp4'
+        then '/media/tattoo-shop-default-hero.mp4'
+      when p.niche in ('beauty_salon', 'beauty-salon') or p.trade_type ilike '%beauty%' or p.trade_type ilike '%salon%'
+        then '/media/beauty-salon-default-hero.mp4'
       else '/media/axio-plumber-hero.mp4'
     end,
     visual_mode = case when coalesce(nullif(p.visual_mode, ''), '') = '' then 'sample_loop' else p.visual_mode end,

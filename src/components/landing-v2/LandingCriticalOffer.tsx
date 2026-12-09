@@ -1,3 +1,4 @@
+import { LandingCriticalAskDemo } from "@/components/landing-v2/LandingCriticalAskDemo";
 import { LandingCriticalThumbCta } from "@/components/landing-v2/LandingCriticalThumbCta";
 import {
   resolveLandingCriticalCtaLabel,
@@ -24,7 +25,7 @@ export function LandingCriticalOffer({
 }) {
   const business = decodeLeadName(first(query.b) || first(query.biz) || first(query.business));
   const city = decodeLeadName(first(query.city));
-  const trade = first(query.trade);
+  const trade = first(query.trade) || first(query.niche);
   const headline = resolveLandingCriticalHeadline({
     trade,
     businessName: business,
@@ -38,19 +39,24 @@ export function LandingCriticalOffer({
         data-ux-audit="landing-critical"
         className="relative z-[100] w-full shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))]"
       >
-        <div className="mx-auto w-full max-w-7xl px-4 pb-3 text-center sm:px-6 md:py-4">
-          <h1 className="mx-auto max-w-4xl text-balance text-[1.2rem] font-extrabold leading-snug tracking-tight text-white sm:text-[1.35rem] md:text-2xl md:leading-tight">
-            {headline}
-          </h1>
-          <p
-            className="mx-auto mt-2 max-w-3xl text-pretty text-sm leading-snug text-[#b6bec7] sm:text-[15px]"
-            data-ux-audit="landing-pricing"
-          >
-            <strong className="font-bold text-[#FFE500]">$1 for 14 days</strong>
-            {business ? "" : " on your storefront"} — or until Axiom books your first real job. Then{" "}
-            <strong className="text-white">$150/mo flat</strong> or <strong className="text-white">$1,500 lifetime</strong>.
-            Cancel anytime in Admin Billing.
-          </p>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pb-3 sm:px-6 md:py-4">
+          <div className="flex flex-wrap items-start justify-center gap-3 sm:gap-4">
+            <div className="min-w-0 flex-1 text-center">
+              <h1 className="mx-auto max-w-4xl text-balance text-[1.2rem] font-extrabold leading-snug tracking-tight text-white sm:text-[1.35rem] md:text-2xl md:leading-tight">
+                {headline}
+              </h1>
+              <p
+                className="mx-auto mt-2 max-w-3xl text-pretty text-sm leading-snug text-[#b6bec7] sm:text-[15px]"
+                data-ux-audit="landing-pricing"
+              >
+                <strong className="font-bold text-[#FFE500]">$1 for 14 days</strong>
+                {business ? "" : " on your storefront"} — or until Axiom books your first real job. Then{" "}
+                <strong className="text-white">$150/mo flat</strong> or{" "}
+                <strong className="text-white">$1,500 lifetime</strong>. Cancel anytime in Admin Billing.
+              </p>
+            </div>
+            <LandingCriticalAskDemo />
+          </div>
         </div>
       </header>
       <LandingCriticalThumbCta label={ctaLabel} />

@@ -97,6 +97,7 @@ describe("verified 21-loop catalog", () => {
     assert.equal(catalogByFilm("infrastructure-hero-animation.mp4")?.id, "contractor");
     assert.equal(catalogByFilm("welding-hero-animation.mp4")?.id, "machining");
     assert.equal(catalogFilmUrl("personal-trainer"), "/media/studio-cyan-fog-loop.mp4");
+    assert.equal(tradeLoopUrl("beauty-salon"), "/media/beauty-salon-default-hero.mp4");
     assert.equal(catalogFilmUrl("beauty-salon"), "/media/studio-cyan-fog-loop.mp4");
     assert.equal(catalogByFilm("physical-trainer-hero-animation.mp4")?.id, "personal-trainer");
     assert.equal(catalogByFilm("silver-orb-hero-animation.mp4")?.id, "beauty-salon");

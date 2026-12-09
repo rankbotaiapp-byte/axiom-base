@@ -24,12 +24,12 @@
     "secondaryCtaLabel": "Dispatch now",
     "media": {
       "kind": "loop-video",
-      "posterUrl": "/media/tattoo-default-hero.jpg",
-      "videoUrl": "/media/tattoo-default.mp4",
+      "posterUrl": "/media/tattoo-shop-default-hero.png",
+      "videoUrl": "/media/tattoo-shop-default-hero.mp4",
       "alt": "Audit Tattoo Co storefront",
       "focalPoint": {
-        "x": 50,
-        "y": 46
+        "x": 60,
+        "y": 50
       }
     }
   },
@@ -67,8 +67,8 @@
       "id": "proof",
       "title": "Job proof",
       "summary": "Swap these stills for a real before and after in Studio.",
-      "beforeUrl": "/media/tattoo-default-hero.jpg",
-      "afterUrl": "/media/tattoo-default-hero.jpg"
+      "beforeUrl": "/media/tattoo-shop-default-hero.png",
+      "afterUrl": "/media/tattoo-shop-default-hero.png"
     }
   ],
   "testimonials": [],

@@ -3,9 +3,17 @@
 export const PRICING_TYPES = ["flat", "deposit", "package", "tiered"] as const;
 export type MerchantPricingType = (typeof PRICING_TYPES)[number];
 export const COLLECTION_MODES = ["online", "in_person"] as const;
-/** Platform take on online due-now. 1.5% = 150 bps. Gear Guardian LLC. */
-export const GEAR_GUARDIAN_FEE_PERCENT = 1.5;
-export const GEAR_GUARDIAN_BPS = Math.round(GEAR_GUARDIAN_FEE_PERCENT * 100);
+/** Platform take on online due-now (Gear Guardian LLC). Override with `AXIOM_PLATFORM_FEE_BPS` (150 = 1.5%). */
+function readPlatformFeeBps(): number {
+  const raw = process.env.AXIOM_PLATFORM_FEE_BPS;
+  if (raw == null || String(raw).trim() === "") return 150;
+  const parsed = Number.parseInt(String(raw).trim(), 10);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10_000) return 150;
+  return parsed;
+}
+
+export const GEAR_GUARDIAN_BPS = readPlatformFeeBps();
+export const GEAR_GUARDIAN_FEE_PERCENT = GEAR_GUARDIAN_BPS / 100;
 
 export function gearGuardianFeeCents(dueNowCents: number): number {
   const due = Math.max(0, Math.round(dueNowCents));

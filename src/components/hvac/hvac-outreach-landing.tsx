@@ -15,6 +15,7 @@ import {
   hvacVanOverlayStyle,
 } from "@/lib/axiom/niche-default-heroes";
 import { HvacHero } from "./HvacHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./hvac-outreach.css";
 
 export function HvacOutreachLive({
@@ -55,6 +56,7 @@ export function HvacOutreachLive({
         unlockLabel={HVAC_UNLOCK_CTA}
       />
       <HvacHero {...hero} />
+      <OutreachProofOfWorkGallery niche="hvac" city={tenant.city} bookHref="#book" />
     </div>
   );
 }

@@ -36,8 +36,8 @@ test("plumber-facing landing and desk copy stays in plain English", () => {
   const hero = src("src/components/axiom-landing/Hero.tsx");
   assert.match(hero, /24\/7|booking|missed-call|after-hours/i);
 
-  assert.match(PLUMBING_OUTREACH_TEMPLATES.text, /\$1 trial|24\/7/);
-  assert.match(PLUMBING_OUTREACH_TEMPLATES.emailBody, /\$1 trial|AI booking/i);
+  assert.match(PLUMBING_OUTREACH_TEMPLATES.text, /Eric here|24\/7/);
+  assert.match(PLUMBING_OUTREACH_TEMPLATES.emailBody, /Want me to send the link over\?/);
   assert.match(SMS_DRIP_STEPS[0]?.template ?? "", /storefront|preview|booking page/i);
   assert.match(DEFAULT_COMPETITOR_LAND_GRAB.subhead, /24\/7|booking|text-back/i);
   assert.match(DEFAULT_PLUMBING_STOREFRONT.geo.subhead, /missed-call recovery/);

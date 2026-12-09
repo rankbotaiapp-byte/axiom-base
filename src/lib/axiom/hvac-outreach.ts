@@ -11,9 +11,10 @@ export type { OutreachTenant };
 export const HVAC_GENERIC_NAME = "YOUR HVAC CO.";
 export const HVAC_UNLOCK_CTA = "$1 14-Day Trial";
 
-export const HVAC_HERO_LOOP = "/media/hvac-hero-animation.mp4";
-export const HVAC_HERO_POSTER = "/media/hvac-default-hero.jpg";
-export const HVAC_HERO_LOOP_FALLBACK = "";
+export const HVAC_HERO_LOOP = "/media/hvac-default-hero-anmation.mp4";
+export const HVAC_HERO_POSTER = "/media/hvac-default-hero-anmation.png";
+export const HVAC_HERO_LOOP_FALLBACK = "/media/hvac-hero-animation.mp4";
+export const HVAC_HERO_POSTER_FALLBACK = "/media/hvac-default-hero.jpg";
 
 export function isHvacCampaign(value?: string | null): boolean {
   const v = (value ?? "").trim().toLowerCase();

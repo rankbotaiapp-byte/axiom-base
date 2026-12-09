@@ -57,6 +57,8 @@ export function ConciergeHost(props: ConciergeHostProps) {
   }, [params]);
 
   if (!active || !ready || !switches.concierge_widget) return null;
+  /* Home `/` uses the fixed top-bar ASK AXIOM control — skip the duplicate bottom-right pill. */
+  if (home) return null;
 
   return (
     <AxiomConciergeWidget

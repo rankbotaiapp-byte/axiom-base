@@ -11,10 +11,12 @@ export type { OutreachTenant };
 export const TATTOO_GENERIC_NAME = "YOUR INK STUDIO";
 export const TATTOO_UNLOCK_CTA = "$1 14-Day Trial / First Booked Session";
 
-export const TATTOO_DEFAULT_HERO_LOOP = "/media/tattoo-default.mp4";
-export const TATTOO_DEFAULT_HERO_POSTER = "/media/tattoo-default-hero.jpg";
-export const TATTOO_DEFAULT_HERO_LOOP_FALLBACK = "";
-export const TATTOO_DEFAULT_HERO_POSTER_FALLBACK = TATTOO_DEFAULT_HERO_POSTER;
+export const TATTOO_LEGACY_HERO_LOOP = "/media/tattoo-default.mp4";
+export const TATTOO_LEGACY_HERO_POSTER = "/media/tattoo-default-hero.jpg";
+export const TATTOO_DEFAULT_HERO_LOOP = "/media/tattoo-shop-default-hero.mp4";
+export const TATTOO_DEFAULT_HERO_POSTER = "/media/tattoo-shop-default-hero.png";
+export const TATTOO_DEFAULT_HERO_LOOP_FALLBACK = TATTOO_LEGACY_HERO_LOOP;
+export const TATTOO_DEFAULT_HERO_POSTER_FALLBACK = TATTOO_LEGACY_HERO_POSTER;
 
 export function isTattooCampaign(value?: string | null): boolean {
   const v = (value ?? "").trim().toLowerCase();
@@ -39,7 +41,8 @@ export function isTattooCampaign(value?: string | null): boolean {
     v.includes("ink-studio") ||
     v.includes("ink_studio") ||
     (v.includes("tattoo") && !v.includes("taxidermy")) ||
-    v.includes("tattoo-default")
+    v.includes("tattoo-default") ||
+    v.includes("tattoo-shop-default")
   );
 }
 

@@ -20,6 +20,7 @@ import {
   nicheDefaultHeroConfig,
   nicheSignOverlayStyle,
 } from "./niche-default-heroes.ts";
+import { normalizeLandingCriticalTrade } from "./landing-critical-offer.ts";
 import { isPlumbingCampaign } from "./plumber-outreach.ts";
 
 export { isHvacCampaign };
@@ -320,30 +321,26 @@ export function electricalLandingPreviewPath(lead: LandingPreviewInput): string 
   return `${url.pathname}${url.search}`;
 }
 
-/** Personalized plumber carousel or electrical `/t` outreach preview. */
+/**
+ * Production outreach + trickle links: unified `/` carousel with deep-linked trade, shop, and city.
+ * `https://rankbotapp.com/?niche=plumbing&biz=…&city=…`
+ */
 export function landingPreviewPath(lead: LandingPreviewInput): string {
-  const trade = (lead.trade ?? "").trim();
-  if (isHvacCampaign(trade)) return hvacLandingPreviewPath(lead);
-  if (isAutoRepairCampaign(trade)) return autoRepairLandingPreviewPath(lead);
-  if (isFishingGuideCampaign(trade)) return fishingGuideLandingPreviewPath(lead);
-  if (isHuntingGuideCampaign(trade)) return huntingGuideLandingPreviewPath(lead);
-  if (isBarberCampaign(trade)) return barberLandingPreviewPath(lead);
-  if (isTattooCampaign(trade)) return tattooLandingPreviewPath(lead);
-  if (isElectricalCampaign(trade)) return electricalLandingPreviewPath(lead);
+  const niche = normalizeLandingCriticalTrade(lead.trade ?? "plumbing");
   const params = new URLSearchParams();
+  params.set("niche", niche);
   const leadId = parseLeadId(lead.leadId);
   if (leadId) params.set("lead_id", leadId);
   const business = (lead.businessName ?? "").trim().slice(0, 80);
   const slug = (lead.leadSlug ?? "").trim().slice(0, 64);
-  if (business) params.set("b", business);
-  else if (slug) params.set("b", slug);
+  if (business) params.set("biz", business);
+  else if (slug) params.set("biz", slug);
   const phone = (lead.phone ?? "").trim().slice(0, 40);
   if (phone) params.set("phone", phone);
   const city = (lead.city ?? "").trim().slice(0, 80);
   if (city) params.set("city", city);
   const email = (lead.email ?? "").trim().slice(0, 120);
   if (email) params.set("email", email);
-  params.set("trade", "plumbing");
   return `/?${params.toString()}`;
 }
 

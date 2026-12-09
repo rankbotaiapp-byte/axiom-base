@@ -3,6 +3,10 @@ import { barberCampaignPath, isBarberCampaign } from "./barber-outreach.ts";
 import { electricianCampaignPath, isElectricalCampaign } from "./electrician-outreach.ts";
 import { landingPreviewPath } from "./landing-preview.ts";
 import { isPlumbingCampaign } from "./plumber-outreach.ts";
+import {
+  outreachBusinessDisplay,
+  scrubUnresolvedOutreachPlaceholders,
+} from "./outreach-addressing.ts";
 import { sanitizeAccent, sanitizeContactLine, sanitizeLogoUrl } from "./prospect-brand.ts";
 
 /** Saved on the visitor's browser until onboarding claims the business. */
@@ -140,9 +144,9 @@ export const OUTREACH_STRATEGIES = [
     label: "Done-For-You Hook",
     line: "The booking page is already built. They only claim it.",
     text: "{owner} — {business} has {website}. A {trade} booking page for {city} is already built. $1 unlocks it for 14 days, then $150/mo flat — or Founder's Lifetime at $1,500.\nPreview: {url}\nEric explains the offer: {video}\nThumb: {video_thumb}",
-    emailSubject: "{owner}, the {business} page is already live — $1 unlock",
+    emailSubject: "{business} — your booking page is already live ($1 unlock)",
     emailBody:
-      "Hi {owner},\n\n{business} has {website}. The {trade} page for {city} is built, ahead of the other shops in {county}. Reviews on file: {reviews}.\n\n$1 unlocks it for 14 days, then $150/mo flat — or lock Founder's Lifetime Access for $1,500 once.\n\nYour pre-built storefront preview:\n{url}\n\nWatch Eric explain the offer (thumbnail {video_thumb}):\n{video}\n\nAsk Eric greets {business} on that page. Once you open it, the page is yours.",
+      "Hey {business} team,\n\n{business} has {website}. The {trade} page for {city} is built, ahead of the other shops in {county}. Reviews on file: {reviews}.\n\n$1 unlocks it for 14 days, then $150/mo flat — or lock Founder's Lifetime Access for $1,500 once.\n\nYour pre-built storefront preview:\n{url}\n\nWatch Eric explain the offer (thumbnail {video_thumb}):\n{video}\n\nAsk Eric greets {business} on that page. Once you open it, the page is yours.",
   },
   {
     id: "missed-calls",
@@ -151,7 +155,7 @@ export const OUTREACH_STRATEGIES = [
     text: "{owner}, calls to the {line} at {business} go quiet mid-appointment. Your {trade} page in {city} takes the request.\nPreview: {url}\n$1 unlock offer (Eric): {video}",
     emailSubject: "The {line} at {business} didn't pick up — $1 unlock",
     emailBody:
-      "Hi {owner},\n\nWhile you're with a client, the {line} at {business} goes to voicemail and that {trade} job walks to the next shop in {county}.\n\nThis page takes the booking instead:\n{url}\n\nEric on the $1 unlock (14 days, then $150/mo):\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. They pick a time. You see it when you're free.",
+      "Hey {business} team,\n\nWhile you're with a client, the {line} at {business} goes to voicemail and that {trade} job walks to the next shop in {county}.\n\nThis page takes the booking instead:\n{url}\n\nEric on the $1 unlock (14 days, then $150/mo):\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. They pick a time. You see it when you're free.",
   },
   {
     id: "competitor-edge",
@@ -160,7 +164,7 @@ export const OUTREACH_STRATEGIES = [
     text: "{owner} — other {trade} shops in {county} are taking the online book. {business} is listed with {reviews} and {website}.\nPreview: {url}\nEric · $1 unlock: {video}",
     emailSubject: "{county} shops are ahead of {business} — $1 unlock",
     emailBody:
-      "Hi {owner},\n\nPeople in {county} already book {trade} work without calling. {business} is listed with {reviews} and {website}.\n\nYour page is ready:\n{url}\n\nFounder video — the $1 unlock offer:\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. Open it and the link is yours.",
+      "Hey {business} team,\n\nPeople in {county} already book {trade} work without calling. {business} is listed with {reviews} and {website}.\n\nYour page is ready:\n{url}\n\nFounder video — the $1 unlock offer:\n{video}\nThumbnail: {video_thumb}\n\nAsk Eric greets {business} on that page. Open it and the link is yours.",
   },
 ] as const;
 
@@ -252,7 +256,7 @@ export function outreachPublicTokens(facts: PublicLead, business: string) {
     facts.hasWebsite == null ? "no website listed" : facts.hasWebsite ? "a website already up" : "no website";
   const line = facts.phoneLine === "mobile" ? "mobile" : facts.phoneLine === "landline" ? "landline" : "listed number";
   return {
-    owner: facts.contactName || business || "{owner}",
+    owner: facts.contactName || outreachBusinessDisplay(business) || "there",
     reviews,
     website,
     line,
@@ -378,8 +382,10 @@ export function renderOutreachMessage(
     .replaceAll("{video}", video)
     .replaceAll("{video_thumb}", videoThumb)
     .replaceAll("{{video}}", video)
-    .replaceAll("{{video_thumb}}", videoThumb);
-  return filled;
+    .replaceAll("{{video_thumb}}", videoThumb)
+    .replaceAll("{businessName}", lead.business)
+    .replaceAll("{{businessName}}", lead.business);
+  return scrubUnresolvedOutreachPlaceholders(filled);
 }
 
 export function packOutreachPackage(draft: {
@@ -446,14 +452,14 @@ export function followUpBody(
     return appendMessagingNotice(
       channel === "sms"
         ? "{owner} — {business} still has not opened the page. Other {trade} shops in {county} took the book. Listed with {reviews}.\n{url}"
-        : "{county} booked while {business} waited\n\nHi {owner},\n\nOther {trade} shops in {county} kept taking the online book. {business} is still listed with {reviews} and {website}, and the page has not been opened.\n\nThe proof is the link:\n{url}",
+        : "{county} booked while {business} waited\n\nHey {business} team,\n\nOther {trade} shops in {county} kept taking the online book. {business} is still listed with {reviews} and {website}, and the page has not been opened.\n\nThe proof is the link:\n{url}",
       channel,
     );
   }
   return appendMessagingNotice(
     channel === "sms"
       ? "{owner}, last note for {business}. The {city} page is pulled if it stays unclaimed.\n{url}"
-      : "Last call for the {business} page\n\nHi {owner},\n\nThis is the last note. The {trade} page for {city} comes off the book if {business} leaves it unclaimed.\n\n{url}",
+      : "Last call for the {business} page\n\nHey {business} team,\n\nThis is the last note. The {trade} page for {city} comes off the book if {business} leaves it unclaimed.\n\n{url}",
     channel,
   );
 }

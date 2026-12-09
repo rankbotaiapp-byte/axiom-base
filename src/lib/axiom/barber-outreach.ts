@@ -16,10 +16,10 @@ export const BARBER_HERO = "/media/hero-poster.jpg";
 export const BARBER_MASK = "/media/hero-poster.jpg";
 
 /** Dynamic outreach defaults — keep in sync with `niche-default-heroes.ts` (no import). */
-export const BARBER_DEFAULT_HERO_LOOP = "/media/barber-default.mp4";
-export const BARBER_DEFAULT_HERO_POSTER = "/media/barber-default-hero.jpg";
-export const BARBER_DEFAULT_HERO_LOOP_FALLBACK = "";
-export const BARBER_DEFAULT_HERO_POSTER_FALLBACK = BARBER_DEFAULT_HERO_POSTER;
+export const BARBER_DEFAULT_HERO_LOOP = "/media/barber-default-hero-animation.mp4";
+export const BARBER_DEFAULT_HERO_POSTER = "/media/barber-default-hero-animation.png";
+export const BARBER_DEFAULT_HERO_LOOP_FALLBACK = "/media/barber-default.mp4";
+export const BARBER_DEFAULT_HERO_POSTER_FALLBACK = "/media/barber-default-hero.jpg";
 
 export const BARBER_PLACEHOLDER_TEL = "+15415550142";
 

@@ -53,10 +53,12 @@ async function recordSmsFeedEvent(form: URLSearchParams, kind: "inbound" | "stat
     const { recordInteractionByDestination } = await import("@/lib/axiom/outreach-live-optimizer.server");
     if (kind === "inbound") {
       const body = form.get("Body") || "";
+      const eventType = feed.interactionFromInboundSms(body);
+      if (!eventType) return;
       await recordInteractionByDestination({
         channel: "sms",
         destination: form.get("From") || "",
-        eventType: feed.interactionFromInboundSms(body),
+        eventType,
         payloadSnippet: body,
       });
       return;

@@ -579,7 +579,7 @@ export function PlumberOutreachLanding({
         <span>Powered by Axiom · Gear Guardian LLC</span>
       </footer>
 
-      <OutreachCheckoutModal isOpen={checkout} onClose={closeCheckout} />
+      <OutreachCheckoutModal isOpen={checkout} onClose={closeCheckout} tenant={tenant} unlockLabel={config.ctas.trialLabel} />
     </div>
   );
 }

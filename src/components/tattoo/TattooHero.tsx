@@ -17,6 +17,7 @@ export function TattooHero(props: TattooHeroProps) {
   const [videoSrc, setVideoSrc] = useState(props.videoSrc);
   const [poster, setPoster] = useState(props.poster);
   const [showVideo, setShowVideo] = useState(Boolean(props.videoSrc));
+  const [videoReady, setVideoReady] = useState(false);
   const tel = liveCallHref(props.phone);
   const bookHref = props.secondaryCta.href || "#book";
   const showPlaque = Boolean(props.plaqueBusinessLine?.trim() || props.plaquePhoneLine?.trim());
@@ -34,19 +35,23 @@ export function TattooHero(props: TattooHeroProps) {
         />
         {showVideo ? (
           <video
-            className="tt-loop"
+            className={`tt-loop${videoReady ? " is-ready" : ""}`}
             src={videoSrc}
             poster={poster}
             muted
             loop
             playsInline
             autoPlay
+            preload="metadata"
+            onCanPlay={() => setVideoReady(true)}
             onError={() => {
               if (TATTOO_DEFAULT_HERO_LOOP_FALLBACK && videoSrc !== TATTOO_DEFAULT_HERO_LOOP_FALLBACK) {
                 setVideoSrc(TATTOO_DEFAULT_HERO_LOOP_FALLBACK);
+                setVideoReady(false);
                 return;
               }
               setShowVideo(false);
+              setVideoReady(false);
             }}
           />
         ) : null}

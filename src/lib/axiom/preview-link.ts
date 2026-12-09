@@ -3,13 +3,13 @@ import { classifyTrade, nicheForLead } from "./directory.ts";
 import { funnelUrl } from "./funnel.ts";
 import { landingPreviewUrl } from "./landing-preview.ts";
 import { PRESENTATION_STYLES, type PresentationStyle } from "./intro.ts";
-import { autoRepairCampaignPath, isAutoRepairCampaign } from "./auto-repair-outreach.ts";
-import { fishingGuideCampaignPath, isFishingGuideCampaign } from "./fishing-guide-outreach.ts";
-import { huntingGuideCampaignPath, isHuntingGuideCampaign } from "./hunting-guide-outreach.ts";
-import { barberCampaignPath, isBarberCampaign } from "./barber-outreach.ts";
-import { isTattooCampaign, tattooCampaignPath } from "./tattoo-outreach.ts";
-import { electricianCampaignPath, isElectricalCampaign } from "./electrician-outreach.ts";
-import { hvacCampaignPath, isHvacCampaign } from "./hvac-outreach.ts";
+import { isAutoRepairCampaign } from "./auto-repair-outreach.ts";
+import { isFishingGuideCampaign } from "./fishing-guide-outreach.ts";
+import { isHuntingGuideCampaign } from "./hunting-guide-outreach.ts";
+import { isBarberCampaign } from "./barber-outreach.ts";
+import { isTattooCampaign } from "./tattoo-outreach.ts";
+import { isElectricalCampaign } from "./electrician-outreach.ts";
+import { isHvacCampaign } from "./hvac-outreach.ts";
 import { isPlumbingCampaign } from "./plumber-outreach.ts";
 import { HOME_REGION_COUNTIES } from "./regional-roster.ts";
 import { isShopNiche, type ShopNiche } from "./types.ts";
@@ -73,16 +73,32 @@ export type PreviewLead = {
 };
 
 /**
- * Personalized storefront. Plumbing outreach opens the production landing
- * carousel with the lead injected. Other trades stay on the Southern Oregon demo.
+ * Personalized outreach opens the production `/` carousel (`?niche=&biz=&city=`) for all live trades.
  */
 export function tenantPreviewUrl(origin: string, lead: PreviewLead): string | null {
   const business = lead.businessName.trim().slice(0, 80);
   if (!business) return null;
   const base = origin.trim().replace(/\/$/, "");
   if (!base) return null;
-  const tradeHint = `${lead.tradeType} ${lead.tradeLabel ?? ""} ${lead.trade ?? ""}`;
-  if (isPlumbingCampaign(tradeHint) || isPlumbingCampaign(lead.tradeType)) {
+  const tradeHint = `${lead.tradeType} ${lead.tradeLabel ?? ""} ${lead.trade ?? ""}`.trim();
+  const campaign =
+    isPlumbingCampaign(tradeHint) ||
+    isPlumbingCampaign(lead.tradeType) ||
+    isElectricalCampaign(tradeHint) ||
+    isElectricalCampaign(lead.tradeType) ||
+    isHvacCampaign(tradeHint) ||
+    isHvacCampaign(lead.tradeType) ||
+    isAutoRepairCampaign(tradeHint) ||
+    isAutoRepairCampaign(lead.tradeType) ||
+    isFishingGuideCampaign(tradeHint) ||
+    isFishingGuideCampaign(lead.tradeType) ||
+    isHuntingGuideCampaign(tradeHint) ||
+    isHuntingGuideCampaign(lead.tradeType) ||
+    isTattooCampaign(tradeHint) ||
+    isTattooCampaign(lead.tradeType) ||
+    isBarberCampaign(tradeHint) ||
+    isBarberCampaign(lead.tradeType);
+  if (campaign) {
     const url = new URL(
       landingPreviewUrl(base, {
         leadId: lead.leadId,
@@ -90,120 +106,13 @@ export function tenantPreviewUrl(origin: string, lead: PreviewLead): string | nu
         businessName: business,
         phone: lead.phone,
         city: lead.city,
+        trade: tradeHint || lead.tradeType || lead.trade,
       }),
     );
     const county = lead.county.trim();
     if (county) url.searchParams.set("county", county);
     if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isElectricalCampaign(tradeHint) || isElectricalCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "cascade-electric";
-    const url = new URL(electricianCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isHvacCampaign(tradeHint) || isHvacCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "rogue-hvac";
-    const url = new URL(hvacCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isAutoRepairCampaign(tradeHint) || isAutoRepairCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "rogue-auto";
-    const url = new URL(autoRepairCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isFishingGuideCampaign(tradeHint) || isFishingGuideCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "rogue-river-guides";
-    const url = new URL(fishingGuideCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    const business = lead.businessName.trim().slice(0, 80);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isHuntingGuideCampaign(tradeHint) || isHuntingGuideCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "rogue-valley-outfitters";
-    const url = new URL(huntingGuideCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    const business = lead.businessName.trim().slice(0, 80);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isTattooCampaign(tradeHint) || isTattooCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "obsidian-ink";
-    const url = new URL(tattooCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    const business = lead.businessName.trim().slice(0, 80);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
-    return url.toString();
-  }
-  if (isBarberCampaign(tradeHint) || isBarberCampaign(lead.tradeType)) {
-    const slug = (lead.leadSlug ?? "").trim() || "rogue-valley-fades";
-    const url = new URL(barberCampaignPath(slug, { greet: true }), `${base}/`);
-    const leadId = (lead.leadId ?? "").trim();
-    if (leadId) url.searchParams.set("lead", leadId);
-    const county = lead.county.trim();
-    if (county) url.searchParams.set("county", county);
-    const city = (lead.city ?? "").trim().slice(0, 80);
-    if (city) url.searchParams.set("city", city);
-    const phone = (lead.phone ?? "").trim().slice(0, 40);
-    if (phone) url.searchParams.set("phone", phone);
-    const business = lead.businessName.trim().slice(0, 80);
-    if (business) url.searchParams.set("biz", business);
-    if (lead.stopToken) url.searchParams.set("t", lead.stopToken);
+    if (lead.greet) url.searchParams.set("greet", "1");
     return url.toString();
   }
   if (!isHomePreviewCounty(lead.county)) return null;
@@ -242,6 +151,7 @@ export function outreachDestination(origin: string, lead: PreviewLead & { leadSl
 export function bodyHasPreviewLink(body: string): boolean {
   return (
     (body.includes("/demo/") && body.includes("preview=true")) ||
+    /[?&]niche=(plumbing|electrical|hvac|barber|tattoo|auto_repair|fishing_guide|hunting_guide)/.test(body) ||
     /[?&]trade=plumbing/.test(body) ||
     /[?&]lead_id=/.test(body) ||
     /\/t\/[a-z0-9-]+\?[^ \n]*niche=(plumbing|electrical|barber)/.test(body)

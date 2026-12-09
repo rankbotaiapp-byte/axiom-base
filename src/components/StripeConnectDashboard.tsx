@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AXIOM_HUD_CYAN, AXIOM_VISUAL_LOCK } from "@/lib/axiom/visual-design";
+import { GEAR_GUARDIAN_BPS, GEAR_GUARDIAN_FEE_PERCENT } from "@/lib/axiom/merchant-pricing";
 
 void AXIOM_VISUAL_LOCK;
 
@@ -127,11 +129,14 @@ export default function StripeConnectDashboard({
             Stripe Connect · Express
           </p>
           <h2 id="stripe-connect-title" className="mt-1 font-display text-2xl text-white">
-            Merchant payouts
+            Get Paid &amp; Tap to Pay
           </h2>
           <p className="mt-2 text-sm text-white/55">
-            Link a bank account, check payout standing, and review recent booking charges. Online
-            bookings take a 1.5% platform fee via <code className="text-white/70">application_fee_amount</code>.
+            Connect Express for deposits on <code className="text-white/70">/t/[slug]</code> bookings, SMS payment
+            links after jobs, and mobile quick charge. Gear Guardian routes{" "}
+            {GEAR_GUARDIAN_FEE_PERCENT}% ({GEAR_GUARDIAN_BPS} bps) on every connected card payment via{" "}
+            <code className="text-white/70">application_fee_amount</code> (set{" "}
+            <code className="text-white/70">AXIOM_PLATFORM_FEE_BPS</code> to adjust).
           </p>
         </header>
 
@@ -151,6 +156,30 @@ export default function StripeConnectDashboard({
         </div>
 
         {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#00f2fe]/25 bg-[#00f2fe]/5 px-4 py-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#00f2fe]/80">Online deposits</p>
+            <p className="mt-2 text-sm text-white/70">
+              Booking &amp; quote checkouts on your storefront use destination charges with the platform fee stamped
+              automatically.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#FFE500]/25 bg-[#FFE500]/5 px-4 py-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#FFE500]/90">Field payments</p>
+            <p className="mt-2 text-sm text-white/70">
+              Open quick charge on your phone or text a one-tap Stripe link when the truck rolls.
+            </p>
+            {!readonly && shopSlug ? (
+              <Link
+                href={`/${shopSlug}/admin/charge`}
+                className="mt-3 inline-flex min-h-10 items-center rounded-full border border-[#FFE500]/40 px-4 text-sm font-semibold text-[#FFE500]"
+              >
+                Tap to Pay / Quick charge
+              </Link>
+            ) : null}
+          </div>
+        </div>
 
         {!readonly ? (
           <div className="flex flex-wrap gap-2">

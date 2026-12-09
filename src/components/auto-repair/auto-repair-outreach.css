@@ -23,10 +23,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
+  object-position: 60% center;
+}
+
+.ar-poster {
+  z-index: 0;
 }
 
 .ar-loop {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.ar-loop.is-ready {
   opacity: 0.38;
 }
 

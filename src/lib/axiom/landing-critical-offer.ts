@@ -9,6 +9,7 @@ export const LANDING_CRITICAL_TRADES = [
   "tattoo",
   "fishing_guide",
   "hunting_guide",
+  "beauty_salon",
 ] as const;
 
 export type LandingCriticalTrade = (typeof LANDING_CRITICAL_TRADES)[number];
@@ -42,6 +43,10 @@ const TRADE_ALIASES: Record<string, LandingCriticalTrade> = {
   hunting: "hunting_guide",
   outfitter: "hunting_guide",
   "guided-hunting": "hunting_guide",
+  beauty_salon: "beauty_salon",
+  "beauty-salon": "beauty_salon",
+  salon: "beauty_salon",
+  beauty: "beauty_salon",
 };
 
 /** Anonymous / no-business headline for each trade. */
@@ -54,6 +59,7 @@ export const LANDING_CRITICAL_ANONYMOUS_HEADLINE: Record<LandingCriticalTrade, s
   tattoo: "Lock in sessions & deposits — Axiom books while you're tattooing",
   fishing_guide: "Lock in charter dates & deposits — Axiom books while you're on the water",
   hunting_guide: "Lock in hunt dates & deposits — Axiom books while you're in the field",
+  beauty_salon: "Fill open chairs automatically — Axiom books while you're behind the chair",
 };
 
 /** Personalized tail after `Business · City —`. */
@@ -66,6 +72,7 @@ export const LANDING_CRITICAL_LEAD_SUFFIX: Record<LandingCriticalTrade, string> 
   tattoo: "Lock in sessions & deposits — Axiom books while you're tattooing",
   fishing_guide: "Lock in charter dates & deposits — Axiom books while you're on the water",
   hunting_guide: "Lock in hunt dates & deposits — Axiom books while you're in the field",
+  beauty_salon: "Fill open chairs automatically — Axiom books while you're behind the chair",
 };
 
 export function normalizeLandingCriticalTrade(trade: string | undefined | null): LandingCriticalTrade {
@@ -93,5 +100,5 @@ export function resolveLandingCriticalHeadline(args: {
 
 export function resolveLandingCriticalCtaLabel(businessName?: string): string {
   const business = (businessName ?? "").trim();
-  return business ? `Claim ${business} for $1` : "Unlock for $1 — 14 days";
+  return business ? `Start ${business} for $1` : "Start my $1 preview";
 }

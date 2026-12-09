@@ -24,12 +24,12 @@
     "secondaryCtaLabel": "Dispatch now",
     "media": {
       "kind": "loop-video",
-      "posterUrl": "/media/barber-default-hero.jpg",
-      "videoUrl": "/media/barber-default.mp4",
+      "posterUrl": "/media/barber-default-hero-animation.png",
+      "videoUrl": "/media/barber-default-hero-animation.mp4",
       "alt": "Audit Barber Co storefront",
       "focalPoint": {
         "x": 50,
-        "y": 46
+        "y": 50
       }
     }
   },
@@ -67,8 +67,8 @@
       "id": "proof",
       "title": "Job proof",
       "summary": "Swap these stills for a real before and after in Studio.",
-      "beforeUrl": "/media/barber-default-hero.jpg",
-      "afterUrl": "/media/barber-default-hero.jpg"
+      "beforeUrl": "/media/barber-default-hero-animation.png",
+      "afterUrl": "/media/barber-default-hero-animation.png"
     }
   ],
   "testimonials": [],

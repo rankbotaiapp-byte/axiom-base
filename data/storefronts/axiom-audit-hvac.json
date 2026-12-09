@@ -24,12 +24,12 @@
     "secondaryCtaLabel": "Dispatch now",
     "media": {
       "kind": "loop-video",
-      "posterUrl": "/media/hvac-default-hero.jpg",
-      "videoUrl": "/media/hvac-hero-animation.mp4",
+      "posterUrl": "/media/hvac-default-hero-anmation.png",
+      "videoUrl": "/media/hvac-default-hero-anmation.mp4",
       "alt": "Audit HVAC Co storefront",
       "focalPoint": {
-        "x": 50,
-        "y": 46
+        "x": 55,
+        "y": 50
       }
     }
   },
@@ -67,8 +67,8 @@
       "id": "proof",
       "title": "Job proof",
       "summary": "Swap these stills for a real before and after in Studio.",
-      "beforeUrl": "/media/hvac-default-hero.jpg",
-      "afterUrl": "/media/hvac-default-hero.jpg"
+      "beforeUrl": "/media/hvac-default-hero-anmation.png",
+      "afterUrl": "/media/hvac-default-hero-anmation.png"
     }
   ],
   "testimonials": [],

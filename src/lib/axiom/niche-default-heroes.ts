@@ -34,11 +34,16 @@ export type NicheOverlayPreset = {
 export const ELECTRICAL_DEFAULT_POSTER = "/media/electrical-default-hero.jpg";
 export const ELECTRICAL_DEFAULT_LOOP = "/media/electrical-hero-animation.mp4";
 
-export const HVAC_DEFAULT_POSTER = "/media/hvac-default-hero.jpg";
-export const HVAC_DEFAULT_LOOP = "/media/hvac-hero-animation.mp4";
+/** Legacy van / short loop (fallback when primary animation fails to load). */
+export const HVAC_LEGACY_POSTER = "/media/hvac-default-hero.jpg";
+export const HVAC_LEGACY_LOOP = "/media/hvac-hero-animation.mp4";
 
-export const AUTO_REPAIR_DEFAULT_POSTER = "/media/auto-repair-default-hero.jpg";
-export const AUTO_REPAIR_DEFAULT_LOOP = "/media/auto-repair-default.mp4";
+export const HVAC_DEFAULT_POSTER = "/media/hvac-default-hero-anmation.png";
+export const HVAC_DEFAULT_LOOP = "/media/hvac-default-hero-anmation.mp4";
+export const HVAC_DEFAULT_FOCAL = "55% center";
+
+export const AUTO_REPAIR_DEFAULT_POSTER = "/media/auto-mechanic-default-hero.jpg";
+export const AUTO_REPAIR_DEFAULT_LOOP = "/media/auto-mechanic-default-hero.mp4";
 
 export const FISHING_GUIDE_DEFAULT_POSTER = "/media/fishing-default-hero.jpg";
 export const FISHING_GUIDE_DEFAULT_LOOP = "/media/fishing-default-hero.mp4";
@@ -46,11 +51,22 @@ export const FISHING_GUIDE_DEFAULT_LOOP = "/media/fishing-default-hero.mp4";
 export const HUNTING_GUIDE_DEFAULT_POSTER = "/media/hunting-guide-default.jpg";
 export const HUNTING_GUIDE_DEFAULT_LOOP = "/media/hunting-guide-default.mp4";
 
-export const BARBER_DEFAULT_POSTER = "/media/barber-default-hero.jpg";
-export const BARBER_DEFAULT_LOOP = "/media/barber-default.mp4";
+/** Legacy gold / short barber loops (fallback when primary animation fails). */
+export const BARBER_LEGACY_POSTER = "/media/barber-default-hero.jpg";
+export const BARBER_LEGACY_LOOP = "/media/barber-default.mp4";
 
-export const TATTOO_DEFAULT_POSTER = "/media/tattoo-default-hero.jpg";
-export const TATTOO_DEFAULT_LOOP = "/media/tattoo-default.mp4";
+export const BARBER_DEFAULT_POSTER = "/media/barber-default-hero-animation.png";
+export const BARBER_DEFAULT_LOOP = "/media/barber-default-hero-animation.mp4";
+export const BARBER_DEFAULT_FOCAL = "center center";
+
+/** Legacy tattoo stock (still treated as Axiom default in lead routing). */
+export const TATTOO_LEGACY_POSTER = "/media/tattoo-default-hero.jpg";
+export const TATTOO_LEGACY_LOOP = "/media/tattoo-default.mp4";
+export const TATTOO_DEFAULT_POSTER = "/media/tattoo-shop-default-hero.png";
+export const TATTOO_DEFAULT_LOOP = "/media/tattoo-shop-default-hero.mp4";
+
+export const BEAUTY_SALON_DEFAULT_POSTER = "/media/beauty-salon-default-hero-image.png";
+export const BEAUTY_SALON_DEFAULT_LOOP = "/media/beauty-salon-default-hero.mp4";
 
 /** Sign overlays sync to `HvacHero` video `currentTime` (poster-only = lit immediately). */
 export const HVAC_OVERLAY_ILLUMINATE_SEC = 7.8;
@@ -184,6 +200,16 @@ const TATTOO_HERO_PRESET: Partial<NicheDefaultHeroConfig> = {
   },
 };
 
+const BEAUTY_SALON_HERO_PRESET: Partial<NicheDefaultHeroConfig> = {
+  videoUrl: BEAUTY_SALON_DEFAULT_LOOP,
+  posterUrl: BEAUTY_SALON_DEFAULT_POSTER,
+  plumbingNightDemo: false,
+  overlay: {
+    sign: { top: "0", left: "0", width: "0", fontScale: "1px" },
+    van: { bottom: "0", left: "0", width: "0", showPhone: false },
+  },
+};
+
 const GLOBAL_FALLBACK: NicheDefaultHeroConfig = {
   nicheKey: "plumbing",
   label: "Emergency plumbing",
@@ -238,6 +264,8 @@ const PRESETS: Record<string, Partial<NicheDefaultHeroConfig>> = {
   tattoo_studio: TATTOO_HERO_PRESET,
   tattoo_parlor: TATTOO_HERO_PRESET,
   ink_studio: TATTOO_HERO_PRESET,
+  beauty_salon: BEAUTY_SALON_HERO_PRESET,
+  hair_salon: BEAUTY_SALON_HERO_PRESET,
   auto: {
     videoUrl: AUTO_REPAIR_DEFAULT_LOOP,
     posterUrl: AUTO_REPAIR_DEFAULT_POSTER,
@@ -300,8 +328,9 @@ export function nicheDefaultHeroConfig(tradeType: string, tradeLabel = ""): Nich
   ) {
     posterUrl = ELECTRICAL_DEFAULT_POSTER;
   }
-  if (key === "hvac" && videoUrl === HVAC_DEFAULT_LOOP) {
-    posterUrl = HVAC_DEFAULT_POSTER;
+  if (key === "hvac") {
+    if (videoUrl === HVAC_DEFAULT_LOOP) posterUrl = HVAC_DEFAULT_POSTER;
+    else if (videoUrl === HVAC_LEGACY_LOOP) posterUrl = HVAC_LEGACY_POSTER;
   }
   if (
     (key === "auto" || key === "auto_repair" || key === "mechanic") &&
@@ -328,14 +357,9 @@ export function nicheDefaultHeroConfig(tradeType: string, tradeLabel = ""): Nich
   ) {
     posterUrl = HUNTING_GUIDE_DEFAULT_POSTER;
   }
-  if (
-    (key === "barber" ||
-      key === "barbershop" ||
-      key === "barber_shop" ||
-      key === "mens_grooming") &&
-    videoUrl === BARBER_DEFAULT_LOOP
-  ) {
-    posterUrl = BARBER_DEFAULT_POSTER;
+  if (key === "barber" || key === "barbershop" || key === "barber_shop" || key === "mens_grooming") {
+    if (videoUrl === BARBER_DEFAULT_LOOP) posterUrl = BARBER_DEFAULT_POSTER;
+    else if (videoUrl === BARBER_LEGACY_LOOP) posterUrl = BARBER_LEGACY_POSTER;
   }
   if (
     (key === "tattoo" ||
@@ -343,9 +367,15 @@ export function nicheDefaultHeroConfig(tradeType: string, tradeLabel = ""): Nich
       key === "tattoo_studio" ||
       key === "tattoo_parlor" ||
       key === "ink_studio") &&
-    videoUrl === TATTOO_DEFAULT_LOOP
+    (videoUrl === TATTOO_DEFAULT_LOOP || videoUrl === TATTOO_LEGACY_LOOP)
   ) {
     posterUrl = TATTOO_DEFAULT_POSTER;
+  }
+  if (
+    (key === "beauty_salon" || key === "hair_salon") &&
+    videoUrl === BEAUTY_SALON_DEFAULT_LOOP
+  ) {
+    posterUrl = BEAUTY_SALON_DEFAULT_POSTER;
   }
   return {
     ...GLOBAL_FALLBACK,
@@ -478,6 +508,10 @@ export function barberPlaqueLettering(
 
 export function tattooDefaultHeroMedia(): { videoUrl: string; posterUrl: string } {
   return { videoUrl: TATTOO_DEFAULT_LOOP, posterUrl: TATTOO_DEFAULT_POSTER };
+}
+
+export function beautySalonDefaultHeroMedia(): { videoUrl: string; posterUrl: string } {
+  return { videoUrl: BEAUTY_SALON_DEFAULT_LOOP, posterUrl: BEAUTY_SALON_DEFAULT_POSTER };
 }
 
 /** Lower-left obsidian glass plaque on the mat zone. */

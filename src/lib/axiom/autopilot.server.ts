@@ -547,6 +547,7 @@ function messageFor(
       firstName: lead.contactName,
       niche,
       demoUrl: dripUrl || url,
+      leadId: lead.id || lead.leadSlug,
     });
     return {
       leadSlug: lead.leadSlug,
@@ -562,6 +563,7 @@ function messageFor(
     city: lead.city,
     niche,
     demoUrl: url,
+    leadId: lead.id || lead.leadSlug,
   });
   return {
     leadSlug: lead.leadSlug,
@@ -721,6 +723,7 @@ export async function dispatchAutopilot(request: Request): Promise<
             firstName: lead.contactName,
             niche,
             demoUrl: dripUrl,
+            leadId: lead.id || lead.leadSlug,
           };
           const body =
             item.step.offsetDays === 0
@@ -757,6 +760,7 @@ export async function dispatchAutopilot(request: Request): Promise<
             firstName: lead.contactName,
             niche,
             demoUrl: previewUrl,
+            leadId: lead.id || lead.leadSlug,
           };
           const roiFollowUp =
             step.day === 3

@@ -292,6 +292,7 @@ $("trust").innerHTML = C.trust.map(() => `<div class="tile">${shield}<span></spa
 const qsHero = new URLSearchParams(location.search);
 const playMedia = qsHero.get("play") === "1";
 const posterCarousel = qsHero.get("poster") === "1" || qsHero.get("carousel") === "1";
+const hasCarouselHero = !!(qsHero.get("heroPoster") || qsHero.get("heroVideo"));
 /* Playback never starts here: ignite() owns it so the lights come on from 0.0s. */
 document.querySelectorAll("video").forEach((v) => { v.preload = playMedia || posterCarousel ? "auto" : "none"; });
 
@@ -510,8 +511,8 @@ window.AXIOM_SCENE = { set: applyScene, ignite, pulse, format: fmtPhone, tel: te
 renderScene();
 
 mq.addEventListener("change", () => { renderScene(); if (ignited) ignite(); });
-if (posterCarousel || playMedia) bootstrapHero();
-else {
+if ((posterCarousel || playMedia) && !hasCarouselHero) bootstrapHero();
+else if (!hasCarouselHero) {
   new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
     if (onScreen && !ignited) ignite(); else sync();
@@ -521,5 +522,6 @@ addEventListener("touchstart", sync, { once: true, passive: true });
 if (reduce) for (const v of Object.values(vids)) v.removeAttribute("autoplay");
 }
 </script>
+<script src="/demos/axiom-carousel-hero.js"></script>
 </body>
 </html>

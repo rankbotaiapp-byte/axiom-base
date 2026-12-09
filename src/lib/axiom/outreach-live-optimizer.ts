@@ -6,7 +6,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { AUTOPILOT_TIME_ZONE, isInsideAutopilotHours, isWeekendLocal, nextAutopilotOpen } from "./autopilot-limits.ts";
 import { isReserved555Number } from "./demand-radar.ts";
+import { renderEmergencyPlumbingEmail, renderEmergencyPlumbingSms } from "./emergency-plumbing-outreach.ts";
 import { finalizeOutreachBody, isMessagingOptOut } from "./legal-notices.ts";
+import { isPlumbingCampaign } from "./plumber-outreach.ts";
+import { isProspectHumanReply } from "./outreach-reply-classify.ts";
 
 export const INTERACTION_EVENT_TYPES = [
   "sent",
@@ -147,8 +150,8 @@ export function trickleWindowStatus(now: Date): TrickleWindowStatus {
     reason,
     nextOpenAt: next.toISOString(),
     label: open
-      ? "Window open · weekdays 9 AM–4 PM PT"
-      : `${reason === "weekend" ? "Weekend" : "Outside 9 AM–4 PM PT"} · sends hold until ${nextLabel} PT`,
+      ? "Window open · weekdays 8 AM–12 PM PT"
+      : `${reason === "weekend" ? "Weekend" : "Outside 8 AM–12 PM PT"} · sends hold until ${nextLabel} PT`,
   };
 }
 
@@ -368,9 +371,29 @@ export function renderTouch(
   variant: string,
   touch: 1 | 2 | 3,
   channel: "sms" | "email",
-  lead: { businessName: string },
+  lead: { businessName: string; firstName?: string; leadId?: string; niche?: string },
   url: string,
 ): TouchCopy {
+  const niche = lead.niche ?? "plumbing";
+  if (isPlumbingCampaign(niche)) {
+    const leadId = (lead.leadId ?? lead.businessName).trim();
+    if (channel === "sms" && touch === 1) {
+      const body = renderEmergencyPlumbingSms({
+        businessName: lead.businessName,
+        firstName: lead.firstName,
+        previewUrl: url,
+        leadId,
+      });
+      return { subject: "", body: finalizeOutreachBody(body, channel) };
+    }
+    const mail = renderEmergencyPlumbingEmail(touch, {
+      businessName: lead.businessName,
+      firstName: lead.firstName,
+      previewUrl: url,
+      leadId,
+    });
+    return { subject: mail.subject, body: finalizeOutreachBody(mail.text, channel) };
+  }
   const v = parseSequenceVariant(variant);
   const copy = TOUCH_COPY[v][touch](lead.businessName.trim().slice(0, 80), url);
   return { subject: copy.subject, body: finalizeOutreachBody(copy.body, channel) };
@@ -393,9 +416,10 @@ export function interactionFromTelemetry(eventType: string): InteractionEventTyp
   return null;
 }
 
-/** Inbound SMS from a prospect: STOP → unsubscribed, anything else → replied. */
-export function interactionFromInboundSms(body: string): InteractionEventType {
-  return isMessagingOptOut(body) ? "unsubscribed" : "replied";
+/** Inbound SMS: STOP → unsubscribed; human text → replied; autoresponders → null (no feed noise). */
+export function interactionFromInboundSms(body: string): InteractionEventType | null {
+  if (isMessagingOptOut(body)) return "unsubscribed";
+  return isProspectHumanReply(body) ? "replied" : null;
 }
 
 /** Funnel beacons that double as feed events. */

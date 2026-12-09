@@ -64,6 +64,7 @@ export function MasterCopilotBanner({
   onRefreshed,
   onUnlockMasterSession,
   refreshToken,
+  attentionOnly = false,
 }: {
   attached: boolean;
   guideMode: boolean;
@@ -72,6 +73,8 @@ export function MasterCopilotBanner({
   onRefreshed?: () => void;
   onUnlockMasterSession?: () => void;
   refreshToken?: number;
+  /** When true, only show action cards (or healthy banner) — no machine / human checklists. */
+  attentionOnly?: boolean;
 }) {
   const [queue, setQueue] = useState<MasterCopilotQueueItem[]>([]);
   const [verify, setVerify] = useState<VerifyResult | null>(null);
@@ -170,18 +173,32 @@ export function MasterCopilotBanner({
     onSpotlight(item.targetControlId);
   }
 
-  const top = queue.filter((row) => row.severity !== "healthy").slice(0, 3);
-  const healthy = queue.find((row) => row.severity === "healthy");
+  const issues = queue.filter((row) => row.severity !== "healthy");
+  const top = attentionOnly ? issues : issues.slice(0, 3);
 
   return (
-    <div className="mb-6 space-y-4" data-copilot-target="master-copilot-banner">
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#00ffcc]">Master co-pilot</p>
+    <div className={attentionOnly ? "space-y-4" : "mb-6 space-y-4"} data-copilot-target="master-copilot-banner">
+      {!attentionOnly ? (
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#00ffcc]">Master co-pilot</p>
+      ) : (
+        <h2 className="text-sm font-semibold text-white/90">Needs your attention</h2>
+      )}
 
-      {top.length === 0 && healthy ? (
-        <article className="rounded-2xl border border-[#00ffcc]/30 bg-[#050507]/95 p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]">Spotlight</p>
-          <h2 className="mt-1 text-lg font-semibold text-white">{healthy.title}</h2>
-          <p className="mt-2 text-sm text-white/55">{healthy.why}</p>
+      {top.length === 0 ? (
+        <article
+          className={`rounded-2xl border p-4 ${
+            attentionOnly ? "border-emerald-400/40 bg-emerald-400/10" : "border-[#00ffcc]/30 bg-[#050507]/95"
+          }`}
+        >
+          {attentionOnly ? (
+            <p className="text-sm font-medium text-emerald-200">All 7 accounts healthy • Nothing needs attention</p>
+          ) : (
+            <>
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]">Spotlight</p>
+              <h2 className="mt-1 text-lg font-semibold text-white">All systems nominal</h2>
+              <p className="mt-2 text-sm text-white/55">Guardrails and billing locks look good.</p>
+            </>
+          )}
         </article>
       ) : (
         top.map((item) => (
@@ -239,6 +256,7 @@ export function MasterCopilotBanner({
         ))
       )}
 
+      {attentionOnly ? null : (
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
           <MachineChecksHeader
@@ -306,6 +324,7 @@ export function MasterCopilotBanner({
           </ul>
         </div>
       </section>
+      )}
 
       {note ? <p className="font-mono text-[11px] text-white/50">{note}</p> : null}
     </div>

@@ -25,22 +25,26 @@ test("daily caps lock at 40 SMS per number and 80 emails per inbox", () => {
   assert.equal(evaluateDispatchGate({ now: mondayNoon, channel: "email", emailSentToday: 80 }).reason, "email_cap");
 });
 
-test("operating window is weekdays 9:00 AM–4:00 PM local and weekends are blocked", () => {
+test("operating window is weekdays 8:00 AM–12:00 PM local and weekends are blocked", () => {
+  const mondaySeven = new Date("2026-10-05T14:00:00.000Z");
   const mondayEight = new Date("2026-10-05T15:00:00.000Z");
   const mondayNine = new Date("2026-10-05T16:00:00.000Z");
-  const mondayFour = new Date("2026-10-05T23:00:00.000Z");
-  const mondayFourOhOne = new Date("2026-10-05T23:01:00.000Z");
+  const mondayNoon = new Date("2026-10-05T19:00:00.000Z");
+  const mondayOne = new Date("2026-10-05T20:01:00.000Z");
+  const fridayEleven = new Date("2026-10-09T18:00:00.000Z");
   const fridayThree = new Date("2026-10-09T22:00:00.000Z");
   const saturdayNoon = new Date("2026-10-10T19:00:00.000Z");
   const sundayMorning = new Date("2026-10-11T17:00:00.000Z");
 
-  assert.equal(isInsideAutopilotHours(mondayEight), false);
-  assert.equal(canDispatchNow({ now: mondayEight }), false);
-  assert.equal(evaluateDispatchGate({ now: mondayEight }).reason, "outside_window");
+  assert.equal(isInsideAutopilotHours(mondaySeven), false);
+  assert.equal(canDispatchNow({ now: mondaySeven }), false);
+  assert.equal(evaluateDispatchGate({ now: mondaySeven }).reason, "outside_window");
+  assert.equal(canDispatchNow({ now: mondayEight }), true);
   assert.equal(canDispatchNow({ now: mondayNine }), true);
-  assert.equal(canDispatchNow({ now: mondayFour }), true);
-  assert.equal(canDispatchNow({ now: mondayFourOhOne }), false);
-  assert.equal(canDispatchNow({ now: fridayThree }), true);
+  assert.equal(canDispatchNow({ now: mondayNoon }), true);
+  assert.equal(canDispatchNow({ now: mondayOne }), false);
+  assert.equal(canDispatchNow({ now: fridayEleven }), true);
+  assert.equal(canDispatchNow({ now: fridayThree }), false);
   assert.equal(isWeekendLocal(saturdayNoon), true);
   assert.equal(evaluateDispatchGate({ now: saturdayNoon }).reason, "weekend");
   assert.equal(evaluateDispatchGate({ now: sundayMorning }).reason, "weekend");
@@ -49,8 +53,8 @@ test("operating window is weekdays 9:00 AM–4:00 PM local and weekends are bloc
     evaluateDispatchGate({ now: sundayMorning, channel: "sms", purpose: "owner_ops" }).allowed,
     true,
   );
-  assert.equal(nextAutopilotOpen(mondayEight).toISOString(), "2026-10-05T16:00:00.000Z");
-  assert.equal(nextAutopilotOpen(saturdayNoon).toISOString(), "2026-10-12T16:00:00.000Z");
+  assert.equal(nextAutopilotOpen(mondaySeven).toISOString(), "2026-10-05T15:00:00.000Z");
+  assert.equal(nextAutopilotOpen(saturdayNoon).toISOString(), "2026-10-12T15:00:00.000Z");
 });
 
 test("trickle delay is a randomized 45–90 second gap between consecutive messages", () => {

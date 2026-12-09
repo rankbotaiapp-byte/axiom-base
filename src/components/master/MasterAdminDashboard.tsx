@@ -1,15 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActiveLeadsCard } from "@/components/axiom/cards/ActiveLeadsCard";
-import { MarginProtectionCard } from "@/components/axiom/cards/MarginProtectionCard";
 import { AxiomSpaceOrbitCanvas } from "@/components/axiom/AxiomSpaceOrbitCanvas";
 import { AXIOM_COMPACT_FAB_CLASS } from "@/components/AxiomChatDrawer";
-import { AxiomTelemetryProvider, useAxiomTelemetry } from "@/context/AxiomTelemetryContext";
 import { masterDeskError, masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { clearMasterSession } from "@/lib/axiom/master-session-client";
-import { DatasetBrowser } from "@/components/master/dataset-browser";
+import type { MasterTenant } from "@/lib/axiom/master-dashboard";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
 import { SocialTokenHealthStrip } from "@/components/master/SocialTokenHealthStrip";
@@ -24,99 +21,25 @@ import { PlatformGuardrailsCard } from "@/components/master/PlatformGuardrailsCa
 import { MasterCopilotBanner } from "@/components/master/MasterCopilotBanner";
 import { LiveTreasuryBar } from "@/components/master/LiveTreasuryBar";
 import { VendorRunwayStrip } from "@/components/master/VendorRunwayStrip";
+import { LiveOutreachOptimizer } from "@/components/master/LiveOutreachOptimizer";
+import { DatasetBrowser } from "@/components/master/dataset-browser";
+import { MarginProtectionCard } from "@/components/axiom/cards/MarginProtectionCard";
 import { PageVisibilityMediaGuard } from "@/components/PageVisibilityMediaGuard";
-import { useVisibleInterval } from "@/hooks/use-visible-interval";
-
-const GUIDE_MODE_KEY = "axiom_master_guide_mode_v1";
-
-const CREDIT_CENTS = 4;
-
-const NAV = [
-  { id: "command", label: "Command Center" },
-  { id: "queue", label: "Action Queue" },
-  { id: "studio", label: "Studio & Branding" },
-  { id: "leads", label: "Autopilot Leads" },
-  { id: "trials", label: "Stripe Trials ($1)" },
-  { id: "margin", label: "Margin Protection" },
-  { id: "growth", label: "Growth & Treasury" },
-  { id: "settings", label: "System Settings" },
-] as const;
-
-type SectionId = (typeof NAV)[number]["id"];
-
-type TenantRow = {
-  name: string;
-  slug: string;
-  niche: string;
-  subscriptionStatus: string;
-  mrrCents: number;
-};
-
-type DeskNumbers = {
-  trials: number;
-  leads: number;
-  credits: number;
-  creditCents: number;
-  states: { state: string; count: number }[];
-  tenants: TenantRow[];
-  note: string;
-  sessionError: string;
-};
-
-const EMPTY: DeskNumbers = {
-  trials: 0,
-  leads: 0,
-  credits: 0,
-  creditCents: 0,
-  states: [],
-  tenants: [],
-  note: "",
-  sessionError: "",
-};
-
-function money(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
-}
-
-function exposureOf(numbers: DeskNumbers) {
-  const revenueCents = numbers.trials * 100;
-  const creditCents = numbers.creditCents;
-  const covered = creditCents <= revenueCents;
-  const ratio = revenueCents === 0 ? (creditCents === 0 ? 0 : 1) : Math.min(1, creditCents / revenueCents);
-  return { revenueCents, creditCents, covered, ratio, netCents: revenueCents - creditCents };
-}
+import { MasterZone1HealthStrip } from "@/components/master/zones/MasterZone1HealthStrip";
+import { MasterZone3FunnelMonitor } from "@/components/master/zones/MasterZone3FunnelMonitor";
+import { MasterZone4NichePuller } from "@/components/master/zones/MasterZone4NichePuller";
+import { MasterAdvancedDiagnostics } from "@/components/master/zones/MasterAdvancedDiagnostics";
 
 export function MasterAdminDashboard() {
-  return (
-    <AxiomTelemetryProvider>
-      <MasterAdminDashboardInner />
-    </AxiomTelemetryProvider>
-  );
-}
-
-function MasterAdminDashboardInner() {
   const router = useRouter();
-  const telemetry = useAxiomTelemetry();
-  const [section, setSection] = useState<SectionId>("command");
-  const [numbers, setNumbers] = useState<DeskNumbers>(EMPTY);
-  const [pulseNote, setPulseNote] = useState("");
-  const [pulsing, setPulsing] = useState<"good" | "warning" | "alert" | null>(null);
-  const [guideMode, setGuideMode] = useState(true);
-  const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
+  const [tenants, setTenants] = useState<MasterTenant[]>([]);
   const [deskRefreshToken, setDeskRefreshToken] = useState(0);
   const [treasuryRefreshToken, setTreasuryRefreshToken] = useState(0);
   const [lockBusy, setLockBusy] = useState(false);
-  const sweep = "Standing by. A sweep stays a dry run unless outreach is live.";
+  const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
+  const [loadNote, setLoadNote] = useState("");
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(GUIDE_MODE_KEY);
-      if (raw === "0") setGuideMode(false);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const live = true;
 
   useEffect(() => {
     if (!spotlightTarget) return;
@@ -133,19 +56,36 @@ function MasterAdminDashboardInner() {
     };
   }, [spotlightTarget]);
 
-  function setGuideModePersist(on: boolean) {
-    setGuideMode(on);
-    try {
-      localStorage.setItem(GUIDE_MODE_KEY, on ? "1" : "0");
-    } catch {
-      /* ignore */
+  const loadTenants = useCallback(async () => {
+    const res = await masterDeskFetch("/api/master/tenants");
+    if (res.status === 401) {
+      await clearMasterSession().catch(() => undefined);
+      router.refresh();
+      return;
     }
-  }
+    if (!res.ok) {
+      setLoadNote(await masterDeskError(res));
+      return;
+    }
+    const body = (await res.json()) as { tenants?: MasterTenant[] };
+    setTenants(Array.isArray(body.tenants) ? body.tenants : []);
+    setLoadNote("");
+  }, [router]);
 
-  const navigateCopilotTarget = useCallback((nextSection: string, _targetControlId: string) => {
-    if (NAV.some((item) => item.id === nextSection)) {
-      setSection(nextSection as SectionId);
+  useEffect(() => {
+    void loadTenants();
+  }, [loadTenants, deskRefreshToken]);
+
+  const scrollToCopilotTarget = useCallback((_section: string, targetControlId: string) => {
+    if (targetControlId.startsWith("vendor-") || targetControlId === "live-treasury-bar") {
+      document.querySelector('[data-zone="health"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
+    const details = document.querySelector("details") as HTMLDetailsElement | null;
+    if (details && !details.open) details.open = true;
+    window.setTimeout(() => {
+      document.querySelector(`[data-copilot-target="${targetControlId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 200);
   }, []);
 
   const lockDesk = useCallback(async () => {
@@ -158,289 +98,93 @@ function MasterAdminDashboardInner() {
     }
   }, [router]);
 
-  const loadTelemetry = useCallback(async () => {
-    const timeout = { ms: 15_000, reason: "Telemetry timed out after 15 seconds" };
-    const [telemetryRes, tenantsRes] = await Promise.allSettled([
-      masterDeskFetch("/api/master/telemetry", {}, timeout),
-      masterDeskFetch("/api/master/tenants", {}, timeout),
-    ]);
-    const ok = (r: PromiseSettledResult<Response>) => (r.status === "fulfilled" ? r.value : null);
-    const telemetry = ok(telemetryRes);
-    const tenants = ok(tenantsRes);
-    const denied = [telemetry, tenants].find((res) => res && (res.status === 401 || res.status === 403));
-    if (denied) {
-      if (denied.status === 401) {
-        await clearMasterSession().catch(() => undefined);
-        router.refresh();
-        return;
-      }
-      const message = await masterDeskError(denied);
-      setNumbers({ ...EMPTY, note: message, sessionError: message });
-      return;
-    }
-    const next = { ...EMPTY, note: "" };
-    if (telemetry?.ok) {
-      const body = (await telemetry.json().catch(() => ({}))) as {
-        leadsLast24h?: number;
-        leadsByState?: { state: string; count: number }[];
-        trials?: number;
-        creditSpend?: number;
-      };
-      next.leads = Number(body.leadsLast24h ?? 0);
-      next.states = Array.isArray(body.leadsByState) ? body.leadsByState : [];
-      if (typeof body.trials === "number") next.trials = body.trials;
-      if (typeof body.creditSpend === "number") {
-        next.creditCents = Math.round(body.creditSpend * 100);
-        next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
-      }
-    }
-    if (tenants?.ok) {
-      const body = (await tenants.json().catch(() => ({}))) as { tenants?: TenantRow[]; creditSpendCents?: number };
-      const rows = Array.isArray(body.tenants) ? body.tenants : [];
-      next.tenants = rows;
-      if (!telemetry?.ok) {
-        next.trials = rows.filter((row) => row.subscriptionStatus === "trialing").length;
-        next.creditCents = Number(body.creditSpendCents ?? 0);
-        next.credits = CREDIT_CENTS > 0 ? Math.round(next.creditCents / CREDIT_CENTS) : 0;
-      }
-    }
-    if (!telemetry?.ok && !tenants?.ok) {
-      next.note = "Telemetry is slow or offline — counts stay blank until refresh.";
-    }
-    setNumbers(next);
-  }, [router]);
-
-  useEffect(() => {
-    setNumbers({ ...EMPTY, note: "Loading live counts…", sessionError: "" });
-    void loadTelemetry().catch(() =>
-      setNumbers((prev) => ({
-        ...prev,
-        note: "Telemetry is slow — counts may stay blank until refresh.",
-        sessionError: "",
-      })),
-    );
-  }, [loadTelemetry]);
-
-  useVisibleInterval(() => {
-    void loadTelemetry();
-  }, 60_000);
-
-  const margin = exposureOf(numbers);
-  const live = true;
-  const blocked = false;
-
   return (
     <div className="axiom-master-desk relative min-h-dvh bg-[#050507] text-white">
       <PageVisibilityMediaGuard />
       <AxiomSpaceOrbitCanvas anchor={null} />
       <div className="relative z-10 mx-auto min-h-dvh max-w-[1400px] px-4 py-6 pb-28 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-[#00ffcc]">Axiom</p>
-            <p className="mt-1 font-mono text-xs text-white/50">Master desk</p>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#00ffcc]">Axiom</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Command desk</h1>
+            <p className="mt-1 text-sm text-white/50">Plain-English health, funnel, and niche lists — details tucked below.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void lockDesk()}
-              disabled={lockBusy}
-              className="rounded-full border border-white/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55 hover:border-[#ff2a3d]/45 hover:text-[#ff6b7a] disabled:opacity-40"
-            >
-              {lockBusy ? "Locking…" : "Lock desk"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGuideModePersist(!guideMode)}
-              className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] ${
-                guideMode
-                  ? "border-[#FFE500]/50 bg-[#FFE500]/15 text-[#FFE500]"
-                  : "border-white/15 text-white/45"
-              }`}
-            >
-              Guide Mode: {guideMode ? "ON" : "OFF"}
-            </button>
-          </div>
-        </div>
-        <nav className="axiom-master-nav mt-6" aria-label="Master sections">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-copilot-target={`master-tab-${item.id}`}
-              onClick={() => setSection(item.id)}
-              className={`shrink-0 rounded-full border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:text-[11px] ${
-                section === item.id ? "border-[#00ffcc] bg-[#00ffcc]/10 text-[#00ffcc]" : "border-white/15 text-white/55 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
-        <LiveTreasuryBar refreshToken={treasuryRefreshToken} />
-
-        <MasterCopilotBanner
-          attached={live}
-          guideMode={guideMode}
-          refreshToken={deskRefreshToken}
-          onNavigate={navigateCopilotTarget}
-          onSpotlight={(id) => setSpotlightTarget(id)}
-          onUnlockMasterSession={undefined}
-          onRefreshed={() => {
-            setDeskRefreshToken((n) => n + 1);
-            setTreasuryRefreshToken((n) => n + 1);
-            router.refresh();
-          }}
-        />
-
-        <AutopilotSwitchesCard attached={live} guideMode={guideMode} />
-        <PlatformGuardrailsCard attached={live} guideMode={guideMode} />
-
-        <main className="min-w-0">
-          <header className="mb-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#00ffcc]">Live desk</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{NAV.find((item) => item.id === section)?.label}</h1>
-            {numbers.note ? <p className="mt-2 max-w-xl text-sm text-white/55">{numbers.note}</p> : null}
-          </header>
-
-          <p
-            data-copilot-target="master-session-attach"
-            className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]/80"
+          <button
+            type="button"
+            onClick={() => void lockDesk()}
+            disabled={lockBusy}
+            className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white/55 hover:border-[#ff2a3d]/45 hover:text-[#ff6b7a] disabled:opacity-40"
           >
+            {lockBusy ? "Locking…" : "Lock desk"}
+          </button>
+        </header>
+
+        {loadNote ? <p className="mt-3 text-sm text-white/50">{loadNote}</p> : null}
+
+        <div className="mt-8 space-y-8">
+          <div data-zone="health">
+            <MasterZone1HealthStrip refreshToken={treasuryRefreshToken} tenants={tenants} />
+          </div>
+
+          <MasterCopilotBanner
+            attached={live}
+            guideMode={false}
+            attentionOnly
+            refreshToken={deskRefreshToken}
+            onNavigate={scrollToCopilotTarget}
+            onSpotlight={(id) => setSpotlightTarget(id)}
+            onRefreshed={() => {
+              setDeskRefreshToken((n) => n + 1);
+              setTreasuryRefreshToken((n) => n + 1);
+              void loadTenants();
+              router.refresh();
+            }}
+          />
+
+          <MasterZone3FunnelMonitor />
+
+          <MasterZone4NichePuller />
+        </div>
+
+        <MasterAdvancedDiagnostics>
+          <p data-copilot-target="master-session-attach" className="text-xs text-[#00ffcc]/80">
             Master session unlocked
           </p>
 
-          {section === "command" || section === "growth" ? <VendorRunwayStrip refreshToken={treasuryRefreshToken} /> : null}
+          <LiveTreasuryBar refreshToken={treasuryRefreshToken} />
+          <VendorRunwayStrip refreshToken={treasuryRefreshToken} />
 
-          {section === "command" ? (
-            <>
-              {/* Daily Outreach & Hero Upgrade Cockpit: Executive Summary + 4 steps (Step 4 holds the 3-button safety bar). */}
-              <DailyCockpit attached={live} />
-              <MasterCommandConsole attached={live} />
-            </>
-          ) : null}
+          <MasterCopilotBanner
+            attached={live}
+            guideMode={false}
+            refreshToken={deskRefreshToken}
+            onNavigate={scrollToCopilotTarget}
+            onSpotlight={(id) => setSpotlightTarget(id)}
+            onRefreshed={() => {
+              setDeskRefreshToken((n) => n + 1);
+              setTreasuryRefreshToken((n) => n + 1);
+              void loadTenants();
+              router.refresh();
+            }}
+          />
 
-          {section === "command" || section === "queue" ? <ContentDraftQueue attached={live} /> : null}
-
-          {section === "command" || section === "queue" || section === "growth" ? (
-            <>
-              <SocialTokenHealthStrip attached={live} />
-              <AutopilotApprovalQueue attached={live} />
-            </>
-          ) : null}
-
-          {section === "command" || section === "margin" ? (
-            <>
-              <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <Metric label="Today's $1 trials" value={live ? String(numbers.trials) : "—"} detail={live ? money(margin.revenueCents) : "Waiting on the desk session"} />
-                <Metric label="Net profit (post-API)" value={live ? money(margin.netCents) : "—"} detail="Trial dollars minus credit cost" />
-                <Metric label="AI credit consumption" value={live ? String(numbers.credits) : "—"} detail={live ? `${money(margin.creditCents)} at ${money(CREDIT_CENTS)} each` : "Waiting on the desk session"} />
-                <ActiveLeadsCard initialLeads={live ? numbers.leads : null} blocked={blocked} />
-              </section>
-              <MarginGuard margin={margin} blocked={blocked} />
-              <MarginProtectionCard />
-              <GrowthTreasuryCard attached={live} />
-              <MasterWatchdogCard attached={live} />
-            </>
-          ) : null}
-
-          {section === "growth" ? <GrowthTreasuryCard attached={live} /> : null}
-
-          {section === "command" ? (
-            <>
-              <FieldDispatcher leads={numbers.leads} sweep={sweep} blocked={blocked} sessionError={numbers.sessionError} />
-              <Panel title="Companion telemetry pulse">
-                <p className="text-sm text-white/65">
-                  Live hue:{" "}
-                  <span className="font-mono uppercase tracking-[0.16em] text-[#00f2fe]">{telemetry.status}</span>
-                  {telemetry.source ? (
-                    <span className="text-white/45"> · {telemetry.source}</span>
-                  ) : null}
-                </p>
-                <p className="mt-2 text-xs text-white/45">
-                  Stripe trials light emerald. Twilio delivery failures go crimson. Window is the last 5 minutes.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {(
-                    [
-                      { id: "good" as const, label: "Test Green Pulse", tone: "border-emerald-400/50 text-emerald-300" },
-                      { id: "warning" as const, label: "Test Amber Pulse", tone: "border-amber-400/50 text-amber-300" },
-                      { id: "alert" as const, label: "Test Red Pulse", tone: "border-[#ff2a3d]/55 text-[#ff6b7a]" },
-                    ] as const
-                  ).map((btn) => (
-                    <button
-                      key={btn.id}
-                      type="button"
-                      disabled={pulsing !== null || blocked}
-                      onClick={() => {
-                        setPulsing(btn.id);
-                        setPulseNote("");
-                        void telemetry
-                          .pulseTest(btn.id)
-                          .then(() => setPulseNote(`${btn.label} sent.`))
-                          .catch((err) =>
-                            setPulseNote(err instanceof Error ? err.message : "Pulse failed"),
-                          )
-                          .finally(() => setPulsing(null));
-                      }}
-                      className={`rounded-lg border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] disabled:opacity-40 ${btn.tone}`}
-                    >
-                      {pulsing === btn.id ? "Pulsing…" : btn.label}
-                    </button>
-                  ))}
-                </div>
-                {pulseNote ? <p className="mt-3 font-mono text-[11px] text-white/55">{pulseNote}</p> : null}
-              </Panel>
-            </>
-          ) : null}
-
-          {section === "studio" ? (
-            <>
-              <AxiomBrandAutopilotWorkspace attached={live} />
-              <AutopilotCollageStudio attached={live} />
-              <Panel title="Owner hero uploads">
-                <p className="text-sm text-white/70">
-                  Client shops upload a hero clip and proof-of-work photos from{" "}
-                  <span className="font-mono text-white/80">/[slug]/admin</span>. This desk does not expose
-                  companion-face customizers on tenant surfaces.
-                </p>
-              </Panel>
-            </>
-          ) : null}
-
-          {section === "leads" ? <DatasetBrowser attached={live} /> : null}
-
-          {section === "trials" ? (
-            <Panel title="Stripe trials at $1" dataCopilotTarget="stripe-trials-panel">
-              {numbers.tenants.filter((row) => row.subscriptionStatus === "trialing").length === 0 ? (
-                <p className="text-sm text-white/60">No trialing shops on the desk response.</p>
-              ) : (
-                <ul className="grid gap-2">
-                  {numbers.tenants
-                    .filter((row) => row.subscriptionStatus === "trialing")
-                    .map((row) => (
-                      <li key={row.slug} className="flex items-center justify-between gap-3 text-sm">
-                        <span>{row.name}</span>
-                        <span className="font-mono text-[11px] text-white/50">{row.niche}</span>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </Panel>
-          ) : null}
-
-          {section === "settings" ? (
-            <Panel title="System settings">
-              <p className="text-sm text-white/70">
-                Outreach stays in simulation unless the server is set to live. Session passes live in an HttpOnly cookie for
-                90 days per device — use <span className="font-mono text-white/80">Lock desk</span> to clear it.
-              </p>
-              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#00ffcc]">Session connected</p>
-              <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ffb020]">Simulation lock on</p>
-            </Panel>
-          ) : null}
-        </main>
+          <AutopilotSwitchesCard attached={live} guideMode={false} />
+          <PlatformGuardrailsCard attached={live} guideMode={false} />
+          <DailyCockpit attached={live} />
+          <LiveOutreachOptimizer attached={live} />
+          <MasterCommandConsole attached={live} />
+          <ContentDraftQueue attached={live} />
+          <SocialTokenHealthStrip attached={live} />
+          <AutopilotApprovalQueue attached={live} />
+          <GrowthTreasuryCard attached={live} />
+          <MarginProtectionCard />
+          <MasterWatchdogCard attached={live} />
+          <AxiomBrandAutopilotWorkspace attached={live} />
+          <AutopilotCollageStudio attached={live} />
+          <DatasetBrowser attached={live} />
+        </MasterAdvancedDiagnostics>
       </div>
+
       <button
         type="button"
         onClick={() => router.push("/companion")}
@@ -452,79 +196,3 @@ function MasterAdminDashboardInner() {
     </div>
   );
 }
-
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl">
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">{label}</p>
-      <p className="mt-3 font-mono text-2xl text-[#00ffcc]">{value}</p>
-      <p className="mt-2 text-xs text-white/50">{detail}</p>
-    </article>
-  );
-}
-
-function Panel({
-  title,
-  children,
-  dataCopilotTarget,
-}: {
-  title: string;
-  children: ReactNode;
-  dataCopilotTarget?: string;
-}) {
-  return (
-    <section
-      data-copilot-target={dataCopilotTarget}
-      className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl"
-    >
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">{title}</h2>
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
-
-function FieldDispatcher({ leads, sweep, blocked, sessionError }: { leads: number; sweep: string; blocked: boolean; sessionError: string }) {
-  return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">Autonomous AI Field Dispatcher</h2>
-        <span className="rounded-full border border-[#ffb020]/50 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#ffb020]">
-          Simulation
-        </span>
-      </div>
-      <p className="mt-3 max-w-2xl text-sm text-white/70">
-        Inbound SMS and new bookings wait here. The dispatcher keeps them on the desk and speaks through the assistant in the corner.
-      </p>
-      <p className="mt-3 font-mono text-[11px] text-white/45">
-        {blocked ? sessionError || "Waiting on the desk session" : `${leads} inbound in the last day · ${sweep}`}
-      </p>
-    </section>
-  );
-}
-
-function MarginGuard({ margin, blocked }: { margin: ReturnType<typeof exposureOf>; blocked: boolean }) {
-  return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">Margin protection</h2>
-          <p className="mt-2 text-sm text-white/70">Credit spend is capped by the $1 already collected. The bar is exposure divided by trial revenue.</p>
-        </div>
-        <span
-          className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${
-            blocked ? "border-[#ffb020]/60 text-[#ffb020]" : margin.covered ? "border-[#00ffcc]/50 text-[#00ffcc]" : "border-[#ff2a3d]/60 text-[#ff2a3d]"
-          }`}
-        >
-          {blocked ? "Session required" : margin.covered ? "Zero negative balance" : "Exposure over trial cash"}
-        </span>
-      </div>
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-[#00ffcc]" style={{ width: `${Math.round(margin.ratio * 100)}%` }} />
-      </div>
-      <p className="mt-3 font-mono text-[11px] text-white/45">
-        {blocked ? "Credit exposure waits until the desk session answers." : `${money(margin.creditCents)} exposed · ${money(margin.revenueCents)} trial cash · net ${money(margin.netCents)}`}
-      </p>
-    </section>
-  );
-}
-

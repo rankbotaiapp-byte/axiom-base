@@ -4,6 +4,7 @@ import { useCallback, useState, type SyntheticEvent } from "react";
 import {
   HVAC_HERO_LOOP_FALLBACK,
   HVAC_HERO_POSTER,
+  HVAC_HERO_POSTER_FALLBACK,
   liveCallHref,
   type HvacHeroConfig,
 } from "@/lib/axiom/hvac-outreach";
@@ -36,7 +37,9 @@ export function HvacHero(props: HvacHeroProps) {
           src={poster}
           alt=""
           onError={() => {
-            if (poster !== HVAC_HERO_POSTER) setPoster(HVAC_HERO_POSTER);
+            const fb = HVAC_HERO_POSTER_FALLBACK;
+            if (poster === HVAC_HERO_POSTER && fb) setPoster(fb);
+            else if (poster !== HVAC_HERO_POSTER) setPoster(HVAC_HERO_POSTER);
           }}
         />
         {showVideo ? (

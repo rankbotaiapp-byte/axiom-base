@@ -673,14 +673,27 @@ async function enqueueTrickleBatch(
       phone: lead.phone,
     });
     const url = preview ? withTrickleTracking(preview, variant) : trickleDemoUrl(origin, lead, variant);
-    // Touch 1 is the exact email approved in the Daily Cockpit (subject, opening, CTA, hero).
     const { cockpitEmailForSend } = await import("./daily-cockpit.server");
-    const approved = channel === "email" ? await cockpitEmailForSend(sql, lead.leadSlug) : null;
-    if (!approved) {
+    const { renderEmergencyPlumbingEmail } = await import("./emergency-plumbing-outreach");
+    const { finalizeOutreachBody } = await import("./legal-notices");
+    const { isPlumbingCampaign } = await import("./plumber-outreach");
+    const plumbing = isPlumbingCampaign(lead.niche || lead.tradeType);
+    let t1: { subject: string; body: string } | null = null;
+    if (channel === "email" && plumbing) {
+      const mail = renderEmergencyPlumbingEmail(1, {
+        businessName: lead.businessName,
+        previewUrl: url,
+        leadId: lead.id || lead.leadSlug,
+      });
+      t1 = { subject: mail.subject, body: finalizeOutreachBody(mail.text, "email") };
+    } else if (channel === "email") {
+      const approved = await cockpitEmailForSend(sql, lead.leadSlug);
+      if (approved) t1 = { subject: approved.subject, body: approved.text };
+    }
+    if (!t1) {
       skipped += 1;
       continue;
     }
-    const t1 = { subject: approved.subject, body: approved.text };
     let leadFollowUps = 0;
     await sql`savepoint trickle_lead`;
     try {
@@ -705,7 +718,11 @@ async function enqueueTrickleBatch(
       `;
       for (const follow of slot.followUps) {
         const touch = follow.step >= 7 ? 3 : 2;
-        const copy = renderTouch(variant, touch, channel, lead, url);
+        const copy = renderTouch(variant, touch, channel, {
+          businessName: lead.businessName,
+          leadId: lead.id || lead.leadSlug,
+          niche: lead.niche || lead.tradeType,
+        }, url);
         const body = channel === "email" ? `${copy.subject}\n\n${copy.body}` : copy.body;
         await sql`
           insert into outreach_touches (id, sequence_id, step, label, status, scheduled_at, body)

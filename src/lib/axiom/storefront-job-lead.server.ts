@@ -55,11 +55,14 @@ export async function createJobLeadDepositHold(input: {
     return { ok: true, available: false, reason: "connect_not_ready" };
   }
 
-  const lead = await sql<{ contact_phone: string; contact_name: string }>`
-    select contact_phone, contact_name from consumer_leads where id = ${input.leadId}::uuid limit 1
+  const lead = await sql<{ contact_phone: string; contact_name: string; contact_meta: unknown }>`
+    select contact_phone, contact_name, contact_meta from consumer_leads where id = ${input.leadId}::uuid limit 1
   `;
   if (!lead[0]) return { ok: false, error: "Lead not found.", code: "lead_not_found" };
 
+  const jobMeta = parseJobLeadMeta(lead[0].contact_meta);
+  const { resolveShopBookingEmployee } = await import("./employee-desk.server");
+  const desk = await resolveShopBookingEmployee(shop.id, jobMeta.preferred_employee_id);
   const appointmentId = newId("apt");
   const depositCents = JOB_LEAD_DEPOSIT_HOLD_CENTS;
   const origin = (input.origin || requestOrigin()).replace(/\/$/, "");
@@ -83,15 +86,64 @@ export async function createJobLeadDepositHold(input: {
     return { ok: true, available: false, reason: "stripe_hold_unavailable" };
   }
 
-  await sql`
-    insert into appointments (
-      id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
-    ) values (
-      ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
-      ${new Date(Date.now() + 24 * 3600_000).toISOString()},
-      'pending', 'unpaid', ${depositCents}, ${session.id}, false
-    )
-  `.catch(() => undefined);
+  const startsAt = new Date(Date.now() + 24 * 3600_000).toISOString();
+  if (desk) {
+    await sql`
+      insert into appointments (
+        id, shop_id, employee_id, service_id, customer_name, customer_phone,
+        starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
+      ) values (
+        ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
+        ${lead[0].contact_name}, ${lead[0].contact_phone},
+        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
+      )
+    `.catch(async (err) => {
+      const message = err instanceof Error ? err.message : "";
+      if (/is_simulated/.test(message)) {
+        await sql`
+          insert into appointments (
+            id, shop_id, employee_id, service_id, customer_name, customer_phone,
+            starts_at, status, payment_status, payment_cents, payment_ref
+          ) values (
+            ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
+            ${lead[0].contact_name}, ${lead[0].contact_phone},
+            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}
+          )
+        `.catch(() => undefined);
+      } else {
+        await sql`
+          insert into appointments (
+            id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
+          ) values (
+            ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
+            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
+          )
+        `.catch(() => undefined);
+      }
+    });
+    const { notifyBookingParties } = await import("./notify.server");
+    await notifyBookingParties({
+      shopId: shop.id,
+      shopName: shop.name,
+      employeeId: desk.employeeId,
+      guestName: lead[0].contact_name,
+      guestPhone: lead[0].contact_phone,
+      guestEmail: "",
+      serviceName: desk.serviceName,
+      employeeName: desk.employeeName,
+      startsAt,
+      phase: "request",
+    }).catch(() => undefined);
+  } else {
+    await sql`
+      insert into appointments (
+        id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
+      ) values (
+        ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
+        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
+      )
+    `.catch(() => undefined);
+  }
 
   return {
     ok: true,
@@ -191,6 +243,8 @@ export async function persistMicroCommitStep1(input: {
   mode: string;
   isSimulated: boolean;
   idempotencyKey?: string;
+  preferredEmployeeId?: string;
+  preferredEmployeeName?: string;
 }): Promise<{ leadId: string; claimToken: string; duplicate?: boolean }> {
   const claimToken = newId("job");
   const claimDeadline = new Date(Date.now() + JOB_LEAD_ESCALATION_MS).toISOString();
@@ -204,6 +258,8 @@ export async function persistMicroCommitStep1(input: {
       claim_token: claimToken,
       claim_deadline_iso: claimDeadline,
       time_window: "Pending",
+      preferred_employee_id: input.preferredEmployeeId,
+      preferred_employee_name: input.preferredEmployeeName,
     },
   );
   const { recordIntakeLead } = await import("./lifecycle.server");
@@ -478,4 +534,47 @@ export async function sweepUnclaimedJobLeads(limit = 20): Promise<{ holds: numbe
     if (holds + nudges >= limit) break;
   }
   return { holds, nudges };
+}
+
+/** In-app (+ optional SMS) alert for the assigned station when a storefront job lead locks a window. */
+export async function alertEmployeeDeskJobLead(input: {
+  shopId: string;
+  shopName: string;
+  leadId: string;
+  timeWindow: string;
+}): Promise<void> {
+  const sql = await getSql();
+  const rows = await sql<{ contact_phone: string; contact_name: string; contact_meta: unknown }>`
+    select contact_phone, contact_name, contact_meta from consumer_leads where id = ${input.leadId}::uuid limit 1
+  `.catch(() => []);
+  const row = rows[0];
+  if (!row) return;
+  const meta = parseJobLeadMeta(row.contact_meta);
+  const { resolveShopBookingEmployee, pingEmployeeInbox, employeeSmsAllowed } = await import("./employee-desk.server");
+  const desk = await resolveShopBookingEmployee(input.shopId, meta.preferred_employee_id);
+  if (!desk) return;
+  const issue = meta.issue_summary || "Service request";
+  const subject = `New booking · ${input.timeWindow}`;
+  const body = `${row.contact_name || "Guest"} (${row.contact_phone}) · ${issue} · ${input.timeWindow}`;
+  await pingEmployeeInbox({
+    shopId: input.shopId,
+    employeeId: desk.employeeId,
+    kind: "booking_request",
+    subject,
+    body,
+  });
+  const staffRows = await sql<{ phone: string }>`
+    select phone from employees where id = ${desk.employeeId} and shop_id = ${input.shopId} limit 1
+  `.catch(() => [] as { phone: string }[]);
+  const staffPhone = staffRows[0]?.phone?.trim() || "";
+  if (!staffPhone) return;
+  const smsOk = await employeeSmsAllowed(input.shopId, desk.employeeId, staffPhone);
+  if (!smsOk) return;
+  const { deliverOutreachMessage } = await import("./notify.server");
+  await deliverOutreachMessage({
+    channel: "sms",
+    to: staffPhone,
+    subject,
+    body: `[${input.shopName}] ${body}`.slice(0, 1500),
+  }).catch(() => undefined);
 }

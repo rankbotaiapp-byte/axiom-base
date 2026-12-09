@@ -42,6 +42,15 @@ export async function POST(request: Request) {
       isSimulated,
     });
     if (shop && !isSimulated) {
+      const { alertEmployeeDeskJobLead } = await import("@/lib/axiom/storefront-job-lead.server");
+      await alertEmployeeDeskJobLead({
+        shopId: shop.id,
+        shopName: shop.name,
+        leadId: body.leadId,
+        timeWindow: body.timeWindow,
+      }).catch(() => undefined);
+    }
+    if (shop && !isSimulated) {
       const { getSql } = await import("@/lib/db");
       const sql = await getSql();
       const rows = await sql<{ contact_phone: string; contact_meta: unknown }>`

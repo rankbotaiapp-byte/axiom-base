@@ -31,15 +31,10 @@ export const PLUMBING_OFFER_HOOK =
  */
 export const PLUMBING_OUTREACH_TEMPLATES: OutreachTemplateDraft = {
   text:
-    `Your live {business} storefront is ready: {url}\n24/7 AI booking talks visitors into locking a time and texts your phone seconds after a job is booked. ${PLUMBING_OFFER_HOOK}.`,
-  emailSubject: "{business}: your storefront is live — $1 until it books you a real job",
+    "Hey {owner}, Eric here — I built a 24/7 booking site for {business} so after-hours burst pipes skip voicemail. 15-sec look: {url}",
+  emailSubject: "{business} website",
   emailBody:
-    "Hi {owner},\n\nYour {business} storefront is already built and live:\n{url}\n\nWhat it does while you're on a job:\n" +
-    "• Talks visitors into booking — answers questions 24/7, locks a time on your schedule, and texts your cell seconds after the job is booked.\n" +
-    "• Posts for you every day — creates and schedules daily social and business posts on its own. Nothing goes live until you give it a 1-tap approval.\n" +
-    "• Already yours — your business name, phone number and plumbing visuals are on it.\n\n" +
-    "The offer: $1 for 14 days, or until Axiom books you a real job. After that it's $150/month flat, or $1,500 once to own it forever with zero monthly bills.\n\n" +
-    "Eric's welcome: {founder_video}\nShop loop: {video}",
+    "Hey {business} team,\n\nI went ahead and built a custom website for {business} that answers missed calls, texts leads back in seconds, and books emergency plumbing jobs 24/7 while you're on a truck.\n\nYour business name and phone number are already loaded on it. Want me to send the link over?",
 };
 
 export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft {
@@ -52,7 +47,7 @@ export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft 
       "{owner} — {business} · $1 until it books you a real job, AI books 24/7, then $150/mo or $1,500 once.\nEric: {founder_video}\nPreview: {url}",
     emailSubject: "{owner} — {business} is live to book jobs",
     emailBody:
-      "Hi {owner},\n\n{business} in {city} has a 24/7 booking page with after-hours dispatch.\n\n$1 for 14 days or until it books you a real job · then $150/mo flat or $1,500 once to own it.\n\n{url}\n\nEric welcome: {founder_video}\nTrade film: {video}\n",
+      "Hey {business} team,\n\n{business} in {city} has a 24/7 booking page with after-hours dispatch.\n\n$1 for 14 days or until it books you a real job · then $150/mo flat or $1,500 once to own it.\n\n{url}\n\nEric welcome: {founder_video}\nTrade film: {video}\n",
   };
 }
 

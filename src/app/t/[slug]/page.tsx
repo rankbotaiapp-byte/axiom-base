@@ -3,6 +3,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { after } from "next/server";
 import { BarberOutreachLive } from "@/components/barber/barber-outreach-live";
 import { TattooOutreachLive } from "@/components/tattoo/tattoo-outreach-live";
+import { BeautySalonOutreachLive } from "@/components/beauty-salon/beauty-salon-outreach-live";
 import { ElectricianOutreachLive } from "@/components/electrician/electrician-outreach-landing";
 import { AutoRepairOutreachLive } from "@/components/auto-repair/auto-repair-outreach-landing";
 import { FishingGuideOutreachLive } from "@/components/fishing-guide/fishing-guide-outreach-landing";
@@ -19,15 +20,18 @@ import { loadTenantStorefrontConfig } from "@/lib/storefront/load-tenant-config"
 import { themeKeyFromSearch } from "@/lib/axiom/lifecycle";
 import { isBarberCampaign } from "@/lib/axiom/barber-outreach";
 import { isTattooCampaign } from "@/lib/axiom/tattoo-outreach";
+import { isBeautySalonCampaign } from "@/lib/axiom/beauty-salon-outreach";
 import { DEFAULT_ELECTRICIAN_OUTREACH, isElectricalCampaign } from "@/lib/axiom/electrician-outreach";
 import { isAutoRepairCampaign } from "@/lib/axiom/auto-repair-outreach";
 import { isFishingGuideCampaign } from "@/lib/axiom/fishing-guide-outreach";
 import { isHuntingGuideCampaign } from "@/lib/axiom/hunting-guide-outreach";
 import { isHvacCampaign } from "@/lib/axiom/hvac-outreach";
 import { showcaseTheme } from "@/lib/axiom/outreach-desk";
-import { emptyOutreachTenant } from "@/lib/axiom/plumber-outreach";
+import { emptyOutreachTenant, isPlumbingCampaign } from "@/lib/axiom/plumber-outreach";
 import { loadShopProofSlots } from "@/lib/axiom/shop-proof-slots.server";
 import { loadPreloadedLeadStorefront } from "@/lib/axiom/preloaded-storefront.server";
+import { resolveProofGalleryNiche } from "@/lib/axiom/proof-gallery-niche";
+import { loadShopEmployeesForPublic } from "@/lib/axiom/employee-desk.server";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -146,6 +150,30 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
     niche === "hunting_guide" || isHuntingGuideCampaign(slug) || isHuntingGuideCampaign(niche);
   const barberPreview = niche === "barber" || isBarberCampaign(slug) || isBarberCampaign(niche);
   const tattooPreview = niche === "tattoo" || isTattooCampaign(slug) || isTattooCampaign(niche);
+  const beautySalonPreview =
+    niche === "beauty_salon" || isBeautySalonCampaign(slug) || isBeautySalonCampaign(niche);
+  const proofNicheKey = resolveProofGalleryNiche(
+    niche ||
+      (barberPreview
+        ? "barber"
+        : tattooPreview
+          ? "tattoo"
+          : beautySalonPreview
+            ? "beauty_salon"
+            : hvacPreview
+              ? "hvac"
+              : autoRepairPreview
+                ? "auto_repair"
+                : fishingGuidePreview
+                  ? "fishing_guide"
+                  : huntingGuidePreview
+                    ? "hunting_guide"
+                    : electricalPreview
+                      ? "electrical"
+                      : niche === "plumbing" || isPlumbingCampaign(slug)
+                        ? "plumbing"
+                        : slug),
+  );
   const desk = await readStorefrontDesk(slug);
   const proofSlots = await loadShopProofSlots(slug).catch(() => null);
   const loaded = await loadTenantStorefrontConfig(slug);
@@ -171,6 +199,16 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
       phone: first(query.phone),
     };
     return <TattooOutreachLive tenant={tenant} slug={slug} studio={flag(query.studio)} />;
+  }
+  if (beautySalonPreview && !parsed?.success) {
+    const tenant = {
+      ...emptyOutreachTenant(slug),
+      business: first(query.biz) || first(query.business) || "",
+      city: first(query.city),
+      county: first(query.county),
+      phone: first(query.phone),
+    };
+    return <BeautySalonOutreachLive tenant={tenant} slug={slug} />;
   }
   if (hvacPreview && !parsed?.success) {
     const tenant = {
@@ -262,6 +300,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
             },
           }
         : config;
+    const team = await loadShopEmployeesForPublic(slug);
     return (
       <>
         <StorefrontCriticalHero config={renderConfig} proofHeroUrl={proofSlots?.heroUrl} />
@@ -272,6 +311,9 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           intentDebug={flag(query.intent_debug)}
           phase={phase}
           proofSlots={proofSlots}
+          nicheKey={proofNicheKey}
+          teamEmployees={team.employees}
+          teamPortfolio={team.portfolio}
         />
       </>
     );
@@ -289,6 +331,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           intentDebug={flag(query.intent_debug)}
           phase="locked"
           proofSlots={null}
+          nicheKey={proofNicheKey}
         />
       </>
     );

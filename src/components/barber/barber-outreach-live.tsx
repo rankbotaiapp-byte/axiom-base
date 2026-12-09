@@ -14,6 +14,7 @@ import {
   barberSignOverlayStyle,
 } from "@/lib/axiom/niche-default-heroes";
 import { BarberHero } from "./BarberHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./barber-default-hero.css";
 
 type BarberOutreachLiveProps = {
@@ -48,6 +49,7 @@ export function BarberOutreachLive({ tenant, slug }: BarberOutreachLiveProps) {
     <div className="relative min-h-dvh bg-[#050507] text-[#eef6f8]">
       <BarberUnlockStrip slug={slug} businessName={business} phone={phone} city={tenant.city} />
       <BarberHero {...hero} />
+      <OutreachProofOfWorkGallery niche="barber" city={tenant.city} bookHref="#book" />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   formatVanCallout,
 } from "@/lib/axiom/niche-default-heroes";
 import { AutoRepairHero } from "./AutoRepairHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./auto-repair-outreach.css";
 
 export function AutoRepairOutreachLive({
@@ -54,6 +55,7 @@ export function AutoRepairOutreachLive({
         unlockLabel={AUTO_REPAIR_UNLOCK_CTA}
       />
       <AutoRepairHero {...hero} />
+      <OutreachProofOfWorkGallery niche="auto_repair" city={tenant.city} bookHref="#book" />
     </div>
   );
 }

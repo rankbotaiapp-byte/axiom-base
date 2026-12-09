@@ -11,8 +11,8 @@ export type { OutreachTenant };
 export const AUTO_REPAIR_GENERIC_NAME = "YOUR AUTO SHOP";
 export const AUTO_REPAIR_UNLOCK_CTA = "$1 14-Day Trial";
 
-export const AUTO_REPAIR_HERO_LOOP = "/media/auto-repair-default.mp4";
-export const AUTO_REPAIR_HERO_POSTER = "/media/auto-repair-default-hero.jpg";
+export const AUTO_REPAIR_HERO_LOOP = "/media/auto-mechanic-default-hero.mp4";
+export const AUTO_REPAIR_HERO_POSTER = "/media/auto-mechanic-default-hero.jpg";
 /** When the MP4 loop is absent, the hero stays on the default poster. */
 export const AUTO_REPAIR_HERO_LOOP_FALLBACK = "";
 export const AUTO_REPAIR_HERO_POSTER_FALLBACK = AUTO_REPAIR_HERO_POSTER;

@@ -199,7 +199,7 @@ export function outreachPresentationForVisualMode(mode: unknown): OutreachPresen
         "{business} — we took your actual shop/truck photo and turned it into a custom night-shift live booking preview. Open it: {{claimUrl}}",
       emailSubject: "{business} — your shop photo is now a night-shift booking preview",
       emailBody:
-        "Hi,\n\nWe took the actual shop/truck photograph on file for {business} and rebuilt it as a custom night-shift live booking preview.\n\nOpen the preview (this is your building, not a stock plate):\n{{claimUrl}}\n",
+        "Hey {business} team,\n\nWe took the actual shop/truck photograph on file for {business} and rebuilt it as a custom night-shift live booking preview.\n\nOpen the preview (this is your building, not a stock plate):\n{{claimUrl}}\n",
     };
   }
   return {
@@ -208,7 +208,7 @@ export function outreachPresentationForVisualMode(mode: unknown): OutreachPresen
       "{business} — AI concept for your trade: sample shop and van, not your building. Preview: {{claimUrl}}",
     emailSubject: "{business} — AI concept preview (sample shop and van)",
     emailBody:
-      "Hi {owner},\n\nThis is an AI concept — sample shop and van, not your building.\n\nSee the sample booking preview:\n{{claimUrl}}\n",
+      "Hey {business} team,\n\nThis is an AI concept — sample shop and van, not your building.\n\nSee the sample booking preview:\n{{claimUrl}}\n",
   };
 }
 

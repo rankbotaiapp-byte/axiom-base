@@ -3,6 +3,7 @@ import { newId } from "../utils.ts";
 import { haltLeadDrip } from "./funnel-guard.server";
 import { finalizeOutreachBody, isMessagingOptOut, OPT_OUT_CONFIRMATION } from "./legal-notices";
 import { toE164 } from "./notify-target";
+import { isProspectHumanReply } from "./outreach-reply-classify.ts";
 import { shouldPauseSmsDrip, smsDripHaltReason } from "./sms-drip";
 import {
   emptySmsDecision,
@@ -308,7 +309,8 @@ export async function handleOutreachInbound(request: Request): Promise<Response>
     slugs.push(...rows.map((row) => row.lead_slug));
   }
 
-  const pauseEvent = isMessagingOptOut(inbound) ? "opt_out" : "reply";
+  const humanReply = isProspectHumanReply(inbound);
+  const pauseEvent = isMessagingOptOut(inbound) ? "opt_out" : humanReply ? "reply" : "noop";
   if (shouldPauseSmsDrip(pauseEvent)) {
     const reason = smsDripHaltReason(pauseEvent);
     for (const slug of [...new Set(slugs)]) await haltLeadDrip(sql, slug, reason);
@@ -337,7 +339,7 @@ export async function handleOutreachInbound(request: Request): Promise<Response>
     body: inbound || "(empty)",
   });
 
-  if (isFirst && lead?.shopId) {
+  if (isFirst && humanReply && lead?.shopId) {
     await notifyFirstReply(lead.shopId, lead.contactName, from, inbound);
   }
 

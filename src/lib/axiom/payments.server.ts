@@ -62,7 +62,7 @@ type StripeEvent = {
   data?: { object?: StripeObject };
 };
 
-function paymentIntentIdFrom(value: unknown): string {
+export function paymentIntentIdFrom(value: unknown): string {
   if (typeof value === "string") return value;
   if (value && typeof value === "object" && "id" in value && typeof value.id === "string") return value.id;
   return "";
@@ -184,7 +184,7 @@ async function stripeSecret(): Promise<string> {
   }
 }
 
-async function stripeFetch(path: string, body?: URLSearchParams) {
+export async function stripeFetch(path: string, body?: URLSearchParams) {
   const key = await stripeSecret();
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: body ? "POST" : "GET",
@@ -724,7 +724,7 @@ export async function createStorefrontUnlockCheckout(opts: {
   const { STOREFRONT_UNLOCK_CENTS } = await import("./hydrate-storefront");
   const shopSlug = cleanShopSlug(opts.slug);
   const origin = opts.origin.replace(/\/$/, "");
-  const success = `${origin}/t/${encodeURIComponent(shopSlug)}/launch?session_id=${ONBOARD_SUCCESS_SESSION_PLACEHOLDER}`;
+  const success = `${origin}/api/checkout/activate?session_id=${ONBOARD_SUCCESS_SESSION_PLACEHOLDER}`;
   const cancel = `${origin}/t/${encodeURIComponent(shopSlug)}`;
   const params = new URLSearchParams({
     mode: "payment",
@@ -746,9 +746,16 @@ export async function createStorefrontUnlockCheckout(opts: {
     "metadata[billing_tier]": "storefront_unlock",
   });
   if (opts.userId && opts.userId !== "dev-user") params.set("metadata[user_id]", opts.userId);
-  if (opts.businessName) params.set("metadata[business_name]", opts.businessName.slice(0, 80));
+  if (opts.businessName) {
+    params.set("metadata[business_name]", opts.businessName.slice(0, 80));
+    params.set("metadata[businessName]", opts.businessName.slice(0, 80));
+  }
   if (opts.niche) params.set("metadata[niche]", opts.niche.slice(0, 40));
-  if (opts.phone) params.set("metadata[phone]", opts.phone.slice(0, 28));
+  if (opts.phone) {
+    const { toE164 } = await import("./notify-target");
+    const e164 = toE164(opts.phone) || opts.phone.trim();
+    params.set("metadata[phone]", e164.slice(0, 28));
+  }
   if (typeof opts.smsConsent === "boolean") {
     params.set("metadata[sms_consent]", opts.smsConsent ? "1" : "0");
     params.set("metadata[sms_consent_at]", new Date().toISOString());
@@ -1290,102 +1297,16 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
             skipped: paymentStatus !== "paid" ? "unpaid" : "amount",
           });
         }
-        const { settleStorefrontUnlock } = await import("./storefront-unlock.server");
-        const settled = await settleStorefrontUnlock({
-          sessionId: object.id,
-          paymentIntentId: paymentIntentIdFrom(object.payment_intent),
-          leadId: meta.lead_id || meta.lead_slug || meta.shop_slug || "",
-          slug: meta.shop_slug || meta.lead_slug || meta.slug || "",
-          niche: meta.niche || "contractor",
-          businessName: meta.business_name || meta.shop_name || "",
-          userId: meta.user_id || "",
-          phone: meta.phone,
-          email: meta.email || (typeof object.customer_email === "string" ? object.customer_email : ""),
-          city: meta.city,
+        const { activateStorefrontUnlockCheckoutSession } = await import("./checkout-activate.server");
+        const activated = await activateStorefrontUnlockCheckoutSession(object, {
+          sendSms: durableClaim === "claimed",
         });
-        if (settled.shopId) {
-          try {
-            const { provisionTenantAutonomously } = await import("./provision-tenant-autonomous.server");
-            const { parseCheckoutProvisionMeta } = await import("./provision-tenant-autonomous");
-            const { resolvePublicAppOrigin } = await import("./public-app-url");
-            await provisionTenantAutonomously({
-              stripeSessionId: object.id,
-              shopId: settled.shopId,
-              slug: settled.shopSlug,
-              meta: parseCheckoutProvisionMeta(meta, settled.shopSlug),
-              origin: resolvePublicAppOrigin(),
-            });
-          } catch (err) {
-            console.error(
-              "[stripe-webhook] autonomous provision threw",
-              err instanceof Error ? err.message.slice(0, 200) : err,
-            );
-          }
-          try {
-            const lifecycle = await import("./lifecycle.server");
-            let card = { customerId, paymentMethodId: "" };
-            try {
-              card = await resolveUnlockCard(object);
-            } catch (err) {
-              console.error(
-                "[stripe-webhook] unlock card attach threw",
-                err instanceof Error ? err.message.slice(0, 200) : err,
-              );
-            }
-            await lifecycle.markAwaitingFirstRealLead({
-              shopId: settled.shopId,
-              stripeCustomerId: card.customerId || customerId,
-              stripePaymentMethodId: card.paymentMethodId || undefined,
-            });
-            if (!settled.already) {
-              await lifecycle.sendSimulatedReadyAlert(
-                settled.shopId,
-                meta.business_name || meta.shop_name || settled.shopSlug,
-              );
-            }
-          } catch (err) {
-            console.error(
-              "[stripe-webhook] first-lead hold / test alert threw",
-              err instanceof Error ? err.message.slice(0, 200) : err,
-            );
-          }
-          if (durableClaim === "claimed" && settled.shopId && !settled.already) {
-            await fireUnlockWelcomeSms(object, settled);
-          }
-        }
-        void import("./growth-engine.server")
-          .then((mod) =>
-            mod.recordFunnelEvent({
-              leadId: meta.lead_id || meta.lead_slug || settled.shopSlug,
-              event: "dollar_unlocked",
-              trade: meta.niche || "plumbing",
-              city: meta.city || "",
-              variantId: String(meta.variant_id || meta.pitch_angle_id || ""),
-              revenueCents: 100,
-            }),
-          )
-          .catch(() => undefined);
-        if (!settled.already) {
-          void import("./outreach-live-optimizer.server")
-            .then((mod) =>
-              mod.recordInteractionForLead({
-                leadId: meta.lead_slug || meta.lead_id || settled.shopSlug,
-                eventType: "unlocked_1_dollar",
-                channel: "stripe",
-                businessName: meta.business_name || meta.shop_name || "",
-                niche: meta.niche || "",
-                variantKey: String(meta.variant_id || meta.pitch_angle_id || ""),
-                payloadSnippet: `$1 unlock · ${settled.shopSlug}`,
-              }),
-            )
-            .catch(() => undefined);
-        }
         return Response.json({
           received: true,
           kind: "storefront_unlock",
-          shopSlug: settled.shopSlug,
-          already: settled.already,
-          phase: settled.phase,
+          shopSlug: activated.shopSlug,
+          already: activated.already,
+          sms: activated.sms,
           awaitingFirstRealLead: true,
         });
       }

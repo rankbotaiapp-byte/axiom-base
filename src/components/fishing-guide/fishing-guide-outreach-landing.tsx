@@ -14,6 +14,7 @@ import {
   fishingGuideSignOverlayStyle,
 } from "@/lib/axiom/niche-default-heroes";
 import { FishingGuideHero } from "./FishingGuideHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./fishing-guide-outreach.css";
 
 type FishingGuideOutreachLiveProps = {
@@ -47,6 +48,7 @@ export function FishingGuideOutreachLive({ tenant, slug }: FishingGuideOutreachL
     <div className="relative min-h-dvh bg-[#050507] text-[#eef6f8]">
       <FishingGuideUnlockStrip slug={slug} businessName={business} phone={phone} city={tenant.city} />
       <FishingGuideHero {...hero} />
+      <OutreachProofOfWorkGallery niche="fishing_guide" city={tenant.city} bookHref="#book" />
     </div>
   );
 }

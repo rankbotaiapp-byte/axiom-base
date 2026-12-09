@@ -1,0 +1,91 @@
+{
+  "tenantId": "tenant_axiom-audit-beauty-salon",
+  "slug": "axiom-audit-beauty-salon",
+  "businessName": "Luxe Studio Salon",
+  "licenseBadge": "CHAIR OPEN",
+  "theme": {
+    "canvasBg": "#050507",
+    "surfaceBg": "#0B0D12",
+    "primaryAccent": "#ff3d9a",
+    "secondaryAccent": "#ff7ac4",
+    "ringColor": "#FFE500",
+    "ringHot": "#FF9900",
+    "callCta": "#ff3d9a",
+    "bookCta": "#00ffcc",
+    "showcaseThemeId": "solar_gold",
+    "cinemaGrade": true
+  },
+  "hero": {
+    "eyebrow": "CHAIR OPEN · COLOR & BLOWOUTS",
+    "headline": "Luxe Studio Salon",
+    "subheadline": "Clients claim open chairs and lock deposits by text 24/7.",
+    "responseSlaBadge": "Preview · unlock to edit",
+    "primaryCtaLabel": "BOOK AN APPOINTMENT",
+    "secondaryCtaLabel": "Text us",
+    "media": {
+      "kind": "loop-video",
+      "posterUrl": "/media/beauty-salon-default-hero-image.png",
+      "videoUrl": "/media/beauty-salon-default-hero.mp4",
+      "alt": "Luxe Studio Salon storefront",
+      "focalPoint": { "x": 50, "y": 50 }
+    }
+  },
+  "trust": {
+    "licenseNumber": "",
+    "insuredAndBonded": false,
+    "yearsInBusiness": 0,
+    "warrantyHeadline": "Workmanship on the booked visit",
+    "ratingSummary": { "score": 5, "count": 0, "label": "New on Axiom" }
+  },
+  "services": [
+    {
+      "id": "cut-blowout",
+      "title": "Cut & Blowout",
+      "summary": "Wash, precision cut, and a radiant finish.",
+      "startingPriceLabel": "from $65",
+      "estimatedDuration": "75 min",
+      "isEmergencyEligible": false
+    },
+    {
+      "id": "color",
+      "title": "Balayage / Color",
+      "summary": "Hand-painted dimension and tone corrections.",
+      "startingPriceLabel": "from $180",
+      "estimatedDuration": "2–3 hr",
+      "isEmergencyEligible": false
+    },
+    {
+      "id": "express",
+      "title": "Express Styling",
+      "summary": "Event blowouts and quick chair refreshes.",
+      "startingPriceLabel": "from $55",
+      "estimatedDuration": "45 min",
+      "isEmergencyEligible": false
+    }
+  ],
+  "projects": [
+    {
+      "id": "proof",
+      "title": "Job proof",
+      "summary": "Swap these stills for real chair shots in Studio.",
+      "beforeUrl": "/media/beauty-salon-default-hero-image.png",
+      "afterUrl": "/media/beauty-salon-default-hero-image.png"
+    }
+  ],
+  "testimonials": [],
+  "conversion": {
+    "mode": "hybrid-dispatch",
+    "intakeQuestions": [
+      {
+        "id": "service",
+        "label": "What do you need?",
+        "type": "select",
+        "options": ["Cut & Blowout", "Balayage / Color", "Express Styling"]
+      }
+    ],
+    "displayPhone": "(541) 555-0198",
+    "notificationEmail": "",
+    "emergencyCtaLabel": "BOOK AN APPOINTMENT",
+    "serviceCities": ["Medford"]
+  }
+}

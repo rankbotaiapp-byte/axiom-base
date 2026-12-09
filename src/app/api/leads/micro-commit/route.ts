@@ -13,6 +13,8 @@ const BodySchema = z.object({
   issue: z.string().min(3).max(400),
   zipOrCity: z.string().min(2).max(80),
   isSimulated: z.boolean().optional(),
+  preferredEmployeeId: z.string().max(80).optional(),
+  preferredEmployeeName: z.string().max(80).optional(),
 });
 
 export async function POST(request: Request) {
@@ -57,6 +59,8 @@ export async function POST(request: Request) {
       mode: body.mode,
       isSimulated,
       idempotencyKey,
+      preferredEmployeeId: body.preferredEmployeeId,
+      preferredEmployeeName: body.preferredEmployeeName,
     });
     if (!stored.leadId) {
       return NextResponse.json({ ok: false, error: "Could not persist your request. Try again." }, { status: 503 });

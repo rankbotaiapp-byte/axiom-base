@@ -22,6 +22,7 @@ import {
   electricalNameplateOverlayStyle,
 } from "@/lib/axiom/landing-preview";
 import { ElectricianHero } from "./ElectricianHero";
+import { OutreachProofOfWorkGallery } from "@/components/storefront/ProofOfWorkGallery";
 import "./electrician-outreach.css";
 
 function sessionKey(slug: string) {
@@ -208,6 +209,8 @@ export function ElectricianOutreachLanding({
             ))}
           </div>
         </section>
+
+        <OutreachProofOfWorkGallery niche="electrical" city={tenant.city} bookHref="#book" />
 
         <section className="eo-section" id="book">
           <p className="eo-sec-title">Book / SMS intake</p>

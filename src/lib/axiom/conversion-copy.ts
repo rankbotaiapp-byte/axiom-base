@@ -1,3 +1,14 @@
+import {
+  renderEmergencyPlumbingEmail,
+  renderEmergencyPlumbingSms,
+} from "./emergency-plumbing-outreach.ts";
+import {
+  businessNameOnFile,
+  outreachBusinessDisplay,
+  outreachEmailOpeningLine,
+  scrubUnresolvedOutreachPlaceholders,
+} from "./outreach-addressing.ts";
+
 /**
  * Signal-driven conversion copy for Axiom outreach and the tenant Autopilot engine.
  *
@@ -220,20 +231,32 @@ export function buildOutreachTouch1(input: {
   city?: string | null;
   niche?: string | null;
   demoUrl?: string | null;
+  leadId?: string | null;
 }): OutreachTouch {
+  if (normalizeConversionNiche(input.niche) === "plumbing") {
+    const touch = renderEmergencyPlumbingEmail(1, {
+      businessName: input.businessName,
+      firstName: input.firstName,
+      previewUrl: field(input.demoUrl, 400),
+      leadId: field(input.leadId, 80) || field(input.businessName, 80),
+    });
+    return { subject: touch.subject, text: touch.text };
+  }
   const hooks = nicheHooks(input.niche);
-  const business = shortBusinessName(input.businessName) || "your shop";
-  const first = firstToken(input.firstName) || "there";
+  const onFile = businessNameOnFile(input.businessName);
+  const display = outreachBusinessDisplay(onFile, hooks.service);
+  const businessShort = shortBusinessName(onFile) || display;
   const city = field(input.city, 40);
   const where = city ? ` in ${city}` : "";
   const url = field(input.demoUrl, 400);
+  const opening = outreachEmailOpeningLine(onFile, hooks.service);
   // Trigger 1 (dollar loss) -> Trigger 2 (already built) -> Trigger 3 (pricing wedge) -> micro-ask.
   const lines = [
-    `Hi ${first},`,
+    opening,
     "",
     `Miss ${LOSS_CALLS_PER_WEEK} calls this week while you are ${hooks.busy}${where} and about ${weeklyLoss(hooks)} goes to ${hooks.competitor}.`,
     "",
-    `I already built ${business} a booking page that texts missed callers back in seconds and books the job. Nothing to set up.`,
+    `I already built ${businessShort} a booking page that texts missed callers back in seconds and books the job. Nothing to set up.`,
     "",
     PRICING_WEDGE,
     "",
@@ -244,8 +267,11 @@ export function buildOutreachTouch1(input: {
   const ps = url ? `P.S. Rather just look? ${url}` : "";
   const room = TOUCH1_MAX_WORDS - wordCount(ps);
   const main = clampWords(toGsmAscii(lines.join("\n")), room);
-  const subject = field(`Missed calls at ${business}`, 120);
-  return { subject, text: ps ? `${main}\n\n${toGsmAscii(ps)}` : main };
+  const subject = scrubUnresolvedOutreachPlaceholders(
+    field(`Missed calls at ${display}`, 120),
+  );
+  const text = scrubUnresolvedOutreachPlaceholders(ps ? `${main}\n\n${toGsmAscii(ps)}` : main);
+  return { subject, text };
 }
 
 /** Follow-up: ROI framing (one emergency job covers a year) + direct preview link. <= 70 words. */
@@ -254,13 +280,25 @@ export function buildOutreachFollowUp(input: {
   firstName?: string | null;
   niche?: string | null;
   demoUrl?: string | null;
+  leadId?: string | null;
 }): OutreachTouch {
+  if (normalizeConversionNiche(input.niche) === "plumbing") {
+    const touch = renderEmergencyPlumbingEmail(2, {
+      businessName: input.businessName,
+      firstName: input.firstName,
+      previewUrl: field(input.demoUrl, 400),
+      leadId: field(input.leadId, 80) || field(input.businessName, 80),
+    });
+    return { subject: touch.subject, text: touch.text };
+  }
   const hooks = nicheHooks(input.niche);
-  const business = shortBusinessName(input.businessName) || "your shop";
-  const first = firstToken(input.firstName) || "there";
+  const onFile = businessNameOnFile(input.businessName);
+  const display = outreachBusinessDisplay(onFile, hooks.service);
+  const business = shortBusinessName(onFile) || display;
+  const opening = outreachEmailOpeningLine(onFile, hooks.service);
   const url = field(input.demoUrl, 400);
   const lines = [
-    `Hi ${first},`,
+    opening,
     "",
     `Quick math: ${hooks.roiJob} can pay for a full year of Axiom. Every call you save after that is cash in your pocket, not voicemail.`,
     "",
@@ -270,8 +308,9 @@ export function buildOutreachFollowUp(input: {
     "",
     OUTREACH_SIGNOFF,
   ];
-  const subject = field(`Re: missed calls at ${business}`, 120);
-  return { subject, text: clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS) };
+  const subject = scrubUnresolvedOutreachPlaceholders(field(`Re: missed calls at ${display}`, 120));
+  const text = scrubUnresolvedOutreachPlaceholders(clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS));
+  return { subject, text };
 }
 
 /** Touch 3 (day 7 breakup): ongoing per-call loss + page still built + $1 + easy out. <= 70 words. */
@@ -280,13 +319,25 @@ export function buildOutreachTouch3(input: {
   firstName?: string | null;
   niche?: string | null;
   demoUrl?: string | null;
+  leadId?: string | null;
 }): OutreachTouch {
+  if (normalizeConversionNiche(input.niche) === "plumbing") {
+    const touch = renderEmergencyPlumbingEmail(3, {
+      businessName: input.businessName,
+      firstName: input.firstName,
+      previewUrl: field(input.demoUrl, 400),
+      leadId: field(input.leadId, 80) || field(input.businessName, 80),
+    });
+    return { subject: touch.subject, text: touch.text };
+  }
   const hooks = nicheHooks(input.niche);
-  const business = shortBusinessName(input.businessName) || "your shop";
-  const first = firstToken(input.firstName) || "there";
+  const onFile = businessNameOnFile(input.businessName);
+  const display = outreachBusinessDisplay(onFile, hooks.service);
+  const business = shortBusinessName(onFile) || display;
+  const opening = outreachEmailOpeningLine(onFile, hooks.service);
   const url = field(input.demoUrl, 400);
   const lines = [
-    `Hi ${first},`,
+    opening,
     "",
     `Last note from me. Every week the ${business} page sits, missed calls keep going to ${hooks.competitor}. That is about ${money(hooks.jobValue)} per ${hooks.jobNoun}.`,
     "",
@@ -296,8 +347,9 @@ export function buildOutreachTouch3(input: {
     "",
     OUTREACH_SIGNOFF,
   ];
-  const subject = field(`Closing out the ${business} page`, 120);
-  return { subject, text: clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS) };
+  const subject = scrubUnresolvedOutreachPlaceholders(field(`Closing out the ${display} page`, 120));
+  const text = scrubUnresolvedOutreachPlaceholders(clampWords(toGsmAscii(lines.join("\n")), FOLLOW_UP_MAX_WORDS));
+  return { subject, text };
 }
 
 /** One-segment SMS version of Touch 1 for SMS-first leads (link kept, footer appended by sender). */
@@ -306,7 +358,16 @@ export function buildOutreachTouch1Sms(input: {
   firstName?: string | null;
   niche?: string | null;
   demoUrl?: string | null;
+  leadId?: string | null;
 }): string {
+  if (normalizeConversionNiche(input.niche) === "plumbing") {
+    return renderEmergencyPlumbingSms({
+      businessName: input.businessName,
+      firstName: input.firstName,
+      previewUrl: field(input.demoUrl, 400),
+      leadId: field(input.leadId, 80) || field(input.businessName, 80),
+    });
+  }
   const hooks = nicheHooks(input.niche);
   const first = firstToken(input.firstName) || "Hi";
   const url = field(input.demoUrl, 400);

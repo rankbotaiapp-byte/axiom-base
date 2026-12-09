@@ -7,10 +7,10 @@
 export const AUTOPILOT_TIME_ZONE = "America/Los_Angeles";
 export const AUTOPILOT_SMS_DAILY_CAP = 40;
 export const AUTOPILOT_EMAIL_DAILY_CAP = 80;
-/** Inclusive 9:00 AM. */
-export const AUTOPILOT_WINDOW_START_MINUTES = 9 * 60;
-/** Inclusive 4:00 PM (the 16:00 trickle slot may still fire). */
-export const AUTOPILOT_WINDOW_END_MINUTES = 16 * 60;
+/** Inclusive 8:00 AM Pacific — cold trickle sends. */
+export const AUTOPILOT_WINDOW_START_MINUTES = 8 * 60;
+/** Inclusive 12:00 PM Pacific — morning-only trickle window. */
+export const AUTOPILOT_WINDOW_END_MINUTES = 12 * 60;
 export const TRICKLE_DELAY_MIN_SECONDS = 45;
 export const TRICKLE_DELAY_MAX_SECONDS = 90;
 export const TRICKLE_DELAY_MIN_MS = TRICKLE_DELAY_MIN_SECONDS * 1000;
@@ -157,7 +157,7 @@ export function isAutopilotWeekday(weekday: number): boolean {
   return weekday >= 1 && weekday <= 5;
 }
 
-/** True at 9:00 AM through 4:00 PM local, weekdays only. */
+/** True at 8:00 AM through 12:00 PM local, weekdays only. */
 export function isInsideAutopilotHours(now: Date, timeZone = AUTOPILOT_TIME_ZONE): boolean {
   const parts = zonedParts(now, timeZone);
   if (!isAutopilotWeekday(parts.weekday)) return false;

@@ -113,7 +113,7 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     label: "Day 1 Preview link",
     // Touch 1: link first (survives any carrier-cap clip), then the booking hook + risk reversal.
     template:
-      "Hey {firstName}, your live {business} storefront is ready: {url}\nIt talks visitors into booking and texts your phone seconds after a job is booked. $1 for 14 days or until it books you a real job, then $150/mo or $1,500 once to own it forever.",
+      "Hey {firstName}, Eric here — I built a 24/7 booking site for {business} so after-hours burst pipes skip voicemail. 15-sec look: {url}",
   },
   {
     id: "day3-checkin",

@@ -269,6 +269,27 @@ export async function lockCalendarSlot(input: {
     windowLabel: input.windowLabel,
     startsAt: input.startsAt,
   });
+  const finalEmployeeId = input.employeeId || desk.employeeId;
+  const labels = await sql<{ display_name: string; service_name: string | null }>`
+    select e.display_name, s.name as service_name
+    from employees e
+    left join services s on s.id = ${serviceId}
+    where e.id = ${finalEmployeeId}
+    limit 1
+  `.catch(() => [] as { display_name: string; service_name: string | null }[]);
+  const { notifyBookingParties } = await import("./notify.server");
+  await notifyBookingParties({
+    shopId: input.shop.id,
+    shopName: input.shop.name,
+    employeeId: finalEmployeeId,
+    guestName: `Caller ${name}`,
+    guestPhone: input.customerPhone,
+    guestEmail: "",
+    serviceName: labels[0]?.service_name || "Visit",
+    employeeName: labels[0]?.display_name || "Team",
+    startsAt: input.startsAt,
+    phase: "confirmed",
+  }).catch(() => undefined);
   return id;
 }
 

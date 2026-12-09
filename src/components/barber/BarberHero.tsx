@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   BARBER_DEFAULT_HERO_LOOP_FALLBACK,
+  BARBER_DEFAULT_HERO_POSTER,
   BARBER_DEFAULT_HERO_POSTER_FALLBACK,
   liveCallHref,
   type BarberDefaultHeroConfig,
@@ -29,7 +30,9 @@ export function BarberHero(props: BarberHeroProps) {
           src={poster}
           alt=""
           onError={() => {
-            if (poster !== BARBER_DEFAULT_HERO_POSTER_FALLBACK) setPoster(BARBER_DEFAULT_HERO_POSTER_FALLBACK);
+            const fb = BARBER_DEFAULT_HERO_POSTER_FALLBACK;
+            if (poster === BARBER_DEFAULT_HERO_POSTER && fb) setPoster(fb);
+            else if (poster !== BARBER_DEFAULT_HERO_POSTER) setPoster(BARBER_DEFAULT_HERO_POSTER);
           }}
         />
         {showVideo ? (
