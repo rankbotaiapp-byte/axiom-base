@@ -100,7 +100,7 @@ export default function LandingV2Frame() {
         className="absolute inset-0 z-[80] h-full w-full border-0 bg-[#050507]"
         style={{ minHeight: LANDING_V2_IFRAME_MIN_HEIGHT }}
         referrerPolicy="strict-origin-when-cross-origin"
-        allow="fullscreen"
+        allow="autoplay; fullscreen"
       />
     </div>
   );

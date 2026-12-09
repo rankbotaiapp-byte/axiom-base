@@ -239,7 +239,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .ph-store-hero{position:relative;flex:none;aspect-ratio:16/11;width:100%;min-height:168px;max-height:52%;overflow:hidden;background:#050507;border-bottom:0;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)}
 .ph-store-hero .load{position:absolute;inset:0;z-index:4}
-.ph-store-hero .ph-still{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center;display:block;background:#050507}
+.ph-store-hero .ph-still{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center;display:block;background:#050507;transition:opacity .45s ease}
+.ph-store-hero .ph-still.is-hidden{opacity:0;visibility:hidden}
 .ph-store-hero .ph-loop{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;object-position:center;display:block;opacity:0;transition:opacity .45s ease;pointer-events:none;background:#050507}
 .ph-store-hero .ph-loop.ready{opacity:1}
 .ph-store-hero-shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(to bottom,rgba(5,5,7,0) 45%,rgba(5,5,7,.72) 78%,#050507 100%)}
@@ -720,7 +721,7 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 </head>
 <body>
 <div class="hero-bg" id="heroBg" aria-hidden="true">
-  <video id="heroBgVid" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+  <video id="heroBgVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
   <div class="hero-bg-poster" id="heroBgPoster"></div>
 </div>
 
@@ -1224,7 +1225,7 @@ track.innerHTML = DEMOS.map((d, i) => `
               <div class="ph-store-hero">
                 <div class="load">LOADING</div>
                 <img class="ph-still" alt="${esc(d.trade)} preview still" decoding="async" fetchpriority="${i === 0 ? 'high' : 'low'}" width="390" height="268" />
-                <video class="ph-loop" muted defaultmuted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+                <video class="ph-loop" muted defaultmuted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
                 <div class="ph-store-hero-shade" aria-hidden="true"></div>
               </div>
               <div class="ph-store-body">
@@ -1273,48 +1274,71 @@ function phoneStoreUi(slug) {
 function mediaFocal(media) {
   return (media && media.focal) ? media.focal : 'center';
 }
-function bindPhoneHeroVideo(i) {
-  const media = DEMO_MEDIA[DEMOS[i].slug];
-  const loop = phones[i]?.querySelector('.ph-loop');
-  if (!loop || !media?.video || reduce) return;
-  const focal = mediaFocal(media);
-  loop.style.objectPosition = focal;
-  loop.defaultMuted = true;
-  loop.muted = true;
-  loop.loop = true;
-  loop.playsInline = true;
-  loop.autoplay = true;
-  loop.preload = 'metadata';
-  loop.setAttribute('muted', '');
-  loop.setAttribute('loop', '');
-  loop.setAttribute('playsinline', '');
-  loop.setAttribute('autoplay', '');
-  loop.setAttribute('preload', 'metadata');
-  if (media.poster) loop.setAttribute('poster', media.poster);
-  if (loop.getAttribute('src') !== media.video) {
-    loop.classList.remove('ready');
-    loop.setAttribute('src', media.video);
-    loop.load();
-  }
+function primeMutedHeroVideo(vid) {
+  if (!vid) return;
+  vid.defaultMuted = true;
+  vid.muted = true;
+  vid.loop = true;
+  vid.playsInline = true;
+  vid.autoplay = true;
+  vid.setAttribute('muted', '');
+  vid.setAttribute('loop', '');
+  vid.setAttribute('playsinline', '');
+  vid.setAttribute('autoplay', '');
 }
+function revealPhoneHeroVideo(loop) {
+  if (!loop) return;
+  loop.classList.add('ready');
+  const still = loop.closest('.ph-store-hero')?.querySelector('.ph-still');
+  if (still) still.classList.add('is-hidden');
+  try { loop.removeAttribute('poster'); } catch (e) {}
+}
+let phoneHeroPlayToken = 0;
 function playPhoneHeroVideo(loop) {
   if (!loop || reduce) return;
-  const show = () => {
-    loop.classList.add('ready');
+  const token = ++phoneHeroPlayToken;
+  primeMutedHeroVideo(loop);
+  loop.preload = 'auto';
+  loop.setAttribute('preload', 'auto');
+  const kick = () => {
+    if (token !== phoneHeroPlayToken) return;
     loop.play().catch(() => {});
+  };
+  const reveal = () => {
+    if (token !== phoneHeroPlayToken) return;
+    if (loop.paused === false || loop.currentTime > 0 || loop.readyState >= 2) revealPhoneHeroVideo(loop);
   };
   loop.onended = () => {
     if (!loop.loop) return;
     try { loop.currentTime = 0; } catch (e) {}
     loop.play().catch(() => {});
   };
-  if (loop.readyState >= 2) show();
-  else {
-    const once = () => show();
-    loop.addEventListener('loadeddata', once, { once: true });
-    loop.addEventListener('canplay', once, { once: true });
-    loop.play().catch(() => {});
-  }
+  loop.addEventListener('playing', reveal, { once: true });
+  loop.addEventListener('timeupdate', () => {
+    if (loop.currentTime > 0) reveal();
+  }, { once: true });
+  loop.addEventListener('loadeddata', () => { kick(); reveal(); }, { once: true });
+  loop.addEventListener('canplay', kick, { once: true });
+  if (loop.readyState >= 2) {
+    kick();
+    reveal();
+  } else kick();
+}
+function bindPhoneHeroVideo(i) {
+  const media = DEMO_MEDIA[DEMOS[i].slug];
+  const loop = phones[i]?.querySelector('.ph-loop');
+  if (!loop || !media?.video || reduce) return;
+  const focal = mediaFocal(media);
+  loop.style.objectPosition = focal;
+  primeMutedHeroVideo(loop);
+  loop.preload = 'auto';
+  loop.setAttribute('preload', 'auto');
+  if (media.poster) loop.setAttribute('poster', media.poster);
+  loop.classList.remove('ready');
+  const still = loop.closest('.ph-store-hero')?.querySelector('.ph-still');
+  if (still) still.classList.remove('is-hidden');
+  loop.setAttribute('src', media.video);
+  loop.load();
 }
 function unloadPhoneVideo(i) {
   const loop = phones[i]?.querySelector('.ph-loop');
@@ -1322,9 +1346,20 @@ function unloadPhoneVideo(i) {
   try {
     loop.pause();
     loop.classList.remove('ready');
+    const still = loop.closest('.ph-store-hero')?.querySelector('.ph-still');
+    if (still) still.classList.remove('is-hidden');
     loop.removeAttribute('src');
     loop.load();
   } catch (e) {}
+}
+function retryActiveHeroPlayback() {
+  if (reduce || active < 0) return;
+  playPhoneHeroVideo(phones[active]?.querySelector('.ph-loop'));
+  const vid = $('#heroBgVid');
+  if (!vid?.getAttribute('src')) return;
+  primeMutedHeroVideo(vid);
+  vid.preload = 'auto';
+  vid.play().catch(() => {});
 }
 function syncPhoneHeroVideos(activeIndex) {
   phones.forEach((_, idx) => {
@@ -1446,6 +1481,7 @@ function go(i) {
   pos = next;
   stage.classList.add('snap');
   layout();
+  requestAnimationFrame(() => retryActiveHeroPlayback());
   window.setTimeout(() => stage.classList.remove('snap'), SNAP_MS);
 }
 const step = k => go(pos + k);
@@ -1472,6 +1508,30 @@ function syncShowcaseCopy(i) {
   const claim = $('#showcaseClaim');
   if (claim) claim.textContent = claimLabel();
 }
+let heroBgToken = 0;
+function kickMainHeroBgVideo(vid, token) {
+  if (!vid || token !== heroBgToken) return;
+  primeMutedHeroVideo(vid);
+  vid.preload = 'auto';
+  vid.setAttribute('preload', 'auto');
+  const reveal = () => {
+    if (token !== heroBgToken) return;
+    vid.classList.add('is-ready');
+  };
+  const kick = () => {
+    if (token !== heroBgToken) return;
+    vid.play().catch(() => {});
+  };
+  vid.onended = () => { if (vid.loop) vid.play().catch(() => {}); };
+  vid.addEventListener('playing', reveal, { once: true });
+  vid.addEventListener('timeupdate', () => { if (vid.currentTime > 0) reveal(); }, { once: true });
+  vid.addEventListener('loadeddata', () => { kick(); reveal(); }, { once: true });
+  vid.addEventListener('canplay', kick, { once: true });
+  if (vid.readyState >= 2) {
+    kick();
+    reveal();
+  } else kick();
+}
 function syncHeroBg(i) {
   const layer = $('#heroBg');
   const vid = $('#heroBgVid');
@@ -1481,22 +1541,18 @@ function syncHeroBg(i) {
   const poster = media.poster || '';
   const src = !reduce && media.video ? media.video : '';
   const focal = mediaFocal(media);
+  const token = ++heroBgToken;
   posterEl.style.backgroundImage = poster ? `url(${poster})` : 'none';
   posterEl.style.backgroundPosition = focal;
   vid.style.objectPosition = focal;
   layer.classList.toggle('poster-only', !src);
   vid.classList.remove('is-ready');
-  if (src && vid.getAttribute('src') !== src) {
+  if (src) {
+    primeMutedHeroVideo(vid);
     vid.setAttribute('src', src);
     if (poster) vid.setAttribute('poster', poster);
-    vid.preload = 'metadata';
     vid.load();
-    vid.addEventListener('canplay', () => vid.classList.add('is-ready'), { once: true });
-    vid.play && vid.play().catch(() => {});
-  } else if (src) {
-    vid.addEventListener('canplay', () => vid.classList.add('is-ready'), { once: true });
-    if (vid.readyState >= 3) vid.classList.add('is-ready');
-    vid.play && vid.play().catch(() => {});
+    kickMainHeroBgVideo(vid, token);
   } else {
     try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {}
   }
@@ -1573,8 +1629,15 @@ addEventListener('pointermove', e => {
     setTimeout(() => { moved = false; }, 0);
   }
 });
-const endDrag = () => { if (!dragging) return; dragging = false; stage.classList.remove('drag'); setTimeout(() => { moved = false; }, 0); };
+const endDrag = () => {
+  if (!dragging) return;
+  dragging = false;
+  stage.classList.remove('drag');
+  retryActiveHeroPlayback();
+  setTimeout(() => { moved = false; }, 0);
+};
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+stage.addEventListener('click', () => retryActiveHeroPlayback(), { passive: true });
 
 /* trackpad / wheel flick: sideways gestures, or shift+wheel */
 let wAcc = 0, wT = 0, wLock = 0;
