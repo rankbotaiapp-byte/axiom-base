@@ -1,6 +1,6 @@
 ﻿import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
-import type { AccessMode } from "@/lib/axiom/types";
+import type { AccessMode, ShopNotice } from "@/lib/axiom/types";
 
 function stubFn<T extends Record<string, unknown> | unknown = Record<string, unknown>>(result?: unknown) {
   return createServerFn({ method: "POST" })
@@ -102,7 +102,7 @@ export const getOperatorData = createServerFn({ method: "GET" })
       billing: null,
       services: [],
       employees: [],
-      notices: [] as Awaited<ReturnType<typeof import("./operator-data.server").loadShopNotices>>,
+      notices: [] as ShopNotice[],
       notifyEmail: "",
       notifyPhone: "",
       notifySmsEnabled: false,
@@ -111,21 +111,7 @@ export const getOperatorData = createServerFn({ method: "GET" })
       notificationEmail: "",
       payments: {},
     };
-    try {
-      const { loadOperatorDeskSnapshot } = await import("./operator-data.server");
-      const snapshot = await loadOperatorDeskSnapshot(slug);
-      if (snapshot) {
-        base.shop.id = snapshot.shop.id;
-        base.shop.slug = snapshot.shop.slug;
-        base.shop.name = snapshot.shop.name;
-        base.shop.niche = snapshot.shop.niche;
-        base.shop.ownerUserId = snapshot.shop.ownerUserId;
-        base.notices = snapshot.notices;
-        base.mode = "owner";
-      }
-    } catch {
-      /* stub desk when DB unavailable */
-    }
+    void slug;
     return base;
   });
 

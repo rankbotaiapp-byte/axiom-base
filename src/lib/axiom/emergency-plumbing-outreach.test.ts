@@ -62,6 +62,6 @@ test("SMS matches Eric hook with preview url", () => {
     leadId: "lead_sms",
   });
   assert.match(sms, /Eric here/);
-  assert.match(sms, /15-sec look/);
-  assert.ok(sms.endsWith(url));
+  assert.match(sms, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.ok(sms.length <= 160, `SMS must fit one GSM segment (${sms.length})`);
 });

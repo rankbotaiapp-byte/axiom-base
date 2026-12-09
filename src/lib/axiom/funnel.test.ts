@@ -263,9 +263,9 @@ test("plumbing campaign urls open the landing carousel with lead_id", () => {
   );
   assert.equal(url.pathname, "/");
   assert.equal(url.searchParams.get("lead_id"), "lead_miller01");
-  assert.equal(url.searchParams.get("b"), "Miller Plumbing");
+  assert.equal(url.searchParams.get("niche"), "plumbing");
+  assert.equal(url.searchParams.get("biz"), "Miller Plumbing");
   assert.equal(url.searchParams.get("city"), "Medford");
-  assert.equal(url.searchParams.get("trade"), "plumbing");
   const desk = new URL(
     deskPreviewPath({
       leadSlug: "miller-plumbing-medford",
@@ -278,7 +278,8 @@ test("plumbing campaign urls open the landing carousel with lead_id", () => {
     "https://axiom.example/",
   );
   assert.equal(desk.pathname, "/");
-  assert.equal(desk.searchParams.get("trade"), "plumbing");
+  assert.equal(desk.searchParams.get("niche"), "plumbing");
+  assert.equal(desk.searchParams.get("biz"), "Miller Plumbing");
   assert.equal(desk.searchParams.get("phone"), "541-555-0192");
 });
 

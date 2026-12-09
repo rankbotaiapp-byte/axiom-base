@@ -72,17 +72,20 @@ test("P0-2: destinationSuppressed allows simulation when tables missing", async 
 });
 
 test("P0-3: duplicate Stripe webhook paths do not fire unlock welcome SMS", () => {
-  const payments = readFileSync(join(root, "payments.server.ts"), "utf8");
-  const dupGuard = payments.slice(
-    payments.indexOf("if (event.id && stripeEventIsDuplicate"),
-    payments.indexOf('if (durableClaim === "duplicate")') + 80,
+  const payments = readFileSync(join(root, "payments.server.ts"), "utf8").replace(/^\uFEFF/, "");
+  const checkoutActivate = readFileSync(join(root, "checkout-activate.server.ts"), "utf8").replace(/^\uFEFF/, "");
+  const unlockBlock = payments.slice(
+    payments.indexOf('meta.kind === "storefront_unlock"'),
+    payments.indexOf('meta.kind === "territory"'),
   );
-  assert.doesNotMatch(dupGuard, /fireUnlockWelcomeSms/);
-  assert.doesNotMatch(payments, /durableClaim === "duplicate"[\s\S]{0,200}fireUnlockWelcomeSms/);
-  assert.match(
+  assert.match(unlockBlock, /activateStorefrontUnlockCheckoutSession/);
+  assert.match(unlockBlock, /sendSms:\s*durableClaim === "claimed"/);
+  assert.doesNotMatch(
     payments,
-    /durableClaim === "claimed" && settled\.shopId && !settled\.already[\s\S]{0,80}fireUnlockWelcomeSms/,
+    /durableClaim === "duplicate"[\s\S]{0,400}activateStorefrontUnlockCheckoutSession/,
   );
+  assert.match(checkoutActivate, /claimedEvent/);
+  assert.match(checkoutActivate, /welcome_sms_sent_at/);
   assert.match(payments, /StripeEventsUnavailableError/);
   assert.match(payments, /status: 503/);
 });

@@ -2,7 +2,6 @@
  * Emergency Plumbing cold outreach: 3 plain-text emails + SMS touch.
  * Deterministic spintax per lead id so no two sends are byte-identical.
  */
-import { createHash } from "node:crypto";
 import { SMS_SEGMENT_CHARS, toGsmAscii, wordCount } from "./conversion-copy.ts";
 import {
   businessNameOnFile,
@@ -67,8 +66,13 @@ Your business name and phone number are already loaded on it. Want me to send th
 } as const;
 
 function hashSeed(leadId: string): number {
-  const hex = createHash("sha256").update(`ep.${leadId}`).digest("hex").slice(0, 8);
-  return Number.parseInt(hex, 16);
+  let hash = 2166136261;
+  const key = `ep.${leadId}`;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
 }
 
 /** Pick one branch per `{a|b|c}` group; same leadId always picks the same branch. */

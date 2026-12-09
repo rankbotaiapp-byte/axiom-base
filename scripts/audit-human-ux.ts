@@ -238,7 +238,10 @@ async function waitForLandingDocument(page: Page): Promise<void> {
   await page.waitForSelector(`[data-ux-audit="landing-critical"] h1`, { timeout: 25_000 });
   await page.locator('[data-ux-audit="landing-thumb-cta"]').waitFor({ state: "attached", timeout: 25_000 });
   const landing = page.frameLocator(`iframe[title="${LANDING_FRAME_TITLE}"]`);
-  await landing.locator("#heroH1").waitFor({ state: "visible", timeout: 30_000 });
+  await landing
+    .locator("#showcaseHeadline, #heroH1, .ph.front .ph-loop")
+    .first()
+    .waitFor({ state: "visible", timeout: 30_000 });
   await page.waitForLoadState("load").catch(() => undefined);
 }
 

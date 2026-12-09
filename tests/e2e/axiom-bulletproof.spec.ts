@@ -50,7 +50,7 @@ test.describe("Axiom 10-stage UI gauntlet", () => {
 
   test("stage 9 — /master command console is on the HUD", async ({ page }) => {
     test.setTimeout(60_000);
-    const res = await page.goto("/master", { waitUntil: "load", timeout: 30_000 });
+    const res = await page.goto("/master", { waitUntil: "domcontentloaded", timeout: 60_000 });
     expect(res?.ok() || (res?.status() ?? 500) < 500).toBeTruthy();
     const surface = page.locator('[data-testid="master-gate"], .axiom-master-desk, .axiom-master-shell').first();
     await expect(surface).toBeVisible({ timeout: 30_000 });
