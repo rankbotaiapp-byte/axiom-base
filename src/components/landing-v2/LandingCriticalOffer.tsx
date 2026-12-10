@@ -39,9 +39,9 @@ export function LandingCriticalOffer({
         data-ux-audit="landing-critical"
         className="relative z-[100] w-full shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))]"
       >
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pb-3 sm:px-6 md:py-4">
-          <div className="flex flex-wrap items-start justify-center gap-3 sm:gap-4">
-            <div className="min-w-0 flex-1 text-center">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pb-3 sm:px-6 md:py-4 pr-[max(16px,env(safe-area-inset-right))] sm:pr-[max(24px,env(safe-area-inset-right))]">
+          <div className="flex w-full flex-wrap items-start justify-between gap-3 gap-y-2 sm:gap-4">
+            <div className="min-w-0 flex-1 basis-full text-center sm:basis-auto">
               <h1 className="mx-auto max-w-4xl text-balance text-[1.2rem] font-extrabold leading-snug tracking-tight text-white sm:text-[1.35rem] md:text-2xl md:leading-tight">
                 {headline}
               </h1>
@@ -55,7 +55,9 @@ export function LandingCriticalOffer({
                 <strong className="text-white">$1,500 lifetime</strong>. Cancel anytime in Admin Billing.
               </p>
             </div>
-            <LandingCriticalAskDemo />
+            <div className="shrink-0 self-start sm:ml-auto">
+              <LandingCriticalAskDemo />
+            </div>
           </div>
         </div>
       </header>

@@ -110,7 +110,7 @@ html.critical-chrome-parent .showcase-copy-col{z-index:4}
 html.critical-chrome-parent body:not(.single-shop-outreach) .flagship-split{grid-template-columns:minmax(0,1fr);max-width:min(560px,100%);margin-inline:auto;gap:14px}
 html.critical-chrome-parent body:not(.single-shop-outreach) .showcase-copy-col{display:none!important}
 html.critical-chrome-parent body:not(.single-shop-outreach) .showcase-phone-col{grid-column:1/-1;width:100%}
-html.critical-chrome-parent body:not(.single-shop-outreach) .stage .nav-arrow{display:grid}
+html.critical-chrome-parent body:not(.single-shop-outreach) .carousel-nav-bar{display:flex}
 html.critical-chrome-parent body:not(.single-shop-outreach) .carousel-pills-row{display:none!important}
 html.critical-chrome-parent body:not(.single-shop-outreach) .split-foot{display:none!important}
 html.critical-chrome-parent body:not(.single-shop-outreach) #criticalEmbedBar{display:flex;grid-column:1/-1;order:3;margin-top:6px}
@@ -152,7 +152,6 @@ html.critical-chrome-parent body.single-shop-outreach .split-foot{display:none!i
   .showcase-copy-col{text-align:center;align-items:center}
   .showcase-copy-col .kicker{text-align:center}
   .showcase-copy-col .showcase-lede{max-width:none}
-  .flagship-split .stage .nav-arrow{display:grid}
   .showcase-nav-row{display:none}
 }
 
@@ -196,7 +195,12 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .carousel-foot{order:3;display:flex;flex-direction:column;gap:10px;position:relative;z-index:30;margin-top:4px}
 .niche-ambient{position:absolute;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(ellipse 78% 58% at var(--niche-spot-x) var(--niche-spot-y),var(--niche-wash),transparent 70%);transition:background .16s ease-out}
-.stage{position:relative;height:auto;min-height:calc(var(--phone-tall) + 2.5rem);max-height:none;padding:6px 0 2.25rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:default;outline:none;overflow:visible;isolation:isolate;z-index:1}
+.stage{position:relative;height:auto;min-height:calc(var(--phone-tall) + .5rem);max-height:none;padding:6px 0 .5rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:default;outline:none;overflow:visible;isolation:isolate;z-index:1}
+.stage .nav-arrow{display:none!important}
+.carousel-nav-bar{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,20px);order:3;width:100%;max-width:min(100%,480px);margin:14px auto 0;padding:0 12px}
+.carousel-nav-bar .nav-arrow{position:static;transform:none;left:auto;right:auto;width:auto;min-width:44px;height:44px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.carousel-nav-indicator{flex:1 1 auto;margin:0;text-align:center;font-size:clamp(12px,2.8vw,14px);font-weight:700;letter-spacing:.03em;color:#b6bec7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.carousel-nav-bar .nav-chev{font-size:18px;line-height:1;font-weight:800;opacity:.9}
 .stage.drag{cursor:grabbing}
 .floor{position:absolute;left:50%;bottom:1.25rem;width:min(900px,92%);height:clamp(72px,10vh,120px);transform:translateX(-50%) rotateX(74deg);border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--niche-glow) 16%,transparent),rgba(10,12,16,.92) 62%,rgba(5,5,7,0) 100%);
@@ -233,6 +237,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 [data-phone-frame="iphone"] .ph-cutout.ph-island{width:clamp(72px,34%,96px);height:22px;border-radius:99px}
 [data-phone-frame="s26_ultra"] .ph-cutout.ph-island,[data-phone-frame=""] .ph-cutout.ph-island,html:not([data-phone-frame]) .ph-cutout.ph-island{width:clamp(74px,36%,98px);height:24px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 0 0 1px #0a0c10}
 .phone-content{position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;background:#050507;overflow:hidden}
+.ph.front .phone-content{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .ph-home-bar{flex:none;display:grid;place-items:center;height:20px;padding-bottom:5px;background:#050507;pointer-events:none}
 .ph-home-bar i{display:block;width:34%;max-width:118px;height:4px;border-radius:99px;background:rgba(255,255,255,.44);box-shadow:0 0 10px rgba(255,255,255,.08)}
 .ph-store{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:#050507}
@@ -316,9 +321,8 @@ body.single-shop-outreach .showcase-nav-row,body.single-shop-outreach .stage .na
 .caption{position:relative;text-align:center;pointer-events:none;padding:0 12px}
 .caption b{display:block;font-size:15px;letter-spacing:-.01em;color:var(--ac);transition:color .5s}
 .caption span{font-size:13px;color:var(--mut)}
-.nav-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:300;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(18,20,26,.78);backdrop-filter:blur(8px);font-size:22px;color:#fff;display:grid;place-items:center;transition:border-color .2s,box-shadow .2s}
+.nav-arrow{border:1px solid rgba(255,255,255,.14);background:rgba(18,20,26,.78);backdrop-filter:blur(8px);font-size:22px;color:#fff;transition:border-color .2s,box-shadow .2s;cursor:pointer}
 .nav-arrow:hover{border-color:var(--ac);box-shadow:0 0 24px color-mix(in srgb,var(--ac) 40%,transparent)}
-.nav-arrow.l{left:max(8px,calc(50% - 600px))}.nav-arrow.r{right:max(8px,calc(50% - 600px))}
 .pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:13.5px;font-weight:600;color:#c9cfd6;transition:all .25s}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--pc)}
@@ -786,10 +790,13 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
             <div class="spot" aria-hidden="true"><i class="c"></i><i class="a"></i></div>
             <div class="floor" aria-hidden="true"></div>
             <div class="track" id="track"></div>
-            <button class="nav-arrow l" id="prev" aria-label="Previous demo"><span class="nav-lbl">Previous</span></button>
-            <button class="nav-arrow r" id="next" aria-label="Next demo"><span class="nav-lbl">Next</span></button>
           </div>
         </div>
+        <nav class="carousel-nav-bar" id="carouselNavBar" aria-label="Carousel navigation">
+          <button class="nav-arrow l carousel-nav-btn" type="button" id="prev" aria-label="Previous demo"><span class="nav-chev" aria-hidden="true">‹</span> <span class="nav-lbl">Previous</span></button>
+          <p class="carousel-nav-indicator" id="carouselNavIndicator" aria-live="polite"></p>
+          <button class="nav-arrow r carousel-nav-btn" type="button" id="next" aria-label="Next demo"><span class="nav-lbl">Next</span> <span class="nav-chev" aria-hidden="true">›</span></button>
+        </nav>
       </div>
       <div class="showcase-copy-col">
         <div class="kicker" id="showcaseKicker">Live trade storefront</div>
@@ -802,10 +809,6 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
           <li><b>Built for your trade</b><span>Pre-loaded for your niche — name, phone, photos and prices are all yours to edit.</span></li>
         </ul>
         <button class="btn gold" type="button" id="showcaseClaim" data-unlock>Start my $1 preview</button>
-        <div class="showcase-nav-row" aria-label="Browse trades">
-          <button class="nav-arrow l" type="button" id="prevCopy" aria-label="Previous demo"><span class="nav-lbl">Previous</span></button>
-          <button class="nav-arrow r" type="button" id="nextCopy" aria-label="Next demo"><span class="nav-lbl">Next</span></button>
-        </div>
       </div>
       <form class="critical-embed-bar" id="criticalEmbedBar" novalidate aria-label="Personalize the storefront preview">
         <div class="row">
@@ -1255,6 +1258,27 @@ const stage = $('#stage');
 $('#pills').innerHTML = DEMOS.map((d, i) => `<button class="pill" role="tab" data-i="${i}" style="--pc:${d.pc}"><i></i>${esc(d.trade)}</button>`).join('');
 const pills = $$('.pill');
 $('#pbTrade').innerHTML = DEMOS.map((d, i) => `<option value="${i}">${esc(d.trade)}</option>`).join('');
+function isActivePhoneInterior(target) {
+  return target instanceof Element && !!target.closest('.ph.front .phone-screen');
+}
+function syncCarouselNavIndicator(i) {
+  const el = $('#carouselNavIndicator');
+  if (!el) return;
+  const d = DEMOS[i];
+  if (!d) return;
+  el.textContent = `${d.trade} · ${i + 1} of ${n}`;
+}
+function bindPhoneDemoScrollIsolation() {
+  const stop = e => e.stopPropagation();
+  const cap = { capture: true };
+  track.querySelectorAll('.phone-content').forEach(el => {
+    el.addEventListener('wheel', stop, cap);
+    el.addEventListener('touchstart', stop, { capture: true, passive: true });
+    el.addEventListener('touchmove', stop, { capture: true, passive: true });
+    el.addEventListener('pointerdown', stop, cap);
+  });
+}
+bindPhoneDemoScrollIsolation();
 
 const stillLoaded = new Set();
 function phoneFrameEl(i) {
@@ -1603,17 +1627,19 @@ function setActive(i) {
   loadStill(i);
   syncPhoneHeroVideos(i);
   applyName(i);
+  syncCarouselNavIndicator(i);
   if (QS.get('criticalChrome') === '1') ensureCriticalAskDemo(d);
 }
 const bindNav = (sel, dir) => { const el = $(sel); if (el) el.onclick = () => step(dir); };
-bindNav('#prev', -1); bindNav('#next', 1); bindNav('#prevCopy', -1); bindNav('#nextCopy', 1);
+bindNav('#prev', -1); bindNav('#next', 1);
 pills.forEach(p => p.onclick = () => go(+p.dataset.i));
 $('#stage').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } });
 
 /* drag / swipe — one threshold step, no spring queue */
 let dragging = false, moved = false, sx = 0;
 stage.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('.nav-arrow')) return;
+  if (e.button !== 0 || e.target.closest('.nav-arrow, #carouselNavBar')) return;
+  if (isActivePhoneInterior(e.target)) return;
   dragging = true; moved = false; sx = e.clientX;
   stage.classList.add('drag');
 });
@@ -1642,6 +1668,7 @@ stage.addEventListener('click', () => retryActiveHeroPlayback(), { passive: true
 /* trackpad / wheel flick: sideways gestures, or shift+wheel */
 let wAcc = 0, wT = 0, wLock = 0;
 function onWheel(e) {
+  if (isActivePhoneInterior(e.target)) return;
   const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
   if (!dx) return; e.preventDefault();
   wAcc += dx; clearTimeout(wT); wT = setTimeout(() => wAcc = 0, 180);
