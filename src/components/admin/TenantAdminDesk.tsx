@@ -7,6 +7,7 @@ import { AxiomRingProvider } from "@/components/axiom-ring";
 import { getOperatorData } from "@/lib/axiom/server";
 import { AdminShell, type OpData } from "@/components/admin/AdminShell";
 import { TenantAdminPasswordSetup } from "@/components/admin/TenantAdminPasswordSetup";
+import { TenantStorefrontNotFound } from "@/components/tenant/TenantStorefrontNotFound";
 
 export function TenantAdminDesk({ slug }: { slug: string }) {
   const reduce = useReducedMotion();
@@ -15,6 +16,7 @@ export function TenantAdminDesk({ slug }: { slug: string }) {
   const [desk, setDesk] = useState<OpData | null>(null);
   const [readonly, setReadonly] = useState(true);
   const [needsPassword, setNeedsPassword] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,11 +38,17 @@ export function TenantAdminDesk({ slug }: { slug: string }) {
         if (cancelled) return;
         setDesk(next);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setMissing(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [slug]);
+
+  if (missing) {
+    return <TenantStorefrontNotFound />;
+  }
 
   if (!desk) {
     return (
@@ -61,6 +69,7 @@ export function TenantAdminDesk({ slug }: { slug: string }) {
         <AdminShell
           data={desk}
           readonly={readonly}
+          routePrefix="t"
           onReload={() => {
             void getOperatorData({ data: slug }).then((next) => setDesk(next)).catch(() => undefined);
           }}

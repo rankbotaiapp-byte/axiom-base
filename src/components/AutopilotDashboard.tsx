@@ -46,6 +46,25 @@ const EMPTY_CHANNEL: ChannelStats = {
   lastEventAt: null,
 };
 
+function tenantSocialDeskShot(input: {
+  state: DeskSnapshot["state"];
+  queued: number;
+  activeReplies: number;
+  deliveryRate: number;
+}): DeskSnapshot {
+  return {
+    state: input.state,
+    currentBatchId: null,
+    queued: input.queued,
+    sentToday: 0,
+    activeReplies: input.activeReplies,
+    deliveryRate: input.deliveryRate,
+    sms: EMPTY_CHANNEL,
+    email: EMPTY_CHANNEL,
+    logs: [],
+  };
+}
+
 function pct(value: number | undefined): string {
   if (value == null || !Number.isFinite(value)) return "—";
   return `${value.toFixed(value >= 10 ? 0 : 1)}%`;
@@ -125,14 +144,19 @@ export function AutopilotDashboard({
   pollMs = 12_000,
   defaultScope = "master",
   shopSlug,
+  lockScope = defaultScope === "tenant",
 }: {
   shopName?: string;
   pollMs?: number;
   /** Master operators see fleet outreach; tenants see their shop social/SEO loop. */
   defaultScope?: AutopilotScope;
   shopSlug?: string;
+  /** When true, hides master desk chrome and never loads platform outreach telemetry. */
+  lockScope?: boolean;
 }) {
-  const [scope, setScope] = useState<AutopilotScope>(defaultScope);
+  const [scopeUi, setScopeUi] = useState<AutopilotScope>(defaultScope);
+  const scope = lockScope ? "tenant" : scopeUi;
+  const tenantOnly = scope === "tenant";
   const [shot, setShot] = useState<DeskSnapshot | null>(null);
   const [draft, setDraft] = useState<TemplateDraft>({
     smsTemplate: "",
@@ -163,6 +187,34 @@ export function AutopilotDashboard({
   const refresh = useCallback(async () => {
     setError(null);
     try {
+      if (tenantOnly) {
+        if (!shopSlug) {
+          setShot(tenantSocialDeskShot({ state: "idle", queued: 0, activeReplies: 0, deliveryRate: 0 }));
+          return;
+        }
+        const res = await fetch(`/api/tenant/social-autopilot?slug=${encodeURIComponent(shopSlug)}`, {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const body = (await res.json()) as {
+          locked?: boolean;
+          postsUsed?: number;
+          postQuota?: number;
+          enabled?: boolean;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(body.error || "Could not load Autopilot");
+        const queued = Math.max(0, (body.postQuota ?? 0) - (body.postsUsed ?? 0));
+        setShot(
+          tenantSocialDeskShot({
+            state: body.locked ? "paused" : "running",
+            queued,
+            activeReplies: body.postsUsed ?? 0,
+            deliveryRate: body.postQuota ? ((body.postsUsed ?? 0) / body.postQuota) * 100 : 0,
+          }),
+        );
+        return;
+      }
       const res = await fetch("/api/master/autopilot", { credentials: "same-origin" });
       const body = (await res.json()) as DeskSnapshot;
       if (!res.ok) throw new Error(body.error || "Could not load Autopilot");
@@ -170,7 +222,7 @@ export function AutopilotDashboard({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load Autopilot");
     }
-  }, [applyShot]);
+  }, [applyShot, shopSlug, tenantOnly]);
 
   useEffect(() => {
     void refresh();
@@ -217,37 +269,39 @@ export function AutopilotDashboard({
       <header className="relative overflow-hidden rounded-2xl border border-[#00f2fe]/25 bg-[#030712]/85 p-6 shadow-[0_0_48px_rgba(0,242,254,0.08)] backdrop-blur-2xl">
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00f2fe]/70 to-transparent" />
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#00f2fe]">
-          {scope === "master" ? "Master outbound · Mechanical Heart" : "Tenant social & SEO loop"}
+          {tenantOnly ? "Your shop · Social Autopilot" : "Master outbound · Mechanical Heart"}
         </p>
         <h1 className="mt-2 font-display text-3xl text-white sm:text-4xl">
-          {scope === "master" ? `Campaign engine · ${shopName}` : `${shopName} · Autopilot desk`}
+          {tenantOnly ? `${shopName} · Autopilot` : `Campaign engine · ${shopName}`}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          {scope === "master"
-            ? "Queue regional trade leads, Twilio/Resend drips, and fleet social publishing. STOP replies and hard-bounces quarantine automatically."
-            : "Monitor your shop’s social publishing queue, auto-reply conversion logs, and local Google ranking telemetry powered by the Mechanical Heart engine."}
+          {tenantOnly
+            ? "Scheduled posts, comment auto-replies, and local SEO for this storefront only — not the platform outreach queue."
+            : "Queue regional trade leads, Twilio/Resend drips, and fleet social publishing. STOP replies and hard-bounces quarantine automatically."}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-white/15 p-0.5" role="group" aria-label="Autopilot scope">
-            <button
-              type="button"
-              onClick={() => setScope("master")}
-              className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition ${
-                scope === "master" ? "bg-[#00f2fe]/20 text-[#00f2fe]" : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Master operator
-            </button>
-            <button
-              type="button"
-              onClick={() => setScope("tenant")}
-              className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition ${
-                scope === "tenant" ? "bg-[#FFE500]/15 text-[#FFE500]" : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Trade contractor
-            </button>
-          </div>
+          {!lockScope ? (
+            <div className="inline-flex rounded-full border border-white/15 p-0.5" role="group" aria-label="Autopilot scope">
+              <button
+                type="button"
+                onClick={() => setScopeUi("master")}
+                className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition ${
+                  scope === "master" ? "bg-[#00f2fe]/20 text-[#00f2fe]" : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Master operator
+              </button>
+              <button
+                type="button"
+                onClick={() => setScopeUi("tenant")}
+                className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition ${
+                  scope === "tenant" ? "bg-[#FFE500]/15 text-[#FFE500]" : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Trade contractor
+              </button>
+            </div>
+          ) : null}
           <span
             className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${
               state === "running"
@@ -259,9 +313,11 @@ export function AutopilotDashboard({
           >
             {state}
           </span>
-          <span className="rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">
-            {shot?.mode === "live" ? "Live send path" : "Simulation default"}
-          </span>
+          {!tenantOnly ? (
+            <span className="rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">
+              {shot?.mode === "live" ? "Live send path" : "Simulation default"}
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={() => void refresh()}
@@ -273,45 +329,48 @@ export function AutopilotDashboard({
         </div>
       </header>
 
-      {scope === "tenant" ? (
+      {tenantOnly ? (
         <section className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00f2fe]">Social queue</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00f2fe]">Scheduled posts</p>
             <p className="mt-2 text-2xl tabular-nums text-white">{num(shot?.queued ?? 0)}</p>
             <p className="mt-1 text-xs text-zinc-500">
-              Posts staged for {shopSlug || shopName} · GBP / IG / FB
+              Remaining this cycle for {shopSlug || shopName}
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">Auto-reply converts</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFE500]">Published this cycle</p>
             <p className="mt-2 text-2xl tabular-nums text-white">{num(shot?.activeReplies)}</p>
-            <p className="mt-1 text-xs text-zinc-500">Comment → book intents (7-day)</p>
+            <p className="mt-1 text-xs text-zinc-500">Social posts sent for your shop</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">Local SEO</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">Cycle usage</p>
             <p className="mt-2 text-2xl tabular-nums text-white">{pct(shot?.deliveryRate)}</p>
-            <p className="mt-1 text-xs text-zinc-500">Publish + ranking signal health</p>
+            <p className="mt-1 text-xs text-zinc-500">Quota used this billing cycle</p>
           </div>
         </section>
-      ) : null}
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <MetricCard label="Lead queue" value={num(shot?.queued ?? shot?.remainingQueue)} hint="Pending dispatch" />
+            <MetricCard label="Sent today" value={num(shot?.sentToday)} hint="SMS + email under daily caps" />
+            <MetricCard label="Delivery rate" value={pct(shot?.deliveryRate)} hint="7-day telemetry window" />
+            <MetricCard
+              label="Active replies"
+              value={num(shot?.activeReplies)}
+              hint={`${num(shot?.quarantined)} quarantined`}
+              accent="amber"
+            />
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Lead queue" value={num(shot?.queued ?? shot?.remainingQueue)} hint="Pending dispatch" />
-        <MetricCard label="Sent today" value={num(shot?.sentToday)} hint="SMS + email under daily caps" />
-        <MetricCard label="Delivery rate" value={pct(shot?.deliveryRate)} hint="7-day telemetry window" />
-        <MetricCard
-          label="Active replies"
-          value={num(shot?.activeReplies)}
-          hint={`${num(shot?.quarantined)} quarantined`}
-          accent="amber"
-        />
-      </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ChannelPanel title="SMS · Twilio" icon={<MessageSquare className="h-4 w-4" />} stats={shot?.sms ?? EMPTY_CHANNEL} />
+            <ChannelPanel title="Email · Resend" icon={<Mail className="h-4 w-4" />} stats={shot?.email ?? EMPTY_CHANNEL} />
+          </div>
+        </>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ChannelPanel title="SMS · Twilio" icon={<MessageSquare className="h-4 w-4" />} stats={shot?.sms ?? EMPTY_CHANNEL} />
-        <ChannelPanel title="Email · Resend" icon={<Mail className="h-4 w-4" />} stats={shot?.email ?? EMPTY_CHANNEL} />
-      </div>
-
+      {!tenantOnly ? (
       <section className="rounded-2xl border border-white/10 bg-[#030712]/75 p-5 backdrop-blur-xl">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -413,7 +472,9 @@ export function AutopilotDashboard({
           ))}
         </div>
       </section>
+      ) : null}
 
+      {!tenantOnly ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#00f2fe]">Launch controls</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -511,7 +572,9 @@ export function AutopilotDashboard({
           </p>
         ) : null}
       </section>
+      ) : null}
 
+      {!tenantOnly ? (
       <section className="rounded-2xl border border-white/10 bg-[#030712]/70 p-5 backdrop-blur-xl">
         <h2 className="flex items-center gap-2 font-display text-xl text-white">
           <Activity className="h-4 w-4 text-[#00f2fe]" />
@@ -539,6 +602,7 @@ export function AutopilotDashboard({
           )}
         </ul>
       </section>
+      ) : null}
     </div>
   );
 }

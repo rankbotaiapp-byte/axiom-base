@@ -25,7 +25,13 @@ export async function verifyTenantSession(shopSlug: string) {
 export const getOperatorData = createServerFn({ method: "GET" })
   .validator((d: string | { slug: string }) => d)
   .handler(async ({ data }) => {
-    const slug = typeof data === "string" ? data : data.slug;
+    const raw = typeof data === "string" ? data : data.slug;
+    const { cleanTenantRouteSlug } = await import("./tenant-route-slug");
+    const slug = cleanTenantRouteSlug(raw) ?? "";
+    if (!slug) throw new Error("Shop not found");
+    const { loadOperatorDeskSnapshot } = await import("./operator-data.server");
+    const snap = await loadOperatorDeskSnapshot(slug);
+    if (!snap) throw new Error("Shop not found");
     const base: {
       mode: AccessMode;
       shop: {
@@ -69,20 +75,20 @@ export const getOperatorData = createServerFn({ method: "GET" })
       notificationEmail: string;
       payments: Record<string, never>;
     } = {
-      mode: "preview",
+      mode: "owner" as AccessMode,
       shop: {
-        id: `shop_${slug}`,
-        slug,
-        name: slug,
-        niche: "contractor",
+        id: snap.shop.id,
+        slug: snap.shop.slug,
+        name: snap.shop.name,
+        niche: snap.shop.niche,
         customNiche: "",
         tagline: "",
         description: "",
         ringColor: "#00f2fe",
         heroImageUrl: "",
         heroVideoUrl: "",
-        isShowcase: true,
-        ownerUserId: null as string | null,
+        isShowcase: false,
+        ownerUserId: snap.shop.ownerUserId,
         onboardingStep: "complete",
         onboarding: { hero: true, service: true, employee: true, testBooked: true },
         hours: {},
@@ -102,7 +108,7 @@ export const getOperatorData = createServerFn({ method: "GET" })
       billing: null,
       services: [],
       employees: [],
-      notices: [] as ShopNotice[],
+      notices: snap.notices,
       notifyEmail: "",
       notifyPhone: "",
       notifySmsEnabled: false,
@@ -111,7 +117,6 @@ export const getOperatorData = createServerFn({ method: "GET" })
       notificationEmail: "",
       payments: {},
     };
-    void slug;
     return base;
   });
 

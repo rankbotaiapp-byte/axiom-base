@@ -36,7 +36,7 @@ export async function GET(request: Request): Promise<Response> {
     postsUsed: tenant.socialPostsUsedThisCycle,
     postQuota: tenant.socialMonthlyPostQuota,
     message: funded
-      ? "Social Autopilot is funded — connect accounts when master publishing is armed."
+      ? "Social Autopilot is funded — connect your Google, Instagram, and Facebook accounts from this desk."
       : tenant.socialBillingStatus === "past_due"
         ? "Publishing paused — update billing to resume Social Autopilot."
         : "Social Autopilot is locked during your $1 trial. It unlocks automatically when your $150/mo plan payment settles.",

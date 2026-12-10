@@ -32,6 +32,7 @@ import { loadShopProofSlots } from "@/lib/axiom/shop-proof-slots.server";
 import { loadPreloadedLeadStorefront } from "@/lib/axiom/preloaded-storefront.server";
 import { resolveProofGalleryNiche } from "@/lib/axiom/proof-gallery-niche";
 import { loadShopEmployeesForPublic } from "@/lib/axiom/employee-desk.server";
+import { cleanTenantRouteSlug } from "@/lib/axiom/tenant-route-slug";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -126,7 +127,8 @@ async function leadPreviewTarget(slug: string, query: Record<string, string | st
 }
 
 export default async function TenantStorefrontPage({ params, searchParams }: PageProps) {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const slug = cleanTenantRouteSlug(rawSlug) ?? rawSlug;
   const query = await searchParams;
   const { resolveCanonicalSlugFromAlias } = await import("@/lib/axiom/custom-domain.server");
   const canonicalSlug = await resolveCanonicalSlugFromAlias(slug);

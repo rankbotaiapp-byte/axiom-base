@@ -41,19 +41,31 @@ export type OpData = {
 export function AdminShell({
   data,
   readonly,
+  routePrefix = "",
 }: {
   data: OpData;
   readonly: boolean;
   onReload?: () => void;
+  /** `t` serves links under `/t/{slug}` (tenant unlock path). */
+  routePrefix?: "" | "t";
 }) {
   return (
     <AxiomTelemetryProvider shopId={data.shop.slug}>
-      <AdminShellInner data={data} readonly={readonly} />
+      <AdminShellInner data={data} readonly={readonly} routePrefix={routePrefix} />
     </AxiomTelemetryProvider>
   );
 }
 
-function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }) {
+function AdminShellInner({
+  data,
+  readonly,
+  routePrefix,
+}: {
+  data: OpData;
+  readonly: boolean;
+  routePrefix: "" | "t";
+}) {
+  const shopBase = routePrefix === "t" ? `/t/${data.shop.slug}` : `/${data.shop.slug}`;
   const billingStatus = (data.billing?.status || "").toLowerCase();
   const billingWarn = billingStatus === "past_due" || billingStatus === "canceled" || billingStatus === "unpaid";
   const roi = metricsFromAppointments(data.appointments, data.services, data.billing);
@@ -85,9 +97,9 @@ function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <DeskLink href={`/${data.shop.slug}`}>View page</DeskLink>
-            <DeskLink href={`/${data.shop.slug}/admin/billing`}>Billing</DeskLink>
-            <DeskLink href={`/${data.shop.slug}/admin/autopilot`}>Autopilot</DeskLink>
+            <DeskLink href={shopBase}>View page</DeskLink>
+            <DeskLink href={`${shopBase}/admin/billing`}>Billing</DeskLink>
+            <DeskLink href={`${shopBase}/admin/autopilot`}>Autopilot</DeskLink>
           </div>
         </header>
         <StorefrontDomainCard shopSlug={data.shop.slug} funded={socialFunded || billingStatus === "active"} />
@@ -119,11 +131,12 @@ function AdminShellInner({ data, readonly }: { data: OpData; readonly: boolean }
           shopName={data.shop.name}
           shopSlug={data.shop.slug}
           defaultScope="tenant"
+          lockScope
           pollMs={15_000}
         />
         <DispatchJobsCard shopSlug={data.shop.slug} />
         <StripeConnectDashboard shopSlug={data.shop.slug} readonly={readonly} />
-        <LiveDeskTelemetry shopSlug={data.shop.slug} />
+        <LiveDeskTelemetry shopSlug={data.shop.slug} audience="shop" />
       </div>
       <FounderWelcomeModal
         shopSlug={data.shop.slug}
