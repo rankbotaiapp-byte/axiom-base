@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       const { getSql } = await import("@/lib/db");
       const sql = await getSql();
       await sql`
-        update preloaded_leads set media_qa_passed = ${passed}, updated_at = now()
+        update preloaded_leads set media_qa_passed = ${passed}
         where lead_slug = ${leadSlug} and smoke_test_batch <> ''
       `.catch(() => undefined);
       return Response.json({ ok: true });
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
       const sql = await getSql();
       const origin = resolvePublicAppOrigin(new URL(request.url).origin);
       await sql`
-        update preloaded_leads set outreach_approved = ${approved}, updated_at = now()
+        update preloaded_leads set outreach_approved = ${approved}
         where lead_slug = ${leadSlug} and smoke_test_batch <> ''
       `.catch(() => undefined);
       if (approved) {
