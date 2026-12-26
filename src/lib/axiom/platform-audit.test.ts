@@ -21,7 +21,8 @@ describe("axiom platform audit", () => {
     assert.equal(existsSync(join(repo, "src/app/[shopSlug]/page.tsx")), true);
     assert.equal(existsSync(join(repo, "src/app/[shopSlug]/admin/page.tsx")), true);
     assert.equal(existsSync(join(repo, "src/app/t/[slug]/page.tsx")), true);
-    assert.match(read("src/app/[shopSlug]/admin/page.tsx"), /AdminShell/);
+    assert.match(read("src/app/[shopSlug]/admin/page.tsx"), /TenantAdminDesk/);
+    assert.match(read("src/components/admin/TenantAdminDesk.tsx"), /AdminShell/);
     assert.match(read("src/components/employee/ProofStudio.tsx"), /ProofStudio/);
     assert.equal(existsSync(join(repo, "src/components/employee/ProofStudio.tsx")), true);
     assert.equal(existsSync(join(repo, "src/components/admin/EmployeeOversight.tsx")), true);

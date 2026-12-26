@@ -81,7 +81,7 @@ test("companion HUD modal and chrome are wired on storefront and admin", () => {
   assert.doesNotMatch(storefront, /CyberCompanionHud/);
   const funnel = readFileSync(join(root, "src/components/funnel/FunnelLayout.tsx"), "utf8");
   assert.match(funnel, /ObsidianHudChrome/);
-  assert.match(admin, /AdminShellInner|LiveDeskTelemetry/);
-  assert.match(admin, /StorefrontStudio/);
+  assert.match(admin, /AdminShellInner|OwnerDeskOverview/);
+  assert.match(admin, /OwnerHeroWorkspace/);
   assert.doesNotMatch(admin, /CyberCompanionHud|AxiomStudioInterface|StudioAutoBuildPanel/);
 });

@@ -22,5 +22,5 @@ test("stripe return opens a three-step dispatch checklist then live SMS proof", 
   assert.match(lock, /isPlaceholderDispatchPhone/);
   assert.match(lock, /Test Live SMS Dispatch/);
   assert.match(cta, /Check your phone|Test Live SMS Dispatch/);
-  assert.match(admin, /AdminShell/);
+  assert.match(admin, /TenantAdminDesk/);
 });

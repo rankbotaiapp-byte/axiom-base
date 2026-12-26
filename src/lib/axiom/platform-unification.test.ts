@@ -47,8 +47,10 @@ test("admin desk owns branding, hours, dispatch cell, and live SMS test", () => 
   const settings = src("src/components/niche-storefront.tsx");
   const shell = src("src/components/admin/AdminShell.tsx");
   const cta = src("src/components/tenant-dashboard/test-live-dispatch-button.tsx");
-  assert.match(admin, /AdminShell/);
-  assert.match(shell, /StorefrontStudio/);
+  assert.match(admin, /TenantAdminDesk/);
+  assert.match(shell, /OwnerHeroWorkspace/);
+  const hero = src("src/components/admin/OwnerHeroWorkspace.tsx");
+  assert.match(hero, /StorefrontStudio/);
   assert.match(settings, /WEEKDAYS/);
   assert.match(cta, /Test Live SMS Dispatch/);
 });

@@ -136,6 +136,8 @@ test("checkout success lands on the welcome screen and webhook provisions the nu
   const vcard = readFileSync(join(root, "app/api/storefront/vcard/route.ts"), "utf8");
   assert.match(vcard, /text\/vcard/);
   const admin = readFileSync(join(root, "components/admin/AdminShell.tsx"), "utf8");
-  assert.match(admin, /AxiomBusinessNumberCard/);
-  assert.match(admin, /GoogleReviewUrlCard/);
+  const accounts = readFileSync(join(root, "components/admin/OwnerAccountsWorkspace.tsx"), "utf8");
+  assert.match(admin, /OwnerAccountsWorkspace/);
+  assert.match(accounts, /AxiomBusinessNumberCard/);
+  assert.match(accounts, /GoogleReviewUrlCard/);
 });

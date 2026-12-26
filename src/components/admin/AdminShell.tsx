@@ -2,27 +2,20 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { OperatorDeskPayload } from "@/lib/axiom/operator-desk-types";
-import { LiveDeskTelemetry } from "@/components/admin/LiveDeskTelemetry";
-import { DispatchJobsCard } from "@/components/admin/DispatchJobsCard";
-import { JobRadarSmsPreview } from "@/components/admin/JobRadarSmsPreview";
-import { ChaChingRevenueCounter } from "@/components/admin/ChaChingRevenueCounter";
-import { formatPipelineDollars, metricsFromAppointments } from "@/lib/axiom/cha-ching-metrics";
+import { parseOwnerDeskMode, type OwnerDeskMode } from "@/lib/axiom/owner-desk-pulse";
 import { FounderWelcomeModal } from "@/components/admin/FounderWelcomeModal";
-import { shopCity } from "@/lib/axiom/avatar";
-import StripeConnectDashboard from "@/components/StripeConnectDashboard";
-import { AutopilotDashboard } from "@/components/AutopilotDashboard";
+import { OwnerDeskNav } from "@/components/admin/OwnerDeskNav";
+import { OwnerDeskOverview } from "@/components/admin/OwnerDeskOverview";
+import { OwnerHeroWorkspace } from "@/components/admin/OwnerHeroWorkspace";
+import { OwnerServicesWorkspace } from "@/components/admin/OwnerServicesWorkspace";
+import { OwnerAccountsWorkspace } from "@/components/admin/OwnerAccountsWorkspace";
+import { OwnerProofWorkspace } from "@/components/admin/OwnerProofWorkspace";
+import { formatPipelineDollars, metricsFromAppointments } from "@/lib/axiom/cha-ching-metrics";
 import { AxiomTelemetryProvider } from "@/context/AxiomTelemetryContext";
-import { AxiomBusinessNumberCard } from "@/components/storefront/AxiomBusinessNumberCard";
-import { GoogleReviewUrlCard } from "@/components/admin/GoogleReviewUrlCard";
-import { PriceBookCard } from "@/components/admin/PriceBookCard";
-import { StorefrontStudio } from "@/components/storefront/StorefrontStudio";
-import { SocialAutopilotStatusCard } from "@/components/admin/SocialAutopilotStatusCard";
-import { StorefrontDomainCard } from "@/components/tenant/StorefrontDomainCard";
-import { OwnerProofUploadCard } from "@/components/admin/OwnerProofUploadCard";
 
 export type OpData = OperatorDeskPayload;
 
-/** Shop-owner desk: copy, uploads, billing. No 3D companion or AI generation studio. */
+/** Shop-owner desk: live pulse by default; customization lives in isolated topic views. */
 export function AdminShell({
   data,
   readonly,
@@ -41,6 +34,11 @@ export function AdminShell({
   );
 }
 
+function readDeskMode(): OwnerDeskMode {
+  if (typeof window === "undefined") return "overview";
+  return parseOwnerDeskMode(new URLSearchParams(window.location.search).get("desk"));
+}
+
 function AdminShellInner({
   data,
   readonly,
@@ -55,6 +53,11 @@ function AdminShellInner({
   const billingWarn = billingStatus === "past_due" || billingStatus === "canceled" || billingStatus === "unpaid";
   const roi = metricsFromAppointments(data.appointments, data.services, data.billing);
   const [socialFunded, setSocialFunded] = useState(false);
+  const [mode, setMode] = useState<OwnerDeskMode>("overview");
+
+  useEffect(() => {
+    setMode(readDeskMode());
+  }, []);
 
   useEffect(() => {
     void fetch(`/api/tenant/social-autopilot?slug=${encodeURIComponent(data.shop.slug)}`)
@@ -63,13 +66,21 @@ function AdminShellInner({
       .catch(() => undefined);
   }, [data.shop.slug]);
 
+  function changeMode(next: OwnerDeskMode) {
+    setMode(next);
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("desk");
+    else url.searchParams.set("desk", next);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+  }
+
   return (
-    <main className="min-h-dvh bg-[#050507] text-[#f4f7fb]">
+    <main className="min-h-dvh overflow-x-hidden bg-[#050507] text-[#f4f7fb]">
       <div className="mx-auto grid max-w-[1400px] gap-6 px-3 py-6 pb-24 sm:px-4 lg:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-          <div>
+          <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#00f2fe]">Shop desk</p>
-            <h1 className="text-xl font-semibold">{data.shop.name}</h1>
+            <h1 className="truncate text-xl font-semibold">{data.shop.name}</h1>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/50">
               {readonly ? "Preview mode" : "Owner mode"} · {data.shop.niche || "contractor"}
               {billingStatus ? (
@@ -87,42 +98,22 @@ function AdminShellInner({
             <DeskLink href={`${shopBase}/admin/autopilot`}>Autopilot</DeskLink>
           </div>
         </header>
-        <OwnerProofUploadCard shopId={data.shop.id} readonly={readonly} />
-        <StorefrontDomainCard shopSlug={data.shop.slug} funded={socialFunded || billingStatus === "active"} />
-        <AxiomBusinessNumberCard
-          slug={data.shop.slug}
-          businessName={data.shop.name}
-          showInstructions
-        />
-        <GoogleReviewUrlCard slug={data.shop.slug} readonly={readonly} />
-        <PriceBookCard slug={data.shop.slug} readonly={readonly} />
-        <StorefrontStudio slug={data.shop.slug} />
-        <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
-          <ChaChingRevenueCounter
-            shopSlug={data.shop.slug}
+        <OwnerDeskNav mode={mode} onChange={changeMode} />
+        {mode === "overview" ? <OwnerDeskOverview slug={data.shop.slug} /> : null}
+        {mode === "hero" ? <OwnerHeroWorkspace slug={data.shop.slug} /> : null}
+        {mode === "services" ? <OwnerServicesWorkspace slug={data.shop.slug} readonly={readonly} /> : null}
+        {mode === "accounts" ? (
+          <OwnerAccountsWorkspace
+            slug={data.shop.slug}
+            shopId={data.shop.id}
             shopName={data.shop.name}
-            appointments={data.appointments}
-            services={data.services}
-            billing={data.billing}
+            readonly={readonly}
+            funded={socialFunded || billingStatus === "active"}
           />
-          <JobRadarSmsPreview
-            shopName={data.shop.name}
-            shopSlug={data.shop.slug}
-            city={shopCity(data.shop.address)}
-            ownerPhone={data.notificationPhone || data.notifyPhone}
-          />
-        </div>
-        <SocialAutopilotStatusCard shopSlug={data.shop.slug} />
-        <AutopilotDashboard
-          shopName={data.shop.name}
-          shopSlug={data.shop.slug}
-          defaultScope="tenant"
-          lockScope
-          pollMs={15_000}
-        />
-        <DispatchJobsCard shopSlug={data.shop.slug} />
-        <StripeConnectDashboard shopSlug={data.shop.slug} readonly={readonly} />
-        <LiveDeskTelemetry shopSlug={data.shop.slug} audience="shop" />
+        ) : null}
+        {mode === "proof" ? (
+          <OwnerProofWorkspace slug={data.shop.slug} shopId={data.shop.id} readonly={readonly} />
+        ) : null}
       </div>
       <FounderWelcomeModal
         shopSlug={data.shop.slug}

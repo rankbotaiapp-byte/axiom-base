@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState, Suspense } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import type { CSSProperties } from "react";
 import type { TenantStorefrontConfig } from "@/lib/schemas/tenant";
 import { DefaultAssetPlaceholder } from "@/components/default-asset-placeholder";
@@ -114,6 +114,7 @@ import {
   storefrontAttributionToIntakeAnswers,
   type StorefrontAttribution,
 } from "@/lib/axiom/storefront-attribution";
+import { sendStorefrontPulse } from "@/lib/axiom/storefront-pulse.client";
 
 type StorefrontRendererProps = {
   config: TenantStorefrontConfig;
@@ -154,16 +155,20 @@ export function StorefrontRenderer({
   teamPortfolio = [],
   funnelAttribution = null,
 }: StorefrontRendererProps) {
-  const attribution = funnelAttribution ?? {
-    utmSource: "",
-    utmMedium: "",
-    utmCampaign: "",
-    tileId: "",
-    collageHash: "",
-    postId: "",
-    service: "",
-    bookHref: "",
-  };
+  const attribution = useMemo(
+    () =>
+      funnelAttribution ?? {
+        utmSource: "",
+        utmMedium: "",
+        utmCampaign: "",
+        tileId: "",
+        collageHash: "",
+        postId: "",
+        service: "",
+        bookHref: "",
+      },
+    [funnelAttribution],
+  );
   const attributionAnswers = useMemo(
     () => (storefrontAttributionIsEmpty(attribution) ? {} : storefrontAttributionToIntakeAnswers(attribution)),
     [attribution],
@@ -191,13 +196,33 @@ export function StorefrontRenderer({
     color: "#f4f7fb",
   } as CSSProperties;
 
+  useEffect(() => {
+    sendStorefrontPulse({ slug: config.slug, kind: "view", attribution });
+  }, [config.slug, attribution]);
+
+  function pulseCall() {
+    sendStorefrontPulse({ slug: config.slug, kind: "tap_call", attribution });
+  }
+
   function openBooking(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
     const resolved = serviceId ?? attributedServiceId;
+    sendStorefrontPulse({
+      slug: config.slug,
+      kind: "service_select",
+      attribution,
+      service: resolved ?? undefined,
+    });
     setDrawer({ serviceId: resolved, urgency: false, employeeId });
   }
 
   function openEmergency(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
     const resolved = serviceId ?? attributedServiceId;
+    sendStorefrontPulse({
+      slug: config.slug,
+      kind: "service_select",
+      attribution,
+      service: resolved ?? undefined,
+    });
     setDrawer({ serviceId: resolved, urgency: true, employeeId });
   }
 
@@ -569,7 +594,11 @@ export function StorefrontRenderer({
             <p className="truncate text-[11px] uppercase tracking-[0.16em] text-white/55">
               <span className="text-[var(--primaryAccent)]">{config.licenseBadge}</span>
               <span className="px-1 text-white/30">·</span>
-              <a href={telHref(conversion.displayPhone)} className="text-white/80 normal-case tracking-normal">
+              <a
+                href={telHref(conversion.displayPhone)}
+                className="text-white/80 normal-case tracking-normal"
+                onClick={pulseCall}
+              >
                 {conversion.displayPhone}
               </a>
             </p>
@@ -746,7 +775,11 @@ export function StorefrontRenderer({
                 </li>
               ))}
             </ul>
-            <a href={telHref(conversion.displayPhone)} className="text-lg font-semibold text-[var(--primaryAccent)]">
+            <a
+              href={telHref(conversion.displayPhone)}
+              className="text-lg font-semibold text-[var(--primaryAccent)]"
+              onClick={pulseCall}
+            >
               {conversion.displayPhone}
             </a>
             <a href={`mailto:${conversion.notificationEmail}`} className="text-sm text-white/60">

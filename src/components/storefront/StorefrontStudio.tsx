@@ -21,7 +21,15 @@ type PlanId = "monthly" | "lifetime";
 
 const fieldClass = "mt-1 w-full rounded-xl border border-white/10 bg-[#050507] px-3 py-2 text-sm outline-none focus:border-[#00f2fe]";
 
-export function StorefrontStudio({ slug }: { slug: string }) {
+export function StorefrontStudio({
+  slug,
+  focus = "all",
+  previewOnly = false,
+}: {
+  slug: string;
+  focus?: "all" | "hero" | "services";
+  previewOnly?: boolean;
+}) {
   const [desk, setDesk] = useState<DeskPayload | null>(null);
   const [draft, setDraft] = useState<TenantStorefrontConfig | null>(null);
   const [message, setMessage] = useState("");
@@ -172,6 +180,24 @@ export function StorefrontStudio({ slug }: { slug: string }) {
   }
   if (!desk) return <p className="text-sm text-[#ff2a3d]">{error}</p>;
 
+  if (previewOnly) {
+    const media = draft?.hero.media;
+    return (
+      <div className="overflow-hidden rounded-2xl bg-black">
+        {media?.videoUrl ? (
+          <video src={media.videoUrl} poster={media.posterUrl} className="aspect-[9/16] w-full object-cover" muted playsInline />
+        ) : media?.posterUrl ? (
+          <img src={media.posterUrl} alt="" className="aspect-[9/16] w-full object-cover" />
+        ) : (
+          <div className="grid aspect-[9/16] place-items-center text-xs text-white/40">Hero preview</div>
+        )}
+      </div>
+    );
+  }
+
+  const showHero = focus === "all" || focus === "hero";
+  const showServices = focus === "all" || focus === "services";
+
   return (
     <section className="rounded-2xl border border-white/10 bg-[#0B0D12] p-4 text-[#f4f7fb]">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -198,6 +224,8 @@ export function StorefrontStudio({ slug }: { slug: string }) {
 
       {desk.phase !== "locked" && draft ? (
         <div className="mt-4 grid gap-3">
+          {showHero ? (
+            <>
           <label className="text-sm text-white/70">
             Business name
             <input className={fieldClass} value={draft.businessName} onChange={(event) => patch({ ...draft, businessName: event.target.value })} />
@@ -237,7 +265,29 @@ export function StorefrontStudio({ slug }: { slug: string }) {
             onError={setError}
             onBusy={setUploading}
           />
-          {draft.services.map((service, index) => (
+          <ShowcaseThemePicker
+            value={parseShowcaseThemeId(draft.theme.showcaseThemeId)}
+            onChange={(id: ShowcaseThemeId) => {
+              const theme = showcaseTheme(id);
+              patch({
+                ...draft,
+                theme: {
+                  ...draft.theme,
+                  showcaseThemeId: id,
+                  ringColor: theme.ring,
+                  ringHot: theme.ringHot,
+                  callCta: theme.call,
+                  bookCta: theme.book,
+                  primaryAccent: theme.book,
+                  secondaryAccent: theme.call,
+                },
+              });
+            }}
+          />
+            </>
+          ) : null}
+          {showServices
+            ? draft.services.map((service, index) => (
             <div key={service.id} className="grid gap-2 rounded-xl border border-white/10 p-3 sm:grid-cols-2">
               <label className="text-sm text-white/70">
                 Service
@@ -275,27 +325,22 @@ export function StorefrontStudio({ slug }: { slug: string }) {
                   }}
                 />
               </label>
+              <label className="flex items-center gap-2 text-sm text-white/70 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[#00f2fe]"
+                  checked={service.isEmergencyEligible}
+                  onChange={(event) => {
+                    const services = draft.services.slice();
+                    services[index] = { ...service, isEmergencyEligible: event.target.checked };
+                    patch({ ...draft, services });
+                  }}
+                />
+                After-hours / emergency eligible
+              </label>
             </div>
-          ))}
-          <ShowcaseThemePicker
-            value={parseShowcaseThemeId(draft.theme.showcaseThemeId)}
-            onChange={(id: ShowcaseThemeId) => {
-              const theme = showcaseTheme(id);
-              patch({
-                ...draft,
-                theme: {
-                  ...draft.theme,
-                  showcaseThemeId: id,
-                  ringColor: theme.ring,
-                  ringHot: theme.ringHot,
-                  callCta: theme.call,
-                  bookCta: theme.book,
-                  primaryAccent: theme.book,
-                  secondaryAccent: theme.call,
-                },
-              });
-            }}
-          />
+          ))
+            : null}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => void save()} disabled={busy !== null || uploading} className="w-fit rounded-full border border-[#00f2fe] px-4 py-2 text-sm font-semibold text-[#00f2fe] disabled:opacity-60">
               {busy === "save" ? "Saving…" : "Save draft"}
