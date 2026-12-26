@@ -1,4 +1,4 @@
-import { MasterAdminDashboard } from "@/components/master/MasterAdminDashboard";
+import { FounderCockpit } from "@/components/master/FounderCockpit";
 import { MasterGateScreen } from "@/components/master/MasterGateScreen";
 import { isMasterDeskPageUnlocked } from "@/lib/axiom/master-desk-page.server";
 
@@ -9,5 +9,5 @@ export default async function MasterPageRoute() {
   if (!unlocked) {
     return <MasterGateScreen />;
   }
-  return <MasterAdminDashboard />;
+  return <FounderCockpit />;
 }

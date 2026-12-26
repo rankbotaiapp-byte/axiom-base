@@ -33,21 +33,49 @@ export async function upsertPreloadedLeads(leads: PreparedLead[]): Promise<{
   return { inserted, updated, unchanged };
 }
 
+function accumulateImportPlan(totals: BulkImportResult, plan: ReturnType<typeof prepareBulkImport>) {
+  totals.merged += plan.merged;
+  totals.invalidCount += plan.invalid.length;
+  for (const row of plan.invalid) {
+    if (totals.invalid.length < INVALID_SAMPLE) totals.invalid.push(row);
+  }
+}
+
 export async function importBulkLeadsForDesk(
   userId: string,
   data: { csv: string; leads: BulkLeadInput[] },
 ): Promise<BulkImportResult> {
   const { assertPlatformOwner } = await import("./platform-owner.server.ts");
-  const { getSql } = await import("../db.ts");
   await assertPlatformOwner(userId);
-  const sql = await getSql();
-  await sweepOldStaging(sql);
   const totals = emptyResult();
+  const toWrite: PreparedLead[] = [];
+
   if (data.csv.trim()) {
-    for (const chunk of leadCsvChunks(data.csv)) await takeChunk(chunk, totals);
+    for (const chunk of leadCsvChunks(data.csv)) {
+      if (chunk.length === 0) continue;
+      const plan = prepareBulkImport(chunk);
+      accumulateImportPlan(totals, plan);
+      toWrite.push(...plan.leads);
+    }
   }
   for (let offset = 0; offset < data.leads.length; offset += IMPORT_BATCH) {
-    await takeChunk(data.leads.slice(offset, offset + IMPORT_BATCH), totals);
+    const chunk = data.leads.slice(offset, offset + IMPORT_BATCH);
+    if (chunk.length === 0) continue;
+    const plan = prepareBulkImport(chunk);
+    accumulateImportPlan(totals, plan);
+    toWrite.push(...plan.leads);
+  }
+
+  if (toWrite.length === 0) return totals;
+
+  const { getSql } = await import("../db.ts");
+  const sql = await getSql();
+  await sweepOldStaging(sql);
+  for (let offset = 0; offset < toWrite.length; offset += IMPORT_BATCH) {
+    const written = await upsertPreloadedLeads(toWrite.slice(offset, offset + IMPORT_BATCH));
+    totals.inserted += written.inserted;
+    totals.updated += written.updated;
+    totals.unchanged += written.unchanged;
   }
   return totals;
 }
