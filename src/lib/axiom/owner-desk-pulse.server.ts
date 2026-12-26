@@ -14,6 +14,7 @@ import {
   type PulseEventRow,
   type PulseKind,
 } from "./owner-desk-pulse.ts";
+import { parseBookingAttributionJson } from "./booking-attribution.ts";
 import type { Appointment, Service } from "./types";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
@@ -156,14 +157,33 @@ async function loadAppointments(sql: Sql, shopId: string): Promise<Appointment[]
       payment_cents: number | null;
       payment_status: string | null;
       is_simulated: boolean | null;
+      attribution_json: unknown;
     }>`
       select id, service_id, status, starts_at::text, payment_cents, payment_status,
-             coalesce(is_simulated, false) as is_simulated
+             coalesce(is_simulated, false) as is_simulated, attribution_json
       from appointments
       where shop_id = ${shopId}
       order by starts_at desc
       limit 200
-    `;
+    `.catch(async () => {
+      const fallback = await sql<{
+        id: string;
+        service_id: string | null;
+        status: string;
+        starts_at: string;
+        payment_cents: number | null;
+        payment_status: string | null;
+        is_simulated: boolean | null;
+      }>`
+        select id, service_id, status, starts_at::text, payment_cents, payment_status,
+               coalesce(is_simulated, false) as is_simulated
+        from appointments
+        where shop_id = ${shopId}
+        order by starts_at desc
+        limit 200
+      `;
+      return fallback.map((row) => ({ ...row, attribution_json: {} }));
+    });
     return rows.map((row) => {
       const appointment: Appointment & { isSimulated?: boolean } = {
         id: row.id,
@@ -180,6 +200,7 @@ async function loadAppointments(sql: Sql, shopId: string): Promise<Appointment[]
         paymentStatus: row.payment_status || "unpaid",
         paymentRef: null,
         isSimulated: Boolean(row.is_simulated),
+        attributionJson: parseBookingAttributionJson(row.attribution_json),
       };
       return appointment;
     });

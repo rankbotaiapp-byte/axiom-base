@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DollarSign, Timer, TrendingUp, Zap } from "lucide-react";
 import { HudGlassPanel, HudSectionTitle } from "@/components/studio/ObsidianHudChrome";
+import type { AttributionBucket } from "@/lib/axiom/booking-attribution";
 import type { Appointment, Billing, Service } from "@/lib/axiom/types";
 import {
   emptyChaChingMetrics,
@@ -71,6 +72,8 @@ export function ChaChingRevenueCounter({
           emptyMessage: json.emptyMessage || "",
           avgResponseSeconds: typeof json.avgResponseSeconds === "number" ? json.avgResponseSeconds : 0,
           lastEventAt: json.lastEventAt ?? null,
+          attributedByPost: Array.isArray(json.attributedByPost) ? json.attributedByPost : [],
+          attributedByService: Array.isArray(json.attributedByService) ? json.attributedByService : [],
         });
       }
     } catch {
@@ -153,7 +156,54 @@ export function ChaChingRevenueCounter({
           <span className="text-white/45">verified − {formatPipelineDollars(metrics.subscriptionCostCents)}</span>
         </p>
       </div>
+
+      {!metrics.emptyBook &&
+      (metrics.attributedByPost.length > 0 || metrics.attributedByService.length > 0) ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AttributionRollup
+            title="Revenue by post"
+            rows={metrics.attributedByPost}
+            hint="Last 7 days · attribution_json"
+          />
+          <AttributionRollup
+            title="Revenue by service"
+            rows={metrics.attributedByService}
+            hint="Last 7 days · booked jobs"
+            resolveLabel={(key) => services.find((row) => row.id === key)?.name || key}
+          />
+        </div>
+      ) : null}
     </HudGlassPanel>
+  );
+}
+
+function AttributionRollup({
+  title,
+  rows,
+  hint,
+  resolveLabel,
+}: {
+  title: string;
+  rows: AttributionBucket[];
+  hint: string;
+  resolveLabel?: (key: string) => string;
+}) {
+  const label = (key: string) => (resolveLabel ? resolveLabel(key) : key);
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-3">
+      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/50">{title}</p>
+      <p className="mt-0.5 text-[11px] text-white/40">{hint}</p>
+      <ul className="mt-2 grid gap-1.5">
+        {rows.slice(0, 6).map((row) => (
+          <li key={row.key} className="flex min-w-0 items-center justify-between gap-2 text-sm">
+            <span className="truncate text-white/80">{label(row.key)}</span>
+            <span className="shrink-0 font-mono text-[11px] text-[#00f2fe]">
+              {row.bookings} booked · {formatPipelineDollars(row.revenueCents)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

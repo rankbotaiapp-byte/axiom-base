@@ -1,6 +1,8 @@
 import type { Appointment, Service } from "@/lib/axiom/types";
 import { axiomSubscriptionCostCents, EMPTY_BOOK_MESSAGE, netRoiCents, type BillingForRoi } from "./closed-job.ts";
 
+import type { AttributionBucket } from "./booking-attribution.ts";
+
 export type ChaChingMetrics = {
   source: "live";
   jobsBookedToday: number;
@@ -12,6 +14,8 @@ export type ChaChingMetrics = {
   emptyMessage: string;
   avgResponseSeconds: number;
   lastEventAt: string | null;
+  attributedByPost: AttributionBucket[];
+  attributedByService: AttributionBucket[];
 };
 
 function pacificYmd(iso: string): string {
@@ -43,11 +47,16 @@ export function emptyChaChingMetrics(billing?: BillingForRoi | null): ChaChingMe
     emptyMessage: EMPTY_BOOK_MESSAGE,
     avgResponseSeconds: 0,
     lastEventAt: null,
+    attributedByPost: [],
+    attributedByService: [],
   };
 }
 
 function withRoi(
-  base: Omit<ChaChingMetrics, "subscriptionCostCents" | "netRoiCents" | "emptyBook" | "emptyMessage" | "source">,
+  base: Omit<
+    ChaChingMetrics,
+    "subscriptionCostCents" | "netRoiCents" | "emptyBook" | "emptyMessage" | "source"
+  >,
   billing?: BillingForRoi | null,
 ): ChaChingMetrics {
   const verified = Math.max(base.paidRevenueCents, base.pipelineRevenueCents);
@@ -91,6 +100,8 @@ export function metricsFromAppointments(
       paidRevenueCents,
       avgResponseSeconds: 0,
       lastEventAt: active[0]?.startsAt ?? paid[0]?.startsAt ?? null,
+      attributedByPost: [],
+      attributedByService: [],
     },
     billing,
   );
@@ -120,6 +131,10 @@ export function mergeChaChingMetrics(
       paidRevenueCents: paid,
       avgResponseSeconds: remote!.avgResponseSeconds || live!.avgResponseSeconds,
       lastEventAt: remote!.lastEventAt || live!.lastEventAt,
+      attributedByPost: remote!.attributedByPost.length ? remote!.attributedByPost : live!.attributedByPost,
+      attributedByService: remote!.attributedByService.length
+        ? remote!.attributedByService
+        : live!.attributedByService,
     },
     billing,
   );

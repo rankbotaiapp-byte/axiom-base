@@ -148,6 +148,14 @@ export async function persistPortfolioProof(input: PersistProofInput): Promise<P
     imageUrl = await storeProofBytes(input.slug, bytes);
   }
   if (!usableStoredUrl(imageUrl)) throw new Error("Image required.");
+  if (bytes && bytes.byteLength > 0) {
+    const { assertOwnerProofCaptionGrounded } = await import("./owner-proof-grounding.server");
+    await assertOwnerProofCaptionGrounded({
+      bytes,
+      caption: caption || String(input.caption ?? ""),
+      ownerNote: clipCaption(input.caption) || caption,
+    });
+  }
   const employeeId = await ensureStaffId(sql, input.shopId, input.employeeId);
   const id = newId("pf");
   try {

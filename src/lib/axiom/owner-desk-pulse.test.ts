@@ -49,7 +49,14 @@ test("rollupOwnerDeskPulse counts live events and attributed bookings", () => {
       { kind: "view", tileId: "plumbing2_r0_c2", utmCampaign: "plumbing2", postId: "soc_1", createdAt: now },
       { kind: "view", tileId: "plumbing2_r0_c2", utmCampaign: "plumbing2", postId: "soc_1", createdAt: earlier },
       { kind: "tap_call", createdAt: now },
-      { kind: "service_select", service: "drain", createdAt: now },
+      {
+        kind: "service_select",
+        service: "drain",
+        tileId: "plumbing2_r0_c2",
+        utmCampaign: "plumbing2",
+        postId: "soc_1",
+        createdAt: now,
+      },
       { kind: "view", isSimulated: true, createdAt: now },
     ],
     leads: [
@@ -72,7 +79,29 @@ test("rollupOwnerDeskPulse counts live events and attributed bookings", () => {
         answers: { job_lead_status: "slot_locked", post_id: "sim" },
       },
     ],
-    appointments: [],
+    appointments: [
+      {
+        id: "apt_1",
+        shopId: "shop_1",
+        employeeId: "",
+        employeeName: "",
+        serviceId: "svc_drain",
+        serviceName: "",
+        customerName: "",
+        customerPhone: "",
+        startsAt: now,
+        status: "pending",
+        paymentStatus: "unpaid",
+        paymentCents: 15000,
+        paymentRef: null,
+        attributionJson: {
+          post_id: "soc_1",
+          tile_id: "plumbing2_r0_c2",
+          utm_campaign: "plumbing2",
+          service_id: "svc_drain",
+        },
+      },
+    ],
     services: [],
     billing: null,
     accounts: [{ platform: "facebook", status: "active" }],
@@ -87,9 +116,12 @@ test("rollupOwnerDeskPulse counts live events and attributed bookings", () => {
   assert.equal(pulse.serviceSelectionsToday, 1);
   assert.equal(pulse.bookingCompletionsToday, 1);
   assert.equal(pulse.byTile[0]?.key, "plumbing2_r0_c2");
-  assert.equal(pulse.byTile[0]?.clicks, 2);
-  assert.equal(pulse.byTile[0]?.bookings, 1);
+  assert.equal(pulse.byTile[0]?.clicks, 3);
+  assert.equal(pulse.byTile[0]?.bookings, 2);
   assert.equal(pulse.byPost[0]?.key, "soc_1");
+  assert.equal(pulse.byPost[0]?.revenueCents, 15000);
+  assert.equal(pulse.byService.find((row) => row.key === "drain")?.clicks, 1);
+  assert.equal(pulse.byService.find((row) => row.key === "svc_drain")?.bookings, 1);
   assert.equal(pulse.feed[0]?.source, "soc_1");
 });
 

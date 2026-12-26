@@ -226,10 +226,10 @@ test("shop autopilot tick stays on the session-auth path and does not flip outre
   const tick = readFileSync(join(root, "src/lib/axiom/shop-autopilot.server.ts"), "utf8");
   const hook = readFileSync(join(root, "src/lib/axiom/autopilot-publish.server.ts"), "utf8");
   assert.match(tick, /publishApprovedAutopilotBundle/);
-  assert.match(hook, /runPublishPlan/);
-  assert.match(hook, /createSimulationSocialAdapter/);
-  assert.match(hook, /createLiveSocialAdapter/);
-  assert.match(hook, /SOCIAL_PUBLISH_MODE/);
+  assert.match(hook, /publishApprovedAutopilotBundle/);
+  assert.match(hook, /gateAutopilotChannels/);
+  assert.match(hook, /parseSocialPublishMode/);
   assert.match(hook, /socialLivePublishAllowed/);
+  assert.match(hook, /status = \$\{"approved"\}/);
   assert.doesNotMatch(tick, /OUTREACH_MODE\s*=\s*"live"/);
 });

@@ -60,6 +60,18 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     return NextResponse.json({ ok: false, error: "Image required." }, { status: 400 });
   }
 
+  if (bytes?.byteLength) {
+    const { assertProofPhotoBytes } = await import("@/lib/axiom/proof-bytes");
+    const { normalizeProofPhotoBytes } = await import("@/lib/axiom/proof-upload.server");
+    try {
+      assertProofPhotoBytes(bytes);
+      bytes = await normalizeProofPhotoBytes(bytes);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Upload a JPEG, PNG, WebP, or HEIC photo";
+      return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    }
+  }
+
   try {
     const item = await persistPortfolioProof({
       shopId: shop.id,

@@ -16,28 +16,15 @@ export async function GET(request: Request): Promise<Response> {
   const shop = await shopBySlug(slug);
   if (!shop) return NextResponse.json({ ok: false, error: "Shop not found" }, { status: 404 });
   const sql = await getSql();
-  const rows = await sql<{
-    id: string;
-    caption: string;
-    status: string;
-    asset_id: string | null;
-    created_at: string;
-  }>`
-    select id, caption, status, asset_id, created_at::text
-    from shop_social_posts
-    where shop_id = ${shop.id} and status in ('pending_approval', 'approved', 'queued')
-    order by created_at desc
-    limit 24
+  const profileRows = await sql<{ trade_profile: string | null }>`
+    select trade_profile from shops where id = ${shop.id} limit 1
   `.catch(() => []);
+  const { loadOwnerProofChannelDesk } = await import("@/lib/axiom/owner-proof-desk.server");
+  const desk = await loadOwnerProofChannelDesk(shop.id, profileRows[0]?.trade_profile ?? null);
   return NextResponse.json({
     ok: true,
-    posts: rows.map((row) => ({
-      id: row.id,
-      caption: row.caption,
-      status: row.status,
-      stillUrl: row.asset_id,
-      createdAt: row.created_at,
-    })),
+    posts: desk.posts,
+    channels: { allowed: desk.allowed, blocked: desk.blocked },
   });
 }
 
@@ -59,10 +46,31 @@ export async function POST(request: Request): Promise<Response> {
   const next = action === "reject" ? "rejected" : action === "approve" ? "approved" : "";
   if (!next) return NextResponse.json({ ok: false, error: "Unknown action" }, { status: 400 });
   const sql = await getSql();
+  const profileRows = await sql<{ trade_profile: string | null }>`
+    select trade_profile from shops where id = ${shop.id} limit 1
+  `.catch(() => []);
+  const { loadOwnerProofChannelDesk } = await import("@/lib/axiom/owner-proof-desk.server");
+  const desk = await loadOwnerProofChannelDesk(shop.id, profileRows[0]?.trade_profile ?? null);
+  const target = desk.posts.find((row) => row.id === postId);
+  if (action === "approve" && target && target.channelReady.length === 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Connect Facebook, Instagram, or GBP before approving this post.",
+        channels: { allowed: desk.allowed, blocked: desk.blocked },
+      },
+      { status: 409 },
+    );
+  }
   await sql`
     update shop_social_posts
-    set status = ${next}
+    set status = ${next},
+        last_error = ${next === "approved" ? "" : "owner_rejected"}
     where id = ${postId} and shop_id = ${shop.id}
   `.catch(() => undefined);
-  return NextResponse.json({ ok: true, status: next });
+  return NextResponse.json({
+    ok: true,
+    status: next,
+    channels: { allowed: desk.allowed, blocked: desk.blocked },
+  });
 }

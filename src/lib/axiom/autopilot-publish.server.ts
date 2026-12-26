@@ -2,16 +2,10 @@ import { getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
 import { newId } from "@/lib/utils";
 import { shopCity } from "./avatar";
-import {
-  assetPublishKey,
-  extractProofAtoms,
-  pickUnusedAssetUrl,
-} from "./autopilot-caption.ts";
-import { generateProofCaption } from "./autopilot-caption.server.ts";
+import { assetPublishKey } from "./autopilot-caption.ts";
 import {
   gateAutopilotChannels,
   recentTileIdsFromUrls,
-  selectAutopilotStill,
   socialPermissionsFromAccounts,
   webPermissionFromProfile,
   type ChannelPermission,
@@ -21,19 +15,20 @@ import { loadRankedOwnerProofs, stampPortfolioUsed } from "./proof-portfolio.ser
 import {
   applyWebPresencePreview,
   buildTenantPublishBundle,
-  createLiveSocialAdapter,
-  createSimulationSocialAdapter,
-  livePublishCounted,
   mergeAutopilotWebPreview,
   isPublishStillUrl,
   pacificPublishDay,
-  runPublishPlan,
   type PublishLedgerEntry,
-  type SocialChannelAdapter,
-  type SocialPublishIntent,
   type SocialPublishReceipt,
+  type SocialPublishTarget,
   type TenantPublishBundle,
 } from "./autopilot-publish";
+
+function publishTargetForChannel(channel: string): SocialPublishTarget {
+  if (channel === "gbp") return "google_business";
+  if (channel === "facebook" || channel === "instagram" || channel === "web_storefront") return channel;
+  return "facebook";
+}
 
 type PublishShop = {
   id: string;
@@ -233,6 +228,21 @@ async function persistPublish(shop: PublishShop, bundle: TenantPublishBundle, re
   }
 }
 
+function parseApprovedPostChannels(raw: string | null | undefined): string[] {
+  try {
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return ["facebook", "instagram", "gbp"];
+    return [...new Set(parsed.map((row) => String(row).toLowerCase().trim()).filter(Boolean))];
+  } catch {
+    return ["facebook", "instagram", "gbp"];
+  }
+}
+
+function channelAllowedOnPost(channel: string, gateAllowed: string[]): boolean {
+  const key = channel === "gbp" ? "google_business" : channel;
+  return gateAllowed.includes(key);
+}
+
 export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise<{
   applied: boolean;
   receipts: SocialPublishReceipt[];
@@ -241,7 +251,6 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
   const city = shopCity(shop.address);
   const profile = parseProfile(shop.trade_profile);
 
-  // Strict owner-permission gate runs before any content is generated.
   const { loadShopSocialAccounts } = await import("./social-publish.server");
   const accounts = await loadShopSocialAccounts(shop.id).catch(() => []);
   const permissions: ChannelPermission[] = [
@@ -257,66 +266,27 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
     };
   }
 
-  const used = await loadUsedAssetKeys(shop.id);
-  const targetDay = pacificPublishDay();
-  const candidates = await loadCandidateStills(shop, targetDay);
-  const still = selectAutopilotStill({
-    shopId: shop.id,
-    niche: shop.niche,
-    ownerPhotos: candidates,
-    usedKeys: used,
-    recentTileIds: await loadRecentTileIds(shop.id),
-    daySeed: Math.floor(Date.now() / 86_400_000),
-  });
-  const stillUrl =
-    still.url || pickUnusedAssetUrl(candidates, used, shop.id) || (isPublishStillUrl(shop.hero_image_url) ? shop.hero_image_url.trim() : "");
-  const recent = await loadRecentCaptions(shop.id);
-  let extras: string[] = [];
-  try {
-    const sql = await getSql();
-    const plates = await sql<{ caption: string }>`
-      select caption from portfolio_items where shop_id = ${shop.id} and caption is not null limit 12
-    `;
-    extras = plates.map((row) => row.caption);
-  } catch {
-    extras = [];
+  const sql = await getSql();
+  const approved = await sql<{
+    id: string;
+    asset_id: string | null;
+    caption: string;
+    channels: string | null;
+  }>`
+    select id, asset_id, caption, channels::text as channels
+    from shop_social_posts
+    where shop_id = ${shop.id} and status = ${"approved"}
+    order by created_at asc
+    limit 1
+  `.catch(() => []);
+  if (!approved.length) {
+    return { applied: false, receipts: [], detail: "no_approved_posts" };
   }
-  const atoms = extractProofAtoms(profile, extras);
-  const proofAtom = atoms[0] ?? (still.source === "sheet_tile" ? still.tile.defaultHeadline : "");
-  const { tradeCopyForNiche } = await import("../../config/AutopilotContentEngine.ts");
-  const { tradeLabel } = tradeCopyForNiche(shop.niche);
-  const bookUrl = `/${shop.slug}/book`;
-  const generated = await generateProofCaption(
-    { shopName: shop.name, city, tradeLabel, proofAtom, bookUrl },
-    recent,
-  );
-  const bundle = buildTenantPublishBundle({
-    shopId: shop.id,
-    slug: shop.slug,
-    shopName: shop.name,
-    niche: shop.niche,
-    city,
-    stillUrl,
-    motionUrl: shop.hero_video_url,
-    proofAtom,
-    recentCaptions: recent,
-    targets: gate.allowed,
-  });
-  if (!generated.ok || bundle.rejectReason === "queued_needs_copy") {
-    await persistNeedsCopy(shop, stillUrl, generated.ok ? generated.caption : "");
-    return {
-      applied: false,
-      receipts: [],
-      detail: "queued_needs_copy",
-    };
-  }
-  bundle.copy.caption = generated.caption;
-  const ledger = await loadLedger(shop.id);
+
   const { parseSocialPublishMode, socialLivePublishAllowed } = await import("./social-publish-mode.ts");
   const socialMode = parseSocialPublishMode(env("SOCIAL_PUBLISH_MODE"));
   let engineArmed: { cronEnabled: boolean; paused: boolean } | null = null;
   try {
-    const sql = await getSql();
     const rows = await sql<{ cron_enabled: boolean; paused: boolean }>`
       select coalesce(cron_enabled, false) as cron_enabled, coalesce(paused, true) as paused
       from outbound_engine_state
@@ -329,83 +299,124 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
     engineArmed = null;
   }
   const live = socialLivePublishAllowed(socialMode, engineArmed);
-  let adapter: SocialChannelAdapter = createSimulationSocialAdapter();
-  if (live) {
-    const { publishSocialPostForShop, persistSocialDelivery } = await import("./social-publish.server");
-    const allowed = new Set<string>(gate.allowed);
-    const active = new Set(
-      accounts
-        .filter((row) => row.status === "active")
-        .map((row) => (row.platform === "gbp" ? "google_business" : row.platform))
-        .filter((target) => allowed.has(target)),
+
+  const receipts: SocialPublishReceipt[] = [];
+  let publishedLive = false;
+  let webApplied = false;
+
+  for (const post of approved) {
+    const stillUrl = String(post.asset_id ?? "").trim();
+    const caption = String(post.caption ?? "").trim();
+    if (!stillUrl || !caption || !isPublishStillUrl(stillUrl)) continue;
+
+    const requested = parseApprovedPostChannels(post.channels);
+    const socialChannels = requested.filter(
+      (channel) => channel !== "web" && channel !== "web_storefront" && channelAllowedOnPost(channel, gate.allowed),
     );
-    adapter = createLiveSocialAdapter({
-      activeTargets: active,
-      post: async (intent: SocialPublishIntent) => {
-        const channel =
-          intent.target === "google_business" ? "gbp" : intent.target === "web_storefront" ? "" : intent.target;
-        if (!channel) {
-          return {
-            target: intent.target,
-            status: "queued",
-            idempotencyKey: intent.bundle.idempotencyKey,
-            detail: "Web presence is applied in-app.",
-            recordedAt: new Date().toISOString(),
-          };
-        }
-        const postId = newId("soc");
-        const sql = await getSql();
+
+    if (gate.allowed.includes("web_storefront") && !webApplied) {
+      const bundle = buildTenantPublishBundle({
+        shopId: shop.id,
+        slug: shop.slug,
+        shopName: shop.name,
+        niche: shop.niche,
+        city,
+        stillUrl,
+        motionUrl: shop.hero_video_url,
+        proofAtom: caption.slice(0, 120),
+        recentCaptions: [],
+        targets: ["web_storefront"],
+      });
+      bundle.copy.caption = caption;
+      const web = applyWebPresencePreview({ branding: { shopName: shop.name }, bundle });
+      const merged = mergeAutopilotWebPreview(profile, web.preview);
+      try {
+        await sql`update shops set trade_profile = ${JSON.stringify(merged)} where id = ${shop.id}`;
+        webApplied = web.preview.applied;
+      } catch {
+        /* trade_profile optional */
+      }
+    }
+
+    if (socialChannels.length > 0) {
+      if (live) {
+        const { publishSocialPostForShop, persistSocialDelivery } = await import("./social-publish.server");
         await sql`
-          insert into shop_social_posts (id, shop_id, asset_id, caption, channels, status, created_at)
-          values (
-            ${postId},
-            ${shop.id},
-            ${intent.bundle.asset.stillUrl || null},
-            ${intent.bundle.copy.caption},
-            ${JSON.stringify([channel])},
-            ${"queued"},
-            now()
-          )
+          update shop_social_posts
+          set status = ${"queued"}, last_error = ''
+          where id = ${post.id} and shop_id = ${shop.id}
         `.catch(() => undefined);
         const result = await publishSocialPostForShop({
           shopId: shop.id,
-          postId,
-          caption: intent.bundle.copy.caption,
-          channels: [channel],
-          assetId: intent.bundle.asset.stillUrl,
+          postId: post.id,
+          caption,
+          channels: socialChannels,
+          assetId: stillUrl,
         });
-        await persistSocialDelivery(postId, shop.id, result).catch(() => undefined);
+        await persistSocialDelivery(post.id, shop.id, result).catch(() => undefined);
         const ok = result.delivered.some((row) => row.ok);
-        return {
-          target: intent.target,
-          status: ok ? "published" : "skipped",
-          idempotencyKey: intent.bundle.idempotencyKey,
-          detail: ok ? `Published to ${channel}.` : result.lastError || "Live publish did not deliver.",
-          recordedAt: new Date().toISOString(),
-          payload: intent.payload,
-        };
-      },
-    });
+        if (ok) publishedLive = true;
+        for (const row of result.delivered) {
+          const target = publishTargetForChannel(row.channel);
+          receipts.push({
+            target,
+            status: row.ok ? "published" : "skipped",
+            idempotencyKey: `${post.id}|${target}`,
+            detail: row.error || (row.ok ? `Published to ${row.channel}.` : "Publish skipped."),
+            recordedAt: row.deliveredAt,
+          });
+        }
+      } else {
+        await sql`
+          update shop_social_posts
+          set status = ${"simulated"}, last_error = ${"awaiting_live_social_arm"}
+          where id = ${post.id} and shop_id = ${shop.id}
+        `.catch(() => undefined);
+        for (const channel of socialChannels) {
+          const target = publishTargetForChannel(channel);
+          receipts.push({
+            target,
+            status: "simulated",
+            idempotencyKey: `${post.id}|${target}`,
+            detail: "Simulation only — approved owner post held for live arm.",
+            recordedAt: new Date().toISOString(),
+          });
+        }
+      }
+    } else if (webApplied) {
+      await sql`
+        update shop_social_posts
+        set status = ${"published"}, last_error = ''
+        where id = ${post.id} and shop_id = ${shop.id}
+      `.catch(() => undefined);
+      receipts.push({
+        target: "web_storefront",
+        status: live ? "published" : "simulated",
+        idempotencyKey: `${post.id}|web_storefront`,
+        detail: "Owner-approved still applied to web storefront.",
+        recordedAt: new Date().toISOString(),
+      });
+    } else {
+      continue;
+    }
+
+    await rememberPublishedAsset(shop.id, stillUrl);
+    await stampPortfolioUsed(shop.id, stillUrl);
+    break;
   }
-  const plan = await runPublishPlan({
-    bundle,
-    adapter,
-    ledger,
-    branding: { shopName: shop.name },
-    connectedChannels: new Set(gate.allowed),
-    postDateLocal: pacificPublishDay(),
-  });
-  await persistPublish(shop, bundle, plan.receipts, plan.ledger).catch(() => undefined);
-  const publishedLive = livePublishCounted(plan.receipts, adapter.mode);
-  const webApplied = plan.web.preview.applied && bundle.targets.includes("web_storefront");
-  const applied = webApplied || publishedLive;
+
+  const applied = publishedLive || webApplied;
   return {
     applied,
-    receipts: plan.receipts,
+    receipts,
     detail: publishedLive
-      ? `Published live to Graph/GBP. Web preview ${webApplied ? "updated" : "held"}.`
-      : adapter.mode === "simulation"
-        ? `Simulation only — no Graph/GBP call. Web preview ${webApplied ? "updated" : "held"}.`
-        : bundle.rejectReason || plan.web.preview.skippedReason || "Publish skipped.",
+      ? `Published owner-approved post. Web preview ${webApplied ? "updated" : "held"}.`
+      : webApplied
+        ? "Web preview updated from owner-approved post."
+        : approved.length
+          ? live
+            ? "No deliverable channels on approved posts."
+            : "Approved posts recorded in simulation — no cron-generated publish."
+          : "no_approved_posts",
   };
 }

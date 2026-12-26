@@ -1,5 +1,7 @@
 /** Owner desk pulse rollups and connection pills (pure). */
 
+import { rollupAttributedAppointments } from "./booking-attribution-rollup.ts";
+import { type AttributionBucket } from "./booking-attribution.ts";
 import { metricsFromAppointments, type ChaChingMetrics } from "./cha-ching-metrics.ts";
 import type { Appointment, Billing, Service } from "./types.ts";
 
@@ -34,11 +36,7 @@ export type LeadPulseRow = {
   jobLeadStatus?: string;
 };
 
-export type AttributionBucket = {
-  key: string;
-  clicks: number;
-  bookings: number;
-};
+export type { AttributionBucket };
 
 export type OwnerDeskPulse = {
   views: number;
@@ -54,6 +52,7 @@ export type OwnerDeskPulse = {
   byTile: AttributionBucket[];
   byCampaign: AttributionBucket[];
   byPost: AttributionBucket[];
+  byService: AttributionBucket[];
   feed: Array<{ at: string; source: string; service: string }>;
   roi: ChaChingMetrics;
   connections: ConnectionPill[];
@@ -111,9 +110,23 @@ export function buildConnectionPills(input: {
 function bump(map: Map<string, AttributionBucket>, key: string, field: "clicks" | "bookings") {
   const clean = key.trim();
   if (!clean) return;
-  const row = map.get(clean) ?? { key: clean, clicks: 0, bookings: 0 };
+  const row = map.get(clean) ?? { key: clean, clicks: 0, bookings: 0, revenueCents: 0 };
   row[field] += 1;
   map.set(clean, row);
+}
+
+function mergeAttributionBuckets(base: AttributionBucket[], extra: AttributionBucket[]): AttributionBucket[] {
+  const map = new Map<string, AttributionBucket>();
+  for (const row of [...base, ...extra]) {
+    const clean = row.key.trim();
+    if (!clean) continue;
+    const prev = map.get(clean) ?? { key: clean, clicks: 0, bookings: 0, revenueCents: 0 };
+    prev.clicks += row.clicks;
+    prev.bookings += row.bookings;
+    prev.revenueCents += row.revenueCents;
+    map.set(clean, prev);
+  }
+  return sortedBuckets(map);
 }
 
 function sortedBuckets(map: Map<string, AttributionBucket>): AttributionBucket[] {
@@ -168,11 +181,13 @@ export function rollupOwnerDeskPulse(input: {
   const byTile = new Map<string, AttributionBucket>();
   const byCampaign = new Map<string, AttributionBucket>();
   const byPost = new Map<string, AttributionBucket>();
+  const byService = new Map<string, AttributionBucket>();
   for (const event of liveEvents) {
-    if (event.kind === "view") {
+    if (event.kind === "view" || event.kind === "service_select") {
       bump(byTile, event.tileId ?? "", "clicks");
       bump(byCampaign, event.utmCampaign ?? "", "clicks");
       bump(byPost, event.postId ?? "", "clicks");
+      bump(byService, event.service ?? "", "clicks");
     }
   }
   let microCommits = 0;
@@ -200,6 +215,16 @@ export function rollupOwnerDeskPulse(input: {
     }
   }
   feed.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const aptRows = input.appointments
+    .filter((row) => {
+      const simulated = (row as Appointment & { isSimulated?: boolean }).isSimulated;
+      return !simulated && row.status !== "cancelled";
+    })
+    .map((row) => ({
+      ...row,
+      isSimulated: false,
+    }));
+  const attributed = rollupAttributedAppointments(aptRows, input.services);
   const todayRollup = countLeadFunnel(todayLeads);
   return {
     views: liveEvents.filter((row) => row.kind === "view").length,
@@ -212,9 +237,10 @@ export function rollupOwnerDeskPulse(input: {
     serviceSelectionsToday: todayEvents.filter((row) => row.kind === "service_select").length,
     microCommitsToday: todayRollup.microCommits,
     bookingCompletionsToday: todayRollup.bookingCompletions,
-    byTile: sortedBuckets(byTile).slice(0, 8),
-    byCampaign: sortedBuckets(byCampaign).slice(0, 8),
-    byPost: sortedBuckets(byPost).slice(0, 8),
+    byTile: mergeAttributionBuckets(sortedBuckets(byTile), attributed.byTile).slice(0, 8),
+    byCampaign: mergeAttributionBuckets(sortedBuckets(byCampaign), attributed.byCampaign).slice(0, 8),
+    byPost: mergeAttributionBuckets(sortedBuckets(byPost), attributed.byPost).slice(0, 8),
+    byService: mergeAttributionBuckets(sortedBuckets(byService), attributed.byService).slice(0, 8),
     feed: feed.slice(0, 12),
     roi: metricsFromAppointments(input.appointments, input.services, {
       plan: input.billing?.plan,

@@ -1,7 +1,10 @@
 import { getSql } from "@/lib/db";
+import { rollupAttributedAppointments } from "./booking-attribution-rollup.ts";
+import { parseBookingAttributionJson } from "./booking-attribution.ts";
 import type { ChaChingMetrics } from "./cha-ching-metrics";
 import { emptyChaChingMetrics } from "./cha-ching-metrics";
 import { axiomSubscriptionCostCents, netRoiCents, type BillingForRoi } from "./closed-job.ts";
+import type { Appointment, Service } from "./types";
 
 function pacificDay(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
@@ -154,6 +157,67 @@ export async function readChaChingMetricsForShop(slug: string): Promise<ChaChing
     /* optional */
   }
 
+  let attributedByPost: ChaChingMetrics["attributedByPost"] = [];
+  let attributedByService: ChaChingMetrics["attributedByService"] = [];
+  try {
+    const aptRows = await sql<{
+      id: string;
+      service_id: string | null;
+      status: string;
+      starts_at: string;
+      payment_cents: number | null;
+      payment_status: string | null;
+      is_simulated: boolean | null;
+      attribution_json: unknown;
+    }>`
+      select id, service_id, status, starts_at::text, payment_cents, payment_status,
+             coalesce(is_simulated, false) as is_simulated, attribution_json
+      from appointments
+      where shop_id = ${shopId}
+        and status <> 'cancelled'
+        and coalesce(is_simulated, false) = false
+        and created_at >= now() - interval '7 days'
+      order by created_at desc
+      limit 240
+    `;
+    const svcRows = await sql<{ id: string; name: string; price_cents: number | null }>`
+      select id, name, price_cents from services where shop_id = ${shopId}
+    `.catch(() => []);
+    const services: Service[] = svcRows.map((row) => ({
+      id: row.id,
+      shopId,
+      name: row.name,
+      description: "",
+      durationMin: 60,
+      priceCents: Number(row.price_cents ?? 0) || 0,
+      group: "",
+      priceUnit: "flat" as const,
+    }));
+    const appointments: Appointment[] = aptRows.map((row) => ({
+      id: row.id,
+      shopId,
+      employeeId: "",
+      employeeName: "",
+      serviceId: row.service_id ?? "",
+      serviceName: "",
+      customerName: "",
+      customerPhone: "",
+      startsAt: row.starts_at,
+      status: (row.status as Appointment["status"]) || "pending",
+      paymentCents: Number(row.payment_cents ?? 0) || 0,
+      paymentStatus: row.payment_status || "unpaid",
+      paymentRef: null,
+      attributionJson: parseBookingAttributionJson(row.attribution_json),
+      isSimulated: Boolean(row.is_simulated),
+    }));
+    const rollup = rollupAttributedAppointments(appointments, services);
+    attributedByPost = rollup.byPost;
+    attributedByService = rollup.byService;
+  } catch {
+    attributedByPost = [];
+    attributedByService = [];
+  }
+
   const verified = Math.max(paidRevenueCents, pipelineRevenueCents);
   const emptyBook = jobsBookedToday <= 0 && verified <= 0;
   return {
@@ -167,6 +231,8 @@ export async function readChaChingMetricsForShop(slug: string): Promise<ChaChing
     emptyMessage: emptyBook ? emptyChaChingMetrics(billing).emptyMessage : "",
     avgResponseSeconds,
     lastEventAt,
+    attributedByPost,
+    attributedByService,
   };
 }
 

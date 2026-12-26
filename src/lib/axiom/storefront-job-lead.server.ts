@@ -61,8 +61,22 @@ export async function createJobLeadDepositHold(input: {
   if (!lead[0]) return { ok: false, error: "Lead not found.", code: "lead_not_found" };
 
   const jobMeta = parseJobLeadMeta(lead[0].contact_meta);
+  const metaRoot =
+    lead[0].contact_meta && typeof lead[0].contact_meta === "object"
+      ? (lead[0].contact_meta as Record<string, unknown>)
+      : {};
+  const leadAnswers =
+    metaRoot.answers && typeof metaRoot.answers === "object"
+      ? (metaRoot.answers as Record<string, string>)
+      : {};
+  const { bookingAttributionFromAnswers, finalizeBookingAttribution, bookingAttributionToSqlJson } =
+    await import("./booking-attribution.ts");
+  const leadAttr = bookingAttributionFromAnswers(leadAnswers);
   const { resolveShopBookingEmployee } = await import("./employee-desk.server");
-  const desk = await resolveShopBookingEmployee(shop.id, jobMeta.preferred_employee_id);
+  const desk = await resolveShopBookingEmployee(shop.id, jobMeta.preferred_employee_id, leadAttr.service_id);
+  const attributionJson = bookingAttributionToSqlJson(
+    finalizeBookingAttribution(leadAnswers, desk?.serviceId || leadAttr.service_id),
+  );
   const appointmentId = newId("apt");
   const depositCents = JOB_LEAD_DEPOSIT_HOLD_CENTS;
   const origin = (input.origin || requestOrigin()).replace(/\/$/, "");
@@ -91,11 +105,11 @@ export async function createJobLeadDepositHold(input: {
     await sql`
       insert into appointments (
         id, shop_id, employee_id, service_id, customer_name, customer_phone,
-        starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
+        starts_at, status, payment_status, payment_cents, payment_ref, is_simulated, attribution_json
       ) values (
         ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
         ${lead[0].contact_name}, ${lead[0].contact_phone},
-        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
+        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false, ${attributionJson}::jsonb
       )
     `.catch(async (err) => {
       const message = err instanceof Error ? err.message : "";
@@ -103,11 +117,11 @@ export async function createJobLeadDepositHold(input: {
         await sql`
           insert into appointments (
             id, shop_id, employee_id, service_id, customer_name, customer_phone,
-            starts_at, status, payment_status, payment_cents, payment_ref
+            starts_at, status, payment_status, payment_cents, payment_ref, attribution_json
           ) values (
             ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
             ${lead[0].contact_name}, ${lead[0].contact_phone},
-            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}
+            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, ${attributionJson}::jsonb
           )
         `.catch(() => undefined);
       } else {
@@ -302,6 +316,8 @@ export async function persistSlotLockStep2(input: {
     claim_deadline_iso: claimDeadline,
     triage_ref: input.triageRef,
   });
+  const { bookingAttributionFromAnswers, bookingAttributionToSqlJson } = await import("./booking-attribution.ts");
+  const slotAttr = bookingAttributionFromAnswers(nextAnswers);
   const nextMeta = JSON.stringify({
     ...metaObj,
     answers: nextAnswers,
@@ -313,6 +329,11 @@ export async function persistSlotLockStep2(input: {
         trust_window_expires_at = now() + interval '24 hours'
     where id = ${input.leadId}::uuid
   `;
+  await sql`
+    update appointment_requests
+    set attribution_json = ${bookingAttributionToSqlJson(slotAttr)}::jsonb
+    where consumer_lead_id = ${input.leadId}::uuid
+  `.catch(() => undefined);
   return { ok: true };
 }
 

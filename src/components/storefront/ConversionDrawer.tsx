@@ -200,7 +200,12 @@ export function ConversionDrawer({
           isSimulated: false,
           preferredEmployeeId: bookEmployeeId || undefined,
           preferredEmployeeName: teamEmployees.find((e) => e.id === bookEmployeeId)?.displayName,
-          attribution: attributionAnswers,
+          attribution: {
+            ...attributionAnswers,
+            ...(serviceId || answers.serviceId
+              ? { service_id: (serviceId || answers.serviceId || "").slice(0, 80) }
+              : {}),
+          },
         }),
       });
       const body = (await response.json().catch(() => null)) as {

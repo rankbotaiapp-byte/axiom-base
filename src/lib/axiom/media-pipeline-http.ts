@@ -63,21 +63,32 @@ export async function handleShopMediaUpload(request: Request): Promise<Response>
     const { normalizeProofPhotoBytes } = await import("./proof-upload.server");
     const bytes = await normalizeProofPhotoBytes(rawBytes);
     const slot = parseMediaSlot(form.get("slot"), "gallery");
-    const caption = clipMediaPurpose(form.get("caption"));
+    let caption = clipMediaPurpose(form.get("caption"));
     const scheduledFor = form.get("scheduledFor") ?? form.get("day") ?? "today";
     let portfolioUrl = "";
     if (slot === "gallery") {
       try {
+        const { finalizeOwnerProofCaption } = await import("./owner-proof-caption.server");
+        const userNote = caption || clipMediaPurpose(form.get("purpose")) || "On the job";
+        const enriched = await finalizeOwnerProofCaption({
+          shopId,
+          userNote,
+        });
+        caption = enriched;
+        const { assertOwnerProofCaptionGrounded } = await import("./owner-proof-grounding.server");
+        await assertOwnerProofCaptionGrounded({ bytes, caption: enriched, ownerNote: userNote });
         const { persistPortfolioProof } = await import("./proof-portfolio.server");
         const item = await persistPortfolioProof({
           shopId,
           slug: auth.slug,
           bytes,
-          caption: caption || clipMediaPurpose(form.get("purpose")) || "On the job",
+          caption: enriched,
           scheduledFor,
         });
         portfolioUrl = item.imageUrl;
-      } catch {
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Proof could not be queued";
+        if (/grounded|caption claims|photo/i.test(message)) throw err;
         portfolioUrl = "";
       }
     }
