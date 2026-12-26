@@ -103,24 +103,23 @@ async function leadPreviewTarget(slug: string, query: Record<string, string | st
     `;
     const lead = rows[0];
     if (!lead) return null;
-    const { outreachDestination } = await import("@/lib/axiom/preview-link");
-    const { resolvePublicAppOrigin } = await import("@/lib/axiom/public-app-url");
-    const target = new URL(
-      outreachDestination(resolvePublicAppOrigin(), {
-        businessName: lead.business_name,
-        tradeType: first(query.niche) || lead.niche || lead.trade_type,
-        county: lead.county,
-        leadSlug: slug,
-        leadId: lead.id,
-        city: lead.city,
-        phone: lead.contact_phone,
-        greet: first(query.greet) === "1",
-      }),
-    );
-    // Never bounce back to this same route (that would loop).
-    if (target.pathname.replace(/\/$/, "") === `/t/${slug}`) return null;
-    if (first(query.greet) === "1") target.searchParams.set("greet", "1");
-    return target.toString();
+    const { outreachDestination, sameOriginPreviewPath } = await import("@/lib/axiom/preview-link");
+    const built = outreachDestination("https://rankbotapp.com", {
+      businessName: lead.business_name,
+      tradeType: first(query.niche) || lead.niche || lead.trade_type,
+      county: lead.county,
+      leadSlug: slug,
+      leadId: lead.id,
+      city: lead.city,
+      phone: lead.contact_phone,
+      greet: first(query.greet) === "1",
+    });
+    const path = sameOriginPreviewPath(built, slug);
+    if (!path) return null;
+    if (first(query.greet) === "1" && !/[?&]greet=/.test(path)) {
+      return `${path}${path.includes("?") ? "&" : "?"}greet=1`;
+    }
+    return path;
   } catch {
     return null;
   }

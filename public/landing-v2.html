@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050507">
 <title>AXIOM — Your trade’s 24/7 storefront, live in minutes</title>
-<meta name="description" content="Customers book from their phone; missed calls get an instant text-back. Try your live trade storefront for $1 for 14 days—or until Axiom books your first real job.">
+<meta name="description" content="A website that books your jobs 24/7—and runs its own daily ads. Simple phone dashboard. $1 for 2 weeks (or until it books you a job). Then $150/mo, or $1,500 to own it outright.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/media/axio-plumber-hero.jpg" fetchpriority="high">
@@ -89,6 +89,7 @@ html.critical-chrome-parent .hero>.wrap>.help-sim,
 html.critical-chrome-parent .hero>.wrap>form,
 html.critical-chrome-parent .hero>.wrap>label,
 html.critical-chrome-parent .hero>.wrap>.proof{display:none!important}
+html.critical-chrome-parent #landingIntroPlaybox{display:none!important}
 html.critical-chrome-parent #live-apps{margin-top:8px;overflow:visible}
 html.critical-chrome-parent,.critical-chrome-parent body{overflow-x:clip;overflow-y:visible}
 html.critical-chrome-parent #live-apps .demo-frame.reveal{opacity:1;transform:none;filter:none}
@@ -186,9 +187,10 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .proof span::before{content:"✓ ";color:var(--cyan);font-weight:800}
 
 /* ---------- flagship phone carousel stage ---------- */
-#live-apps{position:relative;margin-top:40px;overflow:visible;--carousel-phone-w:360px;--phone-tall:calc(var(--carousel-phone-w) * 19.5 / 9)}
+#live-apps{position:relative;margin-top:40px;overflow-x:clip;overflow-y:visible;--carousel-phone-w:360px;--phone-tall:calc(var(--carousel-phone-w) * 19.5 / 9)}
 @media(min-width:1024px){#live-apps{--carousel-phone-w:380px}}
-@media(max-width:520px){#live-apps{--carousel-phone-w:320px}}
+@media(max-width:520px){#live-apps{--carousel-phone-w:min(320px,calc(100vw - 28px))}}
+@media(max-width:520px){.phone-hw.vol{left:0}.phone-hw.pwr{right:0}}
 .carousel-stack{display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
 .carousel-pills-row{position:relative;z-index:40;order:1;padding:0 4px}
 .carousel-stage-wrap{position:relative;order:2;z-index:10;isolation:isolate;min-height:var(--phone-tall)}
@@ -241,8 +243,25 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .ph-home-bar{flex:none;display:grid;place-items:center;height:20px;padding-bottom:5px;background:#050507;pointer-events:none}
 .ph-home-bar i{display:block;width:34%;max-width:118px;height:4px;border-radius:99px;background:rgba(255,255,255,.44);box-shadow:0 0 10px rgba(255,255,255,.08)}
 .ph-store{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:#050507}
-.ph-store-hero{position:relative;flex:none;aspect-ratio:16/11;width:100%;min-height:168px;max-height:52%;overflow:hidden;background:#050507;border-bottom:0;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)}
+.ph-store-hero{position:relative;flex:none;aspect-ratio:16/11;width:100%;min-height:132px;max-height:41%;overflow:hidden;background:#050507;border-bottom:0;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 58%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 58%,transparent 100%)}
+.ph.front .phone-content{position:relative}
+.ph-scroll-cue{position:absolute;left:50%;bottom:10px;z-index:9;transform:translateX(-50%);padding:5px 11px;border-radius:99px;border:1px solid rgba(0,255,204,.45);background:rgba(5,5,7,.9);font-size:7.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#00ffcc;pointer-events:none;box-shadow:0 0 18px rgba(0,255,204,.18);transition:opacity .35s ease}
+.ph-scroll-cue.is-hidden{opacity:0}
+.ph-traffic-sources{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;padding:5px 6px 4px;background:linear-gradient(180deg,#0c0e13,#080a0f);border-bottom:1px solid rgba(255,255,255,.05);overflow:hidden}
+.ph-traffic-sources .ph-src{font-size:6.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#dfe4e8;white-space:nowrap}
+.ph-traffic-sources .ph-chev{font-size:8px;font-weight:900;color:#00ffcc;opacity:.85;line-height:1}
+.ph-traffic-sources .ph-chev-into{margin-left:2px;color:#FFE500}
+.ph-dispatch-float{display:none;position:absolute;right:4px;bottom:18px;z-index:25;max-width:min(92%,268px);padding:10px 11px;border-radius:14px;border:1px solid rgba(0,255,204,.45);background:#050507;box-shadow:0 0 28px rgba(0,255,204,.16),0 0 0 1px rgba(255,229,0,.18);pointer-events:none}
+.ph-dispatch-label{display:block;font-size:7px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#00ffcc;margin-bottom:4px}
+.ph-dispatch-float p{margin:0;font-size:9px;line-height:1.45;color:#e8edf2;font-weight:600}
+.ph-dispatch-mobile{display:none;margin:10px auto 0;max-width:min(100%,480px);padding:10px 12px;border-radius:14px;border:1px solid rgba(0,255,204,.4);background:#050507;box-shadow:0 0 22px rgba(0,255,204,.12)}
+.ph-dispatch-mobile .ph-dispatch-label{font-size:8px}
+.ph-dispatch-mobile p{margin:0;font-size:11px;line-height:1.45;color:#e8edf2;font-weight:600}
+@media(min-width:641px){.ph-dispatch-float{display:block}.ph-dispatch-mobile{display:none!important}}
+@media(max-width:640px){.ph-dispatch-mobile{display:block}.ph-dispatch-float{display:none!important}}
+@media(max-width:380px){.ph-traffic-sources .ph-src{font-size:6px}.ph-traffic-sources{gap:3px}}
+.carousel-stage-wrap{position:relative}
 .ph-store-hero .load{position:absolute;inset:0;z-index:4}
 .ph-store-hero .ph-still{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center;display:block;background:#050507;transition:opacity .45s ease}
 .ph-store-hero .ph-still.is-hidden{opacity:0;visibility:hidden}
@@ -266,6 +285,48 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber
 .ph-store-actions{position:relative;display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:2px}
 .ph-store-help{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #00ffcc;background:radial-gradient(circle at 35% 30%,#3a4248,#0b0f12);color:#fff;display:grid;place-items:center;box-shadow:0 0 18px rgba(0,255,204,.4);pointer-events:none;font-size:7.5px;font-weight:800;letter-spacing:.04em}
 .ph-store-cta{flex:1;min-width:0;padding:11px 10px;border:0;border-radius:12px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#050507;background:var(--niche-accent);box-shadow:0 8px 22px color-mix(in srgb,var(--niche-accent) 35%,transparent);pointer-events:none}
+.ph-browser-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#0a0c10;border-bottom:1px solid rgba(255,255,255,.06);font-size:8.5px;font-weight:600;color:#aab3bc;letter-spacing:.02em;min-height:26px}
+.ph-browser-lock{flex:none;font-size:10px;line-height:1;opacity:.92}
+.ph-browser-url{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8edf2}
+.ph-store-section{flex:none;display:grid;gap:7px;padding:0 2px 4px}
+.ph-store-section h4{margin:0;font-size:7.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--niche-accent)}
+.ph-svc-grid{display:grid;gap:6px}
+.ph-svc-card{padding:7px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(8,10,14,.88);text-align:left;cursor:pointer}
+.ph-svc-card b{display:block;font-size:9px;font-weight:800;color:#fff}
+.ph-svc-card span{display:block;margin-top:2px;font-size:8px;color:#9aa3ad}
+.ph-svc-card em{font-style:normal;font-size:8px;color:var(--niche-accent);font-weight:700}
+.ph-store-trust{display:flex;flex-wrap:wrap;gap:5px}
+.ph-store-trust i{font-style:normal;font-size:7.5px;font-weight:700;padding:4px 7px;border-radius:99px;border:1px solid rgba(0,255,204,.28);color:#00ffcc;background:rgba(0,255,204,.06)}
+.ph-store-book{display:grid;gap:6px;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(6,8,12,.92)}
+.ph-store-book label{display:grid;gap:3px;font-size:7px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad}
+.ph-store-book input,.ph-store-book select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#050507;color:#fff;font:inherit;font-size:9px;font-weight:600}
+.ph-store-book .ph-test-book{margin-top:2px;padding:9px;border:0;border-radius:10px;font-size:8.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#050507;background:var(--niche-accent);cursor:pointer}
+.ph-explore-full{flex:none;width:100%;margin-top:4px;padding:9px 10px;border-radius:12px;border:1px solid rgba(0,255,204,.45);background:rgba(0,255,204,.08);color:#00ffcc;font-size:8.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.ph-explore-full:hover{background:rgba(0,255,204,.14)}
+.ph.front .ph-explore-full{pointer-events:auto}
+.storefront-perspective-badge{display:flex;align-items:center;justify-content:center;margin:0 auto 10px;max-width:min(100%,480px);padding:8px 14px;border-radius:999px;border:1px solid rgba(0,255,204,.45);background:rgba(5,5,7,.88);box-shadow:0 0 28px rgba(0,255,204,.12);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#00ffcc;text-align:center}
+.storefront-value-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:min(100%,720px);margin:14px auto 0;padding:0 8px}
+.storefront-value-strip article{padding:10px 10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(8,10,14,.78);text-align:left}
+.storefront-value-strip b{display:block;font-size:11px;font-weight:800;color:#fff;line-height:1.3}
+.storefront-value-strip span{display:block;margin-top:5px;font-size:10px;line-height:1.45;color:#9aa3ad}
+@media(max-width:640px){.storefront-value-strip{grid-template-columns:1fr}}
+.v-mode-tabs{display:flex;gap:8px;margin-bottom:14px;padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(8,10,14,.72)}
+.v-mode-tabs button{flex:1;padding:9px 12px;border:0;border-radius:999px;font-size:12px;font-weight:800;color:#9aa3ad;background:transparent;cursor:pointer}
+.v-mode-tabs button.on{color:#050507;background:var(--gold)}
+.v-customize{display:none;grid;gap:10px;margin-bottom:16px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(5,5,7,.82)}
+.v-customize.on{display:grid}
+.v-customize label{display:grid;gap:4px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad}
+.v-customize input,.v-customize select,.v-customize textarea{width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#050507;color:#fff;font:inherit;font-size:13px;font-weight:600}
+.v-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.v-swatches button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer}
+.v-swatches button.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
+.book-preview{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:20px;background:rgba(5,5,7,.82);opacity:0;pointer-events:none;transition:opacity .25s}
+.book-preview.on{opacity:1;pointer-events:auto}
+.book-preview[hidden]{display:none}
+.book-preview-card{max-width:420px;width:100%;padding:18px;border-radius:18px;border:1px solid rgba(0,255,204,.35);background:#050507;color:#e8edf2}
+.book-preview-card h4{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#00ffcc}
+.book-preview-card p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#b6bec7}
+.book-preview-sms{padding:12px;border-radius:12px;background:rgba(8,10,14,.92);border:1px solid rgba(255,229,0,.35);font-size:12px;line-height:1.45}
 .ph-name{display:none!important}
 body.single-shop-outreach .showcase-nav-row,body.single-shop-outreach .stage .nav-arrow,body.single-shop-outreach .carousel-pills-row{display:none!important}
 
@@ -307,7 +368,7 @@ body.single-shop-outreach .showcase-nav-row,body.single-shop-outreach .stage .na
 /* on a real phone: the demo takes the whole screen, exactly like the live app */
 @media(max-width:600px){
   .v-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-top:calc(52px + env(safe-area-inset-top));box-sizing:border-box}
-  .v-phone{position:relative;flex:0 1 auto;width:min(100vw,calc((100vh - 52px - env(safe-area-inset-top)) * 9 / 19.5));max-height:calc(100vh - 52px - env(safe-area-inset-top));aspect-ratio:9/19.5;height:auto;border-radius:0;box-shadow:none}
+  .v-phone{position:relative;flex:0 1 auto;width:min(100vw,calc((100dvh - 52px - env(safe-area-inset-top)) * 9 / 19.5));max-width:100vw;max-height:calc(100dvh - 52px - env(safe-area-inset-top));aspect-ratio:9/19.5;height:auto;border-radius:0;box-shadow:none;overflow:hidden}
   .v-phone .isl,.v-phone .btns{display:none}
   .v-x{display:none}
   .v-mbar{position:absolute;left:0;right:0;top:0;height:calc(52px + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 10px 8px;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#050507;border-bottom:1px solid var(--line);opacity:0;transition:opacity .3s .3s;pointer-events:none}
@@ -507,6 +568,19 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .hero .lede{overflow-wrap:anywhere;max-width:min(40rem,calc(100% - 2rem));padding:0 1rem}
 .hero-offer{color:#c8ced5;font-size:clamp(14px,1.35vw,16.5px);line-height:1.5;max-width:min(40rem,calc(100% - 2rem));margin:14px auto 0;padding:0 1rem;overflow-wrap:anywhere;border:0;background:transparent}
 .hero-offer b{color:var(--gold);font-weight:800}
+#landingIntroPlaybox{margin:18px auto 6px;max-width:420px;width:calc(100% - 2rem)}
+#landingIntroPlaybox.is-expanded{max-width:410px;position:relative;z-index:20}
+#landingIntroPlaybox .intro-frame{position:relative;overflow:hidden;border-radius:14px;border:1px solid rgba(0,255,204,.45);background:#050507;aspect-ratio:16/9;box-shadow:0 12px 48px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,229,0,.12)}
+#landingIntroPlaybox.is-expanded .intro-frame{aspect-ratio:9/16;max-height:75vh}
+#landingIntroPlaybox .intro-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#landingIntroPlaybox video{display:none;width:100%;height:100%;max-height:75vh;object-fit:contain;background:#050507}
+#landingIntroPlaybox.is-expanded .intro-cover,#landingIntroPlaybox.is-expanded [data-intro-play]{display:none}
+#landingIntroPlaybox.is-expanded video{display:block;aspect-ratio:9/16}
+#landingIntroPlaybox [data-intro-play]{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:0;background:linear-gradient(to top,rgba(5,5,7,.85),rgba(5,5,7,.35),rgba(5,5,7,.5));cursor:pointer;color:#fff}
+#landingIntroPlaybox [data-intro-play] .intro-play-orb{width:56px;height:56px;border-radius:50%;border:1px solid rgba(0,255,204,.55);background:rgba(5,5,7,.8);color:#00ffcc;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 32px rgba(0,255,204,.25)}
+#landingIntroPlaybox [data-intro-play] span.label{font:800 11px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase}
+#landingIntroPlaybox [data-intro-shrink]{display:none;position:absolute;right:8px;top:8px;z-index:2;border:1px solid rgba(255,255,255,.2);background:rgba(5,5,7,.9);color:#fff;border-radius:8px;padding:6px 10px;font:700 10px/1 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+#landingIntroPlaybox.is-expanded [data-intro-shrink]{display:inline-flex}
 .hero .eyebrow,.hero .vstack,.hero .hero-fine,.hero .proof{display:none}
 body:not(.single-shop-outreach) .showcase-copy-col{display:none!important}
 body:not(.single-shop-outreach) .demo-frame{display:none}
@@ -733,7 +807,7 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   <a class="brand" href="#top" aria-label="Axiom by Gear Guardian"><span class="brand-word"><span class="brand-glow">A</span>X<span class="brand-glow">I</span>OM</span><span class="brand-sub">by Gear Guardian</span></a>
   <div class="links"><a href="#live-apps">Live demo</a><a href="#value-pillars">Features</a><a href="#pricing">Pricing</a></div>
   <button type="button" class="nav-menu-btn" id="navMenuBtn" aria-expanded="false" aria-controls="navDrawer">Menu</button>
-  <button class="btn gold sm" data-unlock>Start my $1 preview</button>
+  <button class="btn gold sm" data-unlock>Try it for $1</button>
 </div>
 <div class="nav-drawer" id="navDrawer" hidden>
   <a href="#live-apps">Live demo</a>
@@ -744,16 +818,29 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 <main id="top">
 <header class="hero">
   <div class="wrap">
-    <h1 class="reveal" id="heroH1">Your Trade’s 24/7 Storefront. Live in Minutes.</h1>
-    <p class="lede reveal" id="heroLede">Customers book jobs straight from their phone, and missed calls get an instant text-back—so you never lose a job while you’re working.</p>
+    <h1 class="reveal" id="heroH1">A website that books your jobs 24/7—and runs its own daily ads.</h1>
+    <p class="lede reveal" id="heroLede">Comes with a simple phone dashboard. Upload a job photo and Axiom writes the post, builds the ad, and updates all your social &amp; business pages every day using today’s weather, season, and time of day.</p>
     <div class="cta-row reveal">
-      <button class="btn gold" id="heroClaim" data-unlock>Start my $1 preview</button>
+      <button class="btn gold" id="heroClaim" data-unlock>Try it for $1</button>
     </div>
-    <p class="hero-offer reveal" id="heroOffer">$1 for 14 days — or until Axiom books your first real job. Then $150/mo flat or $1,500 once to own it forever.</p>
+    <p class="hero-offer reveal" id="heroOffer">$1 for 2 weeks (or until it books you a job). $150/mo after that, or $1,500 to own it outright.</p>
+    <div class="reveal" id="landingIntroPlaybox" data-ux-audit="landing-intro-playbox">
+      <div class="intro-frame">
+        <img class="intro-cover" src="/media/cover-photo-intro-video-player.png" alt="" decoding="async" draggable="false">
+        <video id="landingIntroVid" src="/media/landing-page-intro.mp4" playsinline preload="metadata" muted>
+          <source src="/media/landing-page-intro.mp4" type="video/mp4">
+        </video>
+        <button type="button" data-intro-play aria-label="Watch intro with sound">
+          <span class="intro-play-orb" aria-hidden>▶</span>
+          <span class="label">Watch Intro</span>
+        </button>
+        <button type="button" data-intro-shrink aria-label="Shrink intro video">Shrink</button>
+      </div>
+    </div>
     <ul class="vstack reveal" aria-label="What Axiom does for you">
-      <li><span class="n">1</span><div><b>Talks Visitors Into Booking</b><span>Engages customers on your page 24/7, answers questions, talks them into locking a time on your schedule, and texts your cell seconds after the job is booked.</span></div></li>
-      <li><span class="n">2</span><div><b>Social posts, handled for you</b><span>Posts for you on Facebook &amp; Google — you tap yes before anything goes live.</span></div></li>
-      <li><span class="n">3</span><div><b>Instant Live Storefront</b><span>Pre-built with your business name, phone number, and trade visuals, with $150/mo flat or $1,500 one-time lifetime ownership.<sup>*</sup></span></div></li>
+      <li><span class="n">1</span><div><b>Website that books jobs 24/7</b><span>Pulls a ready trade layout so you can test it on your business right away.</span></div></li>
+      <li><span class="n">2</span><div><b>Daily ads matched to today’s weather, season, and time</b><span>Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.</span></div></li>
+      <li><span class="n">3</span><div><b>Auto-updates all your social &amp; business pages</b><span>Drop a photo from the truck and use it as daily proof across your page and socials.</span></div></li>
     </ul>
     <p class="hero-fine reveal"><sup>*</sup>Only pass-through cost: a 1.5% processing fee on online card bookings (0% on cash and checks). No setup fee, no per-user fees, no contract.</p>
     <button type="button" class="edit-details" id="editDetails">Edit details</button>
@@ -777,10 +864,11 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   <div id="live-apps">
     <div class="wrap demo-frame reveal">
       <div class="kicker">See it for your trade</div>
-      <p>Every storefront below is <b>fully customizable</b> and pre-built for its trade, and every one runs on the <b>same 24/7 Autopilot engine</b>: content, live visitor rescue, and booked-job packets texted to your phone. Flip through to see how yours could look.</p>
+      <p>Every storefront below is <b>fully customizable</b> and pre-built for its trade, and every one runs on the <b>same website that books jobs 24/7</b>: content, live visitor rescue, and booked-job packets texted to your phone. Flip through to see how yours could look.</p>
     </div>
     <div class="wrap carousel-stack flagship-split">
       <div class="showcase-phone-col">
+        <p class="storefront-perspective-badge" id="storefrontPerspectiveBadge">LIVE CUSTOMER STOREFRONT · WHAT YOUR CUSTOMERS SEE ONLINE</p>
         <div class="carousel-pills-row">
           <div class="pills" id="pills" role="tablist" aria-label="Jump to a trade"></div>
         </div>
@@ -791,24 +879,35 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
             <div class="floor" aria-hidden="true"></div>
             <div class="track" id="track"></div>
           </div>
+          <div class="ph-dispatch-float" id="phDispatchFloat" aria-live="polite">
+            <p id="phDispatchFloatText"><span class="ph-dispatch-label">📲 YOUR PHONE (LIVE SMS DISPATCH):</span> &ldquo;New Job Booked: Sarah M. • 412 Oak St • Today 2:30 PM — Reply Y to confirm&rdquo;</p>
+          </div>
+        </div>
+        <div class="ph-dispatch-mobile" id="phDispatchMobile" aria-live="polite">
+          <p id="phDispatchMobileText"><span class="ph-dispatch-label">📲 YOUR PHONE (LIVE SMS DISPATCH):</span> &ldquo;New Job Booked: Sarah M. • 412 Oak St • Today 2:30 PM — Reply Y to confirm&rdquo;</p>
         </div>
         <nav class="carousel-nav-bar" id="carouselNavBar" aria-label="Carousel navigation">
           <button class="nav-arrow l carousel-nav-btn" type="button" id="prev" aria-label="Previous demo"><span class="nav-chev" aria-hidden="true">‹</span> <span class="nav-lbl">Previous</span></button>
           <p class="carousel-nav-indicator" id="carouselNavIndicator" aria-live="polite"></p>
           <button class="nav-arrow r carousel-nav-btn" type="button" id="next" aria-label="Next demo"><span class="nav-lbl">Next</span> <span class="nav-chev" aria-hidden="true">›</span></button>
         </nav>
+        <div class="storefront-value-strip" id="storefrontValueStrip" aria-label="How your customers book online">
+          <article><b>1 · Customer finds your link</b><span>Google Business &ldquo;Website&rdquo; button, SMS, or social</span></article>
+          <article><b>2 · Picks a service &amp; time</b><span>24/7 mobile booking&mdash;no phone tag</span></article>
+          <article><b>3 · Job lands on your phone</b><span>Instant SMS dispatch with name, address &amp; issue</span></article>
+        </div>
       </div>
       <div class="showcase-copy-col">
         <div class="kicker" id="showcaseKicker">Live trade storefront</div>
         <h2 id="showcaseHeadline">You Show Up and Do the Work. <em style="font-style:normal;background:linear-gradient(90deg,var(--gold),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent">Axiom Finds the Job, Prices It, and Puts It on Your Calendar.</em></h2>
-        <p class="showcase-lede" id="showcaseLede">Flip through the trades — every storefront runs the same 24/7 Autopilot engine: daily posts, live visitor rescue, and booked-job packets texted to your phone.</p>
+        <p class="showcase-lede" id="showcaseLede">Flip through the trades — every storefront is a website that books jobs 24/7: daily posts, live visitor rescue, and booked-job packets texted to your phone.</p>
         <ul class="showcase-pillars" id="showcasePillars" aria-label="What Axiom does">
           <li><b>Content that posts itself</b><span>Daily social and site posts with one-tap approval — zero manual writing.</span></li>
           <li><b>Live visitor rescue</b><span>Steps in when a homeowner hesitates so they book instead of bouncing.</span></li>
           <li><b>Full job packet, upfront</b><span>Address, time, service and price texted to your cell before they leave.</span></li>
           <li><b>Built for your trade</b><span>Pre-loaded for your niche — name, phone, photos and prices are all yours to edit.</span></li>
         </ul>
-        <button class="btn gold" type="button" id="showcaseClaim" data-unlock>Start my $1 preview</button>
+        <button class="btn gold" type="button" id="showcaseClaim" data-unlock>Try it for $1</button>
       </div>
       <form class="critical-embed-bar" id="criticalEmbedBar" novalidate aria-label="Personalize the storefront preview">
         <div class="row">
@@ -833,12 +932,12 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 <!-- ===== value pillars (beat 2) ===== -->
 <section class="sec" id="value-pillars"><div class="wrap">
   <div class="pillars funnel-pillars">
-    <div class="card pillar reveal"><h3>Built for Your Trade, Ready Today</h3>
-      <p>No waiting weeks on a web designer. Pick your trade, drop in your shop name and number, and your storefront is ready to share.</p></div>
-    <div class="card pillar reveal"><h3>Missed-Call Text-Back on Autopilot</h3>
-      <p>Hands full on a job? Every missed call gets an instant text with your booking link before they dial the next shop on Google.</p></div>
-    <div class="card pillar reveal"><h3>Proof-of-Work &amp; 1-Tap Control</h3>
-      <p>Text job photos straight to your gallery, toggle 24/7 emergency status from your phone, and take deposits or quick-pay links fast.</p></div>
+    <div class="card pillar reveal"><h3>Website that books jobs 24/7</h3>
+      <p>Pulls a ready trade layout so you can test it on your business right away.</p></div>
+    <div class="card pillar reveal"><h3>Daily ads matched to today’s weather, season, and time</h3>
+      <p>Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.</p></div>
+    <div class="card pillar reveal"><h3>Auto-updates all your social &amp; business pages</h3>
+      <p>Drop a photo from the truck and use it as daily proof across your page and socials.</p></div>
   </div>
 </div></section>
 
@@ -953,12 +1052,12 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   <div class="center reveal"><h2>Try It Live for $1. Keep It Only If It Works.</h2></div>
   <div class="prices funnel-prices">
     <div class="card price reveal"><h3>Start Today — $1</h3>
-      <p>Full live storefront, 24/7 booking &amp; missed-call text-back. Runs for 14 days or until Axiom books your first real job.</p></div>
+      <p>Full live storefront, 24/7 booking &amp; missed-call text-back. $1 for 14 days, then $150/mo or $1,500 once. We track inquiries, callbacks, and booked slots&mdash;we do not guarantee jobs or revenue.</p></div>
     <div class="card price reveal"><h3>After Trial — Your Choice</h3>
       <p>$150/mo flat (cancel anytime in one click) or $1,500 once to own your storefront forever with $0/mo software fees.</p></div>
   </div>
   <div class="cta-row pricing-close reveal">
-    <button class="btn gold" id="pricingClaim" data-unlock>Start my $1 preview</button>
+    <button class="btn gold" id="pricingClaim" data-unlock>Try it for $1</button>
   </div>
 </div></section>
 
@@ -968,7 +1067,7 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   <div class="faq reveal">
     <details><summary>Do I need a website already?</summary><p>No. Your Axiom storefront is your website. You get your own link to put on Google, your truck and your texts.</p></details>
     <details><summary>How fast is it really live?</summary><p>About a minute. Pick your trade, add your name, area and cell, and your storefront link is ready.</p></details>
-    <details><summary>What happens after the $1 unlock?</summary><p>$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then $150/mo flat until you cancel, or $1,500 once to own it forever with zero monthly software bill. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).</p></details>
+    <details><summary>What happens after the $1 unlock?</summary><p>$1.00 today unlocks your storefront for 14 days. Then $150/mo flat until you cancel, or $1,500 once to own it forever with zero monthly software bill. Cancel in Admin Billing. Axiom tracks inquiries, callbacks, and booked slots; it does not guarantee bookings or revenue. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).</p></details>
     <details><summary>Where do bookings and calls go?</summary><p>Straight to your cell. You get a text for every booking with the customer's name, number and what they need.</p></details>
     <details><summary>Can I change the photos and wording?</summary><p>Yes. Everything — name, services, prices, hours, photos — is editable from your phone in the Axiom dashboard.</p></details>
     <details><summary>I'm not a plumber. Does it work for my trade?</summary><p>Yes. There are ready storefronts for plumbing, electrical, HVAC, auto repair, barbers, tattoo studios and salons, and more trades are added every week.</p></details>
@@ -985,7 +1084,7 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   · <a href="/privacy" target="_top">Privacy Policy</a> · <a href="/terms" target="_top">Terms &amp; Conditions</a>
   <br>8777 West Evans Creek Rd, Rogue River, OR 97537 · <a href="mailto:rankbotaiapp@gmail.com">rankbotaiapp@gmail.com</a> · <a href="tel:+15418908126">(541) 890-8126</a>
   <br>SMS: Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.</footer>
-<div class="sticky-claim"><button class="btn gold" id="stickyClaim" data-unlock>Start my $1 preview</button></div>
+<div class="sticky-claim"><button class="btn gold" id="stickyClaim" data-unlock>Try it for $1</button></div>
 
 <div class="scrim" id="scrim"></div>
 
@@ -1021,7 +1120,24 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
   <button class="v-x" data-vclose aria-label="Close">✕</button>
   <div class="v-wrap">
     <div class="v-phone" id="vPhone"><div class="clip"><iframe id="vFrame" title="Full-size storefront demo"></iframe></div><div class="isl"></div><div class="btns"></div></div>
-    <div class="v-side"><small id="vTier"></small><h3 id="vTrade"></h3><p>This is exactly what your customers see on their phone. Scroll it, tap CALL or BOOK, try the help bot.</p>
+        <div class="v-side">
+          <div class="v-mode-tabs" role="tablist" aria-label="Storefront preview mode">
+            <button type="button" class="on" id="vTabCustomer" role="tab" aria-selected="true">Customer Page</button>
+            <button type="button" id="vTabCustomize" role="tab" aria-selected="false">Customize Yours</button>
+          </div>
+          <div class="v-customize" id="vCustomize" aria-label="Live editor">
+            <label>Business name<input id="vEditName" maxlength="60" autocomplete="organization"></label>
+            <label>Phone<input id="vEditPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></label>
+            <label>Accent theme<div class="v-swatches" id="vSwatches">
+              <button type="button" data-accent="#00ffcc" title="Electric Cyan" style="background:#00ffcc"></button>
+              <button type="button" data-accent="#FFE500" title="Solar Gold" style="background:#FFE500"></button>
+              <button type="button" data-accent="#ff7a00" title="Emergency Amber" style="background:#ff7a00"></button>
+              <button type="button" data-accent="#14b8a6" title="River Teal" style="background:#14b8a6"></button>
+            </div></label>
+            <label>Hero video preset<select id="vHeroPreset"><option value="realistic">Realistic trade film</option><option value="stylized">Stylized / mascot film</option></select></label>
+            <label>Hero headline<textarea id="vEditHeadline" rows="2" maxlength="120"></textarea></label>
+          </div>
+          <small id="vTier"></small><h3 id="vTrade"></h3><p id="vSideCopy">This is the same public page your customers open from Google, SMS, or social. Scroll the full site, tap BOOK, and try the help bot.</p>
       <button class="btn gold" id="vClaim"></button>
       <div class="v-nav"><button id="vPrev">‹ Previous</button><button id="vNext">Next ›</button></div></div>
   </div>
@@ -1049,6 +1165,14 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
     <p style="margin:10px 0 0;font-size:11.5px;color:var(--mut)">$1 today for 14 days (or until your first verified lead), then $150/mo or $1,500 lifetime. Cancel anytime in one click.</p>
   </div>
 </aside>
+<div class="book-preview" id="bookPreview" hidden role="dialog" aria-modal="true" aria-labelledby="bookPreviewTitle">
+  <div class="book-preview-card">
+    <h4 id="bookPreviewTitle">Live booking preview</h4>
+    <p id="bookPreviewCustomer"></p>
+    <div class="book-preview-sms" id="bookPreviewSms"></div>
+    <button type="button" class="btn gold sm" id="bookPreviewClose" style="margin-top:14px;width:100%">Close preview</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1079,8 +1203,8 @@ const AXIOM = {
     return json;
   },
   monthly: 150, lifetime: 1500,
-  offerMonthly: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then $150/mo flat until you cancel, or switch to the $1,500 Lifetime License. Cancel in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
-  offerLifetime: '$1.00 today unlocks your storefront for 14 days, or until Axiom books your first real job, whichever comes first. Then you are charged $1,500 once for the Lifetime License — no monthly bill. Cancel before then in Admin Billing. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
+  offerMonthly: '$1.00 today unlocks your storefront for 14 days. Then $150/mo flat until you cancel, or switch to the $1,500 Lifetime License. Cancel in Admin Billing. Axiom tracks inquiries, callbacks, and booked slots; it does not guarantee bookings or revenue. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
+  offerLifetime: '$1.00 today unlocks your storefront for 14 days. Then you are charged $1,500 once for the Lifetime License — no monthly bill. Cancel before then in Admin Billing. Axiom tracks inquiries, callbacks, and booked slots; it does not guarantee bookings or revenue. Online card bookings include a 1.5% Gear Guardian LLC platform fee (0% on cash and checks logged in the field).',
 };
 /* Live storefront demos. path = the demo page; title = the element that
    shows the business name, so a visitor's name appears live inside the phone. */
@@ -1099,19 +1223,99 @@ const START = 'plumbing-night';
 /* Personalized links: ?b=Ace+Plumbing&trade=plumbing  (also ?name=, ?business=, &city=) */
 const TRADE_KEYS = {plumbing:'plumbing-night',plumber:'plumbing-night',hvac:'hvac',heating:'hvac',ac:'hvac',electrical:'electrician',electrician:'electrician',electric:'electrician',
   barber:'barbershop',barbershop:'barbershop',tattoo:'tattoo',auto:'auto',auto_repair:'auto','auto-repair':'auto',mechanic:'auto','beauty-salon':'beauty-salon',beauty_salon:'beauty-salon',salon:'beauty-salon',beauty:'beauty-salon',hair:'beauty-salon',
-  fishing:'fishing',fishing_guide:'fishing','guided-fishing':'fishing','fishing-guide':'fishing',guide:'fishing',
+  fishing:'fishing',fishing_guide:'fishing','guided-fishing':'fishing','fishing-guide':'fishing',
   hunting:'hunting',hunting_guide:'hunting','guided-hunting':'hunting','hunting-guide':'hunting',outfitter:'hunting'};
 const TRADE_PARAM = {'plumbing-night':'plumbing',hvac:'hvac',electrician:'electrical',barbershop:'barber',tattoo:'tattoo',auto:'auto','beauty-salon':'beauty_salon',salon:'beauty_salon',fishing:'fishing_guide',hunting:'hunting_guide'};
-const DEMO_MEDIA = {
-  barbershop: { poster: '/media/barber-default-hero-animation.png', video: '/media/barber-default-hero-animation.mp4', niche: 'barber', focal: 'center center' },
-  tattoo: { poster: '/media/tattoo-shop-default-hero.png', video: '/media/tattoo-shop-default-hero.mp4', niche: 'tattoo', focal: '60% center' },
-  electrician: { poster: '/media/electrical-default-hero.jpg', video: '/media/electrical-hero-animation.mp4', niche: 'electrical' },
-  'plumbing-night': { poster: '/media/axio-plumber-hero.jpg', video: '/media/axio-plumber-hero.mp4', niche: 'plumbing' },
-  hvac: { poster: '/media/hvac-default-hero-anmation.png', video: '/media/hvac-default-hero-anmation.mp4', niche: 'hvac', focal: '55% center' },
-  auto: { poster: '/media/auto-mechanic-default-hero.jpg', video: '/media/auto-mechanic-default-hero.mp4', niche: 'auto_repair', focal: '60% center' },
-  'beauty-salon': { poster: '/media/beauty-salon-default-hero-image.png', video: '/media/beauty-salon-default-hero.mp4', niche: 'beauty_salon', focal: 'center center' },
-  fishing: { poster: '/media/fishing-default-hero.jpg', video: '/media/fishing-default-hero.mp4', niche: 'fishing_guide' },
-  hunting: { poster: '/media/hunting-guide-default.jpg', video: '/media/hunting-guide-default.mp4', niche: 'hunting_guide' },
+const HERO_PRESETS = {
+  realistic: {
+    barbershop: { poster: '/media/barber-default-hero-animation.png', video: '/media/barber-default-hero-animation.mp4', focal: 'center center' },
+    tattoo: { poster: '/media/tattoo-shop-default-hero.png', video: '/media/tattoo-shop-default-hero.mp4', focal: '60% center' },
+    electrician: { poster: '/media/electrical-default-hero.jpg', video: '/media/electrical-hero-animation.mp4' },
+    'plumbing-night': { poster: '/media/axio-plumber-hero.jpg', video: '/media/axio-plumber-hero.mp4' },
+    hvac: { poster: '/media/hvac-default-hero.jpg', video: '/media/hvac-hero-animation.mp4', focal: '55% center' },
+    auto: { poster: '/media/auto-mechanic-default-hero.jpg', video: '/media/auto-mechanic-default-hero.mp4', focal: '60% center' },
+    'beauty-salon': { poster: '/media/beauty-salon-default-hero-image.png', video: '/media/beauty-salon-default-hero.mp4', focal: 'center center' },
+    fishing: { poster: '/media/fishing-default-hero.jpg', video: '/media/fishing-default-hero.mp4' },
+    hunting: { poster: '/media/hunting-guide-default.jpg', video: '/media/hunting-guide-default.mp4' },
+  },
+  stylized: {
+    'plumbing-night': { poster: '/media/plumbing-emergency-hero.jpg', video: '/media/plumbers-hero-animation.mp4' },
+    hvac: { poster: '/media/hvac-default-hero-anmation.png', video: '/media/hvac-default-hero-anmation.mp4', focal: '55% center' },
+    electrician: { poster: '/media/electrical-default-hero.jpg', video: '/media/electrical-hero-animation.mp4' },
+    fishing: { poster: '/media/fishing-default-hero.jpg', video: '/media/fishing-hero.mp4' },
+    hunting: { poster: '/media/hunting-guide-default.jpg', video: '/media/hunting-hero.mp4' },
+  },
+};
+const custom = { accent: '', heroPreset: 'realistic', headline: '' };
+function demoMediaEntry(slug) {
+  const stylized = HERO_PRESETS.stylized[slug];
+  const realistic = HERO_PRESETS.realistic[slug] || {};
+  const pick = custom.heroPreset === 'stylized' && stylized ? stylized : realistic;
+  const nicheMap = {
+    barbershop: 'barber', tattoo: 'tattoo', electrician: 'electrical', 'plumbing-night': 'plumbing', hvac: 'hvac',
+    auto: 'auto_repair', 'beauty-salon': 'beauty_salon', fishing: 'fishing_guide', hunting: 'hunting_guide',
+  };
+  return Object.assign({ niche: nicheMap[slug] || 'plumbing' }, pick);
+}
+const DEMO_MEDIA = Object.fromEntries(DEMOS.map(d => [d.slug, demoMediaEntry(d.slug)]));
+function refreshDemoMediaFromPreset() {
+  DEMOS.forEach(d => { DEMO_MEDIA[d.slug] = demoMediaEntry(d.slug); });
+}
+const PHONE_SERVICES = {
+  'plumbing-night': [
+    { name: 'Emergency pipe repair', price: 'From $189', eta: 'Same day' },
+    { name: 'Drain clearing', price: 'From $149', eta: '2–4 hrs' },
+    { name: 'Water heater', price: 'From $220', eta: 'Next slot' },
+    { name: 'Leak detection', price: 'From $95', eta: 'Today' },
+  ],
+  electrician: [
+    { name: 'Panel / breaker trip', price: 'From $150', eta: 'Same day' },
+    { name: 'Outlet & switch repair', price: 'From $95', eta: 'Today' },
+    { name: 'EV charger install', price: 'Quote', eta: 'This week' },
+    { name: 'Emergency outage', price: 'From $175', eta: 'On call' },
+  ],
+  hvac: [
+    { name: 'No-cool diagnostic', price: 'From $89', eta: 'Same day' },
+    { name: 'Furnace no-heat', price: 'From $129', eta: 'Today' },
+    { name: 'Season tune-up', price: 'From $149', eta: 'Flexible' },
+    { name: 'Ductless mini-split', price: 'Quote', eta: 'Estimate' },
+  ],
+  fishing: [
+    { name: 'Half-day drift', price: '$395', eta: 'Weekends' },
+    { name: 'Full-day charter', price: '$595', eta: 'Book ahead' },
+    { name: 'Jet boat trip', price: '$450', eta: 'Season' },
+    { name: 'Gear add-on', price: '$45', eta: 'Per angler' },
+  ],
+  hunting: [
+    { name: 'Rifle elk hunt', price: '$4,850+', eta: 'Fall window' },
+    { name: 'Spike camp pack-in', price: 'Quote', eta: 'Oct–Nov' },
+    { name: 'Meat care add-on', price: '$250', eta: 'Per animal' },
+    { name: 'Scout day', price: '$650', eta: 'Pre-season' },
+  ],
+  auto: [
+    { name: 'Check engine diagnostic', price: '$89', eta: 'Drop-off' },
+    { name: 'Brake service', price: 'From $189', eta: 'Same day' },
+    { name: 'Oil & filter', price: 'From $59', eta: 'Walk-in' },
+    { name: 'Battery / starter', price: 'From $145', eta: 'Today' },
+  ],
+  barbershop: [
+    { name: 'Skin fade', price: '$35', eta: 'Walk-in' },
+    { name: 'Beard trim', price: '$18', eta: 'Add-on' },
+    { name: 'Kids cut', price: '$25', eta: 'Today' },
+    { name: 'Hot towel shave', price: '$28', eta: 'Evening' },
+  ],
+  tattoo: [
+    { name: 'Consultation', price: 'Free', eta: '30 min' },
+    { name: 'Small fine-line', price: 'From $200', eta: 'Deposit' },
+    { name: 'Half sleeve day', price: 'From $800', eta: 'Session' },
+    { name: 'Cover-up consult', price: 'Free', eta: 'Thu–Sat' },
+  ],
+  'beauty-salon': [
+    { name: 'Cut & blowout', price: '$65+', eta: 'Open chair' },
+    { name: 'Color refresh', price: '$120+', eta: '2 hrs' },
+    { name: 'Balayage', price: '$180+', eta: 'Deposit' },
+    { name: 'Special event style', price: '$85', eta: 'Weekend' },
+  ],
 };
 const PHONE_STOREFRONT_UI = {
   'plumbing-night': { shop: 'Rogue Valley Plumbing', phone: '(541) 555-0192', pill: '24/7 EMERGENCY', headline: 'Burst pipe or no hot water? Dispatching now.', summary: 'Live dispatch locks the job and texts your crew the address, window, and price.', dispatch: 'Crew on standby · ETA ~42 min', sub: 'Same-day slots open tonight', cta: 'CALL DISPATCH' },
@@ -1224,7 +1428,13 @@ track.innerHTML = DEMOS.map((d, i) => `
             <span class="ph-status-icons"><span class="ph-sig">5G</span><span class="ph-wifi"></span><span class="ph-batt"></span></span>
           </div>
           <div class="phone-content">
-            <div class="ph-store" aria-hidden="true">
+            <div class="ph-traffic-sources" aria-label="Where customers find this page">
+              <span class="ph-src">Google &ldquo;Website&rdquo; button</span><span class="ph-chev" aria-hidden="true">›</span>
+              <span class="ph-src">Missed-call auto-text</span><span class="ph-chev" aria-hidden="true">›</span>
+              <span class="ph-src">Social / bio link</span><span class="ph-chev ph-chev-into" aria-hidden="true">›</span>
+            </div>
+            <div class="ph-browser-bar" aria-hidden="true"><span class="ph-browser-lock" aria-hidden="true">🔒</span><span class="ph-browser-url"></span></div>
+            <div class="ph-store">
               <div class="ph-store-hero">
                 <div class="load">LOADING</div>
                 <img class="ph-still" alt="${esc(d.trade)} preview still" decoding="async" fetchpriority="${i === 0 ? 'high' : 'low'}" width="390" height="268" />
@@ -1241,10 +1451,30 @@ track.innerHTML = DEMOS.map((d, i) => `
                 <div class="ph-store-dispatch"><small>LIVE DISPATCH</small><b></b><span></span></div>
                 <div class="ph-store-actions">
                   <div class="ph-store-help" aria-hidden="true">HELP</div>
-                  <button type="button" class="ph-store-cta" tabindex="-1"></button>
+                  <button type="button" class="ph-store-cta" tabindex="-1">Book Online Now</button>
                 </div>
+                <div class="ph-store-section ph-store-services-wrap">
+                  <h4>Services &amp; upfront pricing</h4>
+                  <div class="ph-svc-grid"></div>
+                </div>
+                <div class="ph-store-section">
+                  <h4>Trust &amp; dispatch</h4>
+                  <div class="ph-store-trust"></div>
+                </div>
+                <div class="ph-store-section ph-store-book-wrap">
+                  <h4>Book online</h4>
+                  <form class="ph-store-book ph-mini-book" action="#" novalidate>
+                    <label>Service<select class="ph-book-svc"></select></label>
+                    <label>Preferred time<select class="ph-book-slot"><option>Today 2:00 PM</option><option>Today 4:30 PM</option><option>Tomorrow 8:00 AM</option></select></label>
+                    <label>Name<input class="ph-book-name" placeholder="Customer name" autocomplete="name"></label>
+                    <label>Phone<input class="ph-book-phone" type="tel" placeholder="(541) 555-0123" autocomplete="tel"></label>
+                    <button type="button" class="ph-test-book">Test Book a Job</button>
+                  </form>
+                </div>
+                <button type="button" class="ph-explore-full">Test-Book a Job on Your Page →</button>
               </div>
             </div>
+            <div class="ph-scroll-cue" aria-hidden="true">Scroll storefront ↓</div>
           </div>
           <div class="ph-home-bar" aria-hidden="true"><i></i></div>
           <div class="shine"></div>
@@ -1277,8 +1507,23 @@ function bindPhoneDemoScrollIsolation() {
     el.addEventListener('touchmove', stop, { capture: true, passive: true });
     el.addEventListener('pointerdown', stop, cap);
   });
+  track.querySelectorAll('.ph-store-book input, .ph-store-book select, .ph-store-book button, .ph-explore-full').forEach(el => {
+    el.addEventListener('pointerdown', stop, cap);
+  });
+}
+function bindPhoneScrollCues() {
+  track.querySelectorAll('.ph.front .phone-content').forEach(el => {
+    if (el.dataset.scrollCueBound === '1') return;
+    el.dataset.scrollCueBound = '1';
+    const cue = el.querySelector('.ph-scroll-cue');
+    el.addEventListener('scroll', () => {
+      if (!cue) return;
+      cue.classList.toggle('is-hidden', el.scrollTop > 8);
+    }, { passive: true });
+  });
 }
 bindPhoneDemoScrollIsolation();
+bindPhoneScrollCues();
 
 const stillLoaded = new Set();
 function phoneFrameEl(i) {
@@ -1628,6 +1873,7 @@ function setActive(i) {
   syncPhoneHeroVideos(i);
   applyName(i);
   syncCarouselNavIndicator(i);
+  bindPhoneScrollCues();
   if (QS.get('criticalChrome') === '1') ensureCriticalAskDemo(d);
 }
 const bindNav = (sel, dir) => { const el = $(sel); if (el) el.onclick = () => step(dir); };
@@ -1696,9 +1942,26 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') pingFunnel('dwell_ms', { dwellMs: Date.now() - funnelOpened });
 });
 window.addEventListener('pagehide', () => pingFunnel('dwell_ms', { dwellMs: Date.now() - funnelOpened }));
-const PRIMARY_UNLOCK_LABEL = 'Start my $1 preview';
+(function bindLandingIntroPlaybox() {
+  const box = document.getElementById('landingIntroPlaybox');
+  const vid = document.getElementById('landingIntroVid');
+  if (!box || !vid) return;
+  const playBtn = box.querySelector('[data-intro-play]');
+  const shrinkBtn = box.querySelector('[data-intro-shrink]');
+  playBtn && playBtn.addEventListener('click', () => {
+    box.classList.add('is-expanded');
+    vid.muted = false;
+    vid.volume = 1;
+    vid.play().catch(() => {});
+  });
+  shrinkBtn && shrinkBtn.addEventListener('click', () => {
+    try { vid.pause(); } catch (e) {}
+    box.classList.remove('is-expanded');
+  });
+})();
+const PRIMARY_UNLOCK_LABEL = 'Try it for $1';
 function claimLabel() {
-  return lead.name ? `Start ${lead.name} for $1` : PRIMARY_UNLOCK_LABEL;
+  return PRIMARY_UNLOCK_LABEL;
 }
 function leadReady() {
   const phone = String(lead.cell || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
@@ -1780,15 +2043,9 @@ function leadTradeCopy() {
   return LEAD_TRADE_COPY[key] || LEAD_TRADE_COPY.plumbing;
 }
 function applyHero() {
-  const h = $('#heroH1'), lede = $('#heroLede');
-  const copy = leadTradeCopy();
-  if (lead.name && lead.city) {
-    h.innerHTML = `${esc(lead.name)}: ${copy.hook} in <em>${esc(lead.city)}</em>`;
-    lede.textContent = formatStorefrontLede(leadTradeKey(), lead.city);
-  } else if (lead.name) {
-    h.innerHTML = `${esc(lead.name)}: ${copy.hook}`;
-  } else if (leadFocus) {
-    h.innerHTML = `${copy.hook}${lead.city ? ` in <em>${esc(lead.city)}</em>` : ''}`;
+  const h = $('#heroH1');
+  if (h && lead.name) {
+    h.textContent = `${lead.name} — A website that books your jobs 24/7—and runs its own daily ads.`;
   }
   const label = claimLabel();
   ['#heroClaim', '#stickyClaim', '#cbarBtn', '#vClaimM', '#showcaseClaim', '#pricingClaim'].forEach(sel => { const el = $(sel); if (el) el.textContent = label; });
@@ -1809,7 +2066,8 @@ function sceneSet(doc, mine, quietly) {
 const heroUrlOk = u => typeof u === 'string' && u.length < 2000 && !/\s|\.\./.test(u) && (/^https:\/\//i.test(u) || /^\/(media|api\/shop-media|api\/hero|api\/hero-video)\//.test(u));
 function applyLeadHero(doc) {
   const h = lead.hero;
-  if (!h || h.source !== 'custom' || !heroUrlOk(h.stillUrl)) return;
+  if (!h || (h.source !== 'custom' && h.source !== 'niche_default')) return;
+  if (!heroUrlOk(h.stillUrl) && !heroUrlOk(h.videoUrl)) return;
   const media = doc.querySelector('.hl-media');
   if (!media || media.dataset.leadHero === h.stillUrl) return;
   media.dataset.leadHero = h.stillUrl;
@@ -1819,7 +2077,11 @@ function applyLeadHero(doc) {
   });
   const motion = heroUrlOk(h.videoUrl) && /\.(mp4|webm)(\?|$)/i.test(h.videoUrl);
   const el = doc.createElement(motion ? 'video' : 'img');
-  if (motion) { el.src = h.videoUrl; el.poster = h.stillUrl; el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', ''); }
+  if (motion) {
+    el.src = h.videoUrl;
+    if (heroUrlOk(h.stillUrl)) el.poster = h.stillUrl;
+    el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', '');
+  }
   else { el.src = h.stillUrl; el.alt = ''; el.decoding = 'async'; }
   el.className = 'lead-hero';
   /* 16:9 custom heroes carry the shop's own sign + van: phone shows the whole frame where the
@@ -1853,7 +2115,8 @@ function hydratePlumbing(doc, mine, quietly) {
     const ph = doc.getElementById('phIcon');
     if (ph) ph.setAttribute('aria-label', 'Call ' + (lead.name || 'shop') + ' at ' + shown);
   }
-  sceneSet(doc, mine, quietly);
+  const overlayOn = !lead.hero || lead.hero.overlay !== false;
+  sceneSet(doc, mine && overlayOn, quietly);
   if (!mine) return;
   applyLeadHero(doc);
   const verified = lead.licenseVerified === true;
@@ -1867,22 +2130,94 @@ function hydratePlumbing(doc, mine, quietly) {
   const fBrand = doc.getElementById('fBrand');
   if (fBrand) fBrand.textContent = verified ? 'Licensed plumbing contractor' : 'Local plumbing · ' + NEUTRAL_BADGE.replace(' · ', ' • ');
 }
+function publicStorefrontSlug(name) {
+  return slugify(name || 'your-business');
+}
+function personalizePhone(i) {
+  if (!(lead.name || lead.cell || lead.city)) return false;
+  return i === active || (lead.idx >= 0 && i === lead.idx);
+}
+const dispatchPreview = { customer: 'Sarah M.', address: '412 Oak St', slot: 'Today 2:30 PM', service: '' };
+function formatDispatchSmsLine() {
+  const svc = dispatchPreview.service ? ` • ${dispatchPreview.service}` : '';
+  return `New Job Booked: ${dispatchPreview.customer} • ${dispatchPreview.address} • ${dispatchPreview.slot}${svc} — Reply Y to confirm`;
+}
+function syncDispatchSmsPreview(overrides) {
+  if (overrides) Object.assign(dispatchPreview, overrides);
+  const quoted = `\u201c${formatDispatchSmsLine()}\u201d`;
+  const label = '📲 YOUR PHONE (LIVE SMS DISPATCH):';
+  const html = `<span class="ph-dispatch-label">${label}</span> ${quoted}`;
+  const f = $('#phDispatchFloatText');
+  const m = $('#phDispatchMobileText');
+  if (f) f.innerHTML = html;
+  if (m) m.innerHTML = html;
+}
+function syncBrowserBar(i) {
+  const ph = phones[i];
+  if (!ph) return;
+  const ui = phoneStoreUi(DEMOS[i].slug);
+  const personalize = personalizePhone(i);
+  const shopName = personalize && lead.name ? lead.name : ui.shop;
+  const urlEl = ph.querySelector('.ph-browser-url');
+  if (urlEl) urlEl.textContent = `rankbotapp.com/${publicStorefrontSlug(shopName)}`;
+}
+function paintPhoneServices(store, slug) {
+  const grid = store.querySelector('.ph-svc-grid');
+  if (!grid) return;
+  const services = PHONE_SERVICES[slug] || PHONE_SERVICES['plumbing-night'];
+  grid.innerHTML = services.map(s => `<button type="button" class="ph-svc-card" data-svc="${esc(s.name)}"><b>${esc(s.name)}</b><span><em>${esc(s.price)}</em> · ${esc(s.eta)}</span></button>`).join('');
+  const sel = store.querySelector('.ph-book-svc');
+  if (sel) sel.innerHTML = services.map(s => `<option value="${esc(s.name)}">${esc(s.name)} — ${esc(s.price)}</option>`).join('');
+}
+function paintPhoneTrust(store, ui, personalize) {
+  const host = store.querySelector('.ph-store-trust');
+  if (!host) return;
+  const area = personalize && lead.city ? lead.city : 'your service area';
+  const tags = [`Live ETA badge`, `Serving ${area}`, `Verified text-back`];
+  host.innerHTML = tags.map(t => `<i>${esc(t)}</i>`).join('');
+}
+function showBookPreview(shopName, svc, slot, customerName, customerPhone) {
+  const name = customerName || 'Alex M.';
+  syncDispatchSmsPreview({
+    customer: name,
+    service: svc,
+    slot,
+    address: dispatchPreview.address || '412 Oak St',
+  });
+  const modal = $('#bookPreview');
+  if (!modal) return;
+  const cust = $('#bookPreviewCustomer');
+  const sms = $('#bookPreviewSms');
+  if (cust) cust.textContent = `Customer confirmation: ${name} booked ${svc} for ${slot}. They see your ${shopName} booking page instantly.`;
+  if (sms) sms.textContent = `NEW JOB · ${shopName}\n${name} · ${customerPhone || '(541) 555-0142'}\n${svc} · ${slot}\nAddress sent on real checkout — this is a live preview.`;
+  modal.hidden = false;
+  requestAnimationFrame(() => modal.classList.add('on'));
+}
+function closeBookPreview() {
+  const modal = $('#bookPreview');
+  if (!modal) return;
+  modal.classList.remove('on');
+  setTimeout(() => { modal.hidden = true; }, 220);
+}
 function paintPhoneStorefront(i) {
   const store = phones[i]?.querySelector('.ph-store');
   if (!store) return;
-  const ui = phoneStoreUi(DEMOS[i].slug);
-  const personalize = i === active || (lead.idx >= 0 && i === lead.idx);
+  const slug = DEMOS[i].slug;
+  const ui = phoneStoreUi(slug);
+  const personalize = personalizePhone(i);
   const shopName = personalize && lead.name ? lead.name : ui.shop;
   const shopPhone = personalize && lead.cell ? fmtPhone(lead.cell) : ui.phone;
   const sn = store.querySelector('.ph-store-name');
   const sp = store.querySelector('.ph-store-phone');
   if (sn) sn.textContent = shopName;
   if (sp) sp.textContent = shopPhone;
+  syncBrowserBar(i);
   const pill = store.querySelector('.ph-store-pill');
   const hl = store.querySelector('.ph-store-hl');
   const sum = store.querySelector('.ph-store-sum');
   if (pill) pill.textContent = ui.pill;
-  if (hl) hl.textContent = ui.headline;
+  const headline = custom.headline && personalize ? custom.headline : ui.headline;
+  if (hl) hl.textContent = headline;
   if (sum) sum.textContent = ui.summary;
   const disp = store.querySelector('.ph-store-dispatch');
   if (disp) {
@@ -1892,10 +2227,140 @@ function paintPhoneStorefront(i) {
     if (ds) ds.textContent = personalize && lead.city ? `Serving ${lead.city} · ${ui.sub}` : ui.sub;
   }
   const cta = store.querySelector('.ph-store-cta');
-  if (cta) cta.textContent = ui.cta;
+  if (cta) cta.textContent = 'Book Online Now';
+  paintPhoneServices(store, slug);
+  paintPhoneTrust(store, ui, personalize);
+  if (custom.accent && i === active) root.style.setProperty('--niche-accent', custom.accent);
+  applyLeadHeroToPhone(i);
+}
+function applyLeadHeroToPhone(i) {
+  const ph = phones[i];
+  if (!ph || !personalizePhone(i)) return;
+  const h = lead.hero;
+  if (!h || (h.source !== 'custom' && h.source !== 'niche_default')) return;
+  const still = ph.querySelector('.ph-still');
+  const loop = ph.querySelector('.ph-loop');
+  const stillUrl = heroUrlOk(h.stillUrl) ? h.stillUrl : '';
+  const videoUrl = heroUrlOk(h.videoUrl) && /\.(mp4|webm)(\?|$)/i.test(h.videoUrl) ? h.videoUrl : '';
+  if (still && stillUrl) { still.src = stillUrl; still.removeAttribute('srcset'); }
+  if (loop) {
+    if (videoUrl) {
+      if (loop.src !== videoUrl) loop.src = videoUrl;
+      if (stillUrl) loop.poster = stillUrl;
+      else loop.removeAttribute('poster');
+      loop.classList.add('ready');
+      playPhoneHeroVideo(loop);
+    } else if (stillUrl) {
+      loop.removeAttribute('src');
+      loop.classList.remove('ready');
+    }
+  }
+}
+function demoIndexForTradeKey(tradeKey) {
+  const raw = String(tradeKey || '').toLowerCase().replace(/-/g, '_');
+  const slug = TRADE_KEYS[raw] || TRADE_KEYS.plumbing || 'plumbing-night';
+  const idx = DEMOS.findIndex(d => d.slug === slug);
+  return idx >= 0 ? idx : 0;
 }
 const applyName = paintPhoneStorefront;
 const applyAll = () => { for (let i = 0; i < n; i += 1) paintPhoneStorefront(i); };
+function bindPhoneStorefrontInteractions() {
+  if (track.dataset.storeBound === '1') return;
+  track.dataset.storeBound = '1';
+  track.addEventListener('click', e => {
+    if (moved) return;
+    const explore = e.target.closest('.ph-explore-full');
+    if (explore) {
+      e.stopPropagation();
+      const i = +(explore.closest('.ph')?.dataset.i ?? active);
+      openViewer(i >= 0 ? i : active);
+      return;
+    }
+    const test = e.target.closest('.ph-test-book');
+    if (test) {
+      e.stopPropagation();
+      const store = test.closest('.ph-store');
+      const ph = test.closest('.ph');
+      const i = +(ph?.dataset.i ?? active);
+      const ui = phoneStoreUi(DEMOS[i].slug);
+      const personalize = personalizePhone(i);
+      const shopName = personalize && lead.name ? lead.name : ui.shop;
+      const form = store?.querySelector('.ph-mini-book');
+      const svc = form?.querySelector('.ph-book-svc')?.value || 'Service';
+      const slot = form?.querySelector('.ph-book-slot')?.value || 'Today 2:00 PM';
+      const customerName = form?.querySelector('.ph-book-name')?.value || '';
+      const customerPhone = form?.querySelector('.ph-book-phone')?.value || '';
+      showBookPreview(shopName, svc, slot, customerName, customerPhone);
+      return;
+    }
+    const card = e.target.closest('.ph-svc-card');
+    if (card) {
+      e.stopPropagation();
+      const store = card.closest('.ph-store');
+      const sel = store?.querySelector('.ph-book-svc');
+      const svc = card.getAttribute('data-svc');
+      if (sel && svc) sel.value = svc;
+    }
+  });
+}
+bindPhoneStorefrontInteractions();
+$('#bookPreviewClose')?.addEventListener('click', closeBookPreview);
+$('#bookPreview')?.addEventListener('click', e => { if (e.target.id === 'bookPreview') closeBookPreview(); });
+function setViewerMode(mode) {
+  const customer = mode !== 'customize';
+  $('#vTabCustomer')?.classList.toggle('on', customer);
+  $('#vTabCustomize')?.classList.toggle('on', !customer);
+  $('#vTabCustomer')?.setAttribute('aria-selected', customer ? 'true' : 'false');
+  $('#vTabCustomize')?.setAttribute('aria-selected', customer ? 'false' : 'true');
+  $('#vCustomize')?.classList.toggle('on', !customer);
+  const copy = $('#vSideCopy');
+  if (copy) copy.textContent = customer
+    ? 'This is the same public page your customers open from Google, SMS, or social. Scroll the full site, tap BOOK, and try the help bot.'
+    : 'Edit name, phone, colors, and hero film — your live preview updates instantly on the phone.';
+}
+function syncCustomizePanel() {
+  $('#vEditName') && ($('#vEditName').value = lead.name || '');
+  $('#vEditPhone') && ($('#vEditPhone').value = lead.cell ? fmtPhone(lead.cell) : '');
+  $('#vEditHeadline') && ($('#vEditHeadline').value = custom.headline || '');
+  $('#vHeroPreset') && ($('#vHeroPreset').value = custom.heroPreset || 'realistic');
+}
+function applyCustomizeEdits() {
+  const name = clean($('#vEditName')?.value, 60);
+  const cell = clean($('#vEditPhone')?.value, 20);
+  custom.headline = clean($('#vEditHeadline')?.value, 120);
+  if (name) lead.name = name;
+  if (cell) lead.cell = cell;
+  if (vIdx >= 0 && lead.name) lead.idx = vIdx;
+  $('#pbName').value = lead.name || '';
+  $('#pbPhone').value = lead.cell || '';
+  syncCriticalEmbedInputs();
+  applyAll();
+  applyHero();
+  syncUrl();
+  refreshDemoMediaFromPreset();
+  if (vOpen) { syncPhoneHeroVideos(vIdx); loadStill(vIdx); fillViewer(vIdx); }
+  else if (active >= 0) { syncPhoneHeroVideos(active); loadStill(active); syncHeroBg(active); }
+}
+$('#vTabCustomer')?.addEventListener('click', () => setViewerMode('customer'));
+$('#vTabCustomize')?.addEventListener('click', () => { setViewerMode('customize'); syncCustomizePanel(); });
+$('#vEditName')?.addEventListener('input', applyCustomizeEdits);
+$('#vEditPhone')?.addEventListener('input', e => {
+  const raw = e.target.value;
+  if (!/[a-z]/i.test(raw) && !raw.trim().startsWith('+')) e.target.value = typePhone(raw);
+  applyCustomizeEdits();
+});
+$('#vEditHeadline')?.addEventListener('input', applyCustomizeEdits);
+$('#vHeroPreset')?.addEventListener('change', e => {
+  custom.heroPreset = e.target.value === 'stylized' ? 'stylized' : 'realistic';
+  refreshDemoMediaFromPreset();
+  applyCustomizeEdits();
+});
+$$('#vSwatches button').forEach(btn => btn.addEventListener('click', () => {
+  custom.accent = btn.getAttribute('data-accent') || '#00ffcc';
+  $$('#vSwatches button').forEach(b => b.classList.toggle('on', b === btn));
+  root.style.setProperty('--niche-accent', custom.accent);
+  applyAll();
+}));
 
 /* ---------------- preview modal ---------------- */
 const scrim = $('#scrim'), sheet = $('#sheet');
@@ -2271,7 +2736,7 @@ function fillViewer(i) {
   vFrame.onload = () => { try {
     const doc = vFrame.contentDocument;
     ensureViewerEmbed(doc);
-    const mine = !!((lead.name || lead.cell) && vIdx === lead.idx);
+    const mine = personalizePhone(vIdx);
     const el = mine && lead.name && doc.querySelector(d.title);
     if (el) el.textContent = lead.name;
     const frameQs = demoMediaParams(d.slug);
@@ -2296,6 +2761,8 @@ function fillViewer(i) {
 }
 function openViewer(i) {
   lastFocus = document.activeElement; fitViewer(); fillViewer(i);
+  setViewerMode('customer');
+  syncCustomizePanel();
   viewer.hidden = false; document.body.style.overflow = 'hidden';
   const from = phoneFrameEl(i).getBoundingClientRect();
   requestAnimationFrame(() => {
@@ -2334,7 +2801,7 @@ function syncUrl() {
 }
 function personalize(name, i, {scroll = true, quiet = false, cell} = {}) {
   lead.name = name; lead.idx = i; if (cell != null) lead.cell = cell; applyAll(); loadStill(i); go(i);
-  syncUrl();
+  syncUrl(); syncCustomizePanel(); syncDispatchSmsPreview();
   if (scroll) stage.scrollIntoView({ behavior: 'instant', block: 'center' });
   if (!quiet) toast(`${name} is live in the ${DEMOS[i].trade} app.`);
   applyHero();
@@ -2353,7 +2820,7 @@ function liveUpdate() {
   if (name === lead.name && cell === (lead.cell || '')) return;
   lead.name = name; lead.cell = cell;
   if (name || cell) lead.idx = +$('#pbTrade').value;
-  loadStill(lead.idx >= 0 ? lead.idx : active); applyAll(); applyHero(); syncUrl();
+  loadStill(lead.idx >= 0 ? lead.idx : active); applyAll(); applyHero(); syncUrl(); syncCustomizePanel(); syncDispatchSmsPreview();
   const d = DEMOS[active];
   $('#cbarTitle').textContent = lead.name && active === lead.idx ? `${lead.name} · ${d.trade}` : `${d.tier} · ${d.trade}`;
 }
@@ -2565,15 +3032,26 @@ syncNicheAura(pos);
 syncHeroBg(pos);
 syncShowcaseCopy(pos);
 applyHero();
-if (qName || qCity) lead.idx = active >= 0 ? active : pos;
-if (qPhone) $('#pbPhone').value = phoneDigits(qPhone).length === 10 ? fmtPhone(qPhone) : qPhone;
-if (qTrade && qName) {
+if (qName) lead.name = qName;
+if (qCity) lead.city = qCity;
+if (qPhone) lead.cell = qPhone;
+if (qTrade) {
   const tradeIdx = DEMOS.findIndex(d => d.slug === qTrade);
-  if (tradeIdx >= 0) { lead.idx = tradeIdx; pos = tradeIdx; }
+  if (tradeIdx >= 0) lead.idx = tradeIdx;
+} else if (qName || qPhone || qCity) {
+  lead.idx = active >= 0 ? active : pos;
 }
-if (qName || qPhone || qCity) {
-  $('#pbName').value = qName; $('#fCity').value = qCity;
-  setActive(active >= 0 ? active : pos); applyAll(); applyHero(); syncCriticalEmbedInputs();
+const queryLeadBoot = !!(qName || qPhone || qCity || qTrade);
+if (queryLeadBoot) {
+  if (qName) $('#pbName').value = qName;
+  if (qPhone) $('#pbPhone').value = phoneDigits(qPhone).length === 10 ? fmtPhone(qPhone) : qPhone;
+  $('#fCity').value = qCity || '';
+  const bootIdx = lead.idx >= 0 ? lead.idx : (active >= 0 ? active : pos);
+  if (bootIdx !== pos) go(bootIdx);
+  else setActive(bootIdx);
+  applyAll(); applyHero(); syncCriticalEmbedInputs(); syncCustomizePanel(); syncDispatchSmsPreview();
+} else {
+  syncDispatchSmsPreview();
 }
 const startDemo = DEMOS[Math.max(0, active >= 0 ? active : pos)] || DEMOS[0];
 if (QS.get('criticalChrome') === '1' && startDemo) ensureCriticalAskDemo(startDemo);
@@ -2604,14 +3082,15 @@ async function hydrateFromDataset() {
     if (L.city) lead.city = L.city;
     lead.licenseVerified = L.licenseVerified === true;
     lead.hero = L.hero && typeof L.hero === 'object' ? L.hero : null;
-    const plumbingIdx = DEMOS.findIndex(d => d.slug === 'plumbing-night');
-    if (plumbingIdx >= 0) {
-      lead.idx = plumbingIdx;
-      $('#pbName').value = lead.name;
-      if (lead.cell) $('#pbPhone').value = fmtPhone(lead.cell);
-      personalize(lead.name, plumbingIdx, { scroll: false, quiet: true });
-    }
-    applyAll();
+    const demoIdx = demoIndexForTradeKey(L.trade || qTrade || leadTradeKey());
+    lead.idx = demoIdx;
+    if (lead.name) $('#pbName').value = lead.name;
+    if (lead.cell) $('#pbPhone').value = fmtPhone(lead.cell);
+    if (lead.city) $('#fCity').value = lead.city;
+    if (lead.name || lead.cell) personalize(lead.name || 'Your shop', demoIdx, { scroll: false, quiet: true, cell: lead.cell });
+    else if (demoIdx !== pos) go(demoIdx);
+  applyAll();
+    syncCustomizePanel();
     applyHero();
   } catch (e) {}
 }

@@ -49,31 +49,42 @@ const TRADE_ALIASES: Record<string, LandingCriticalTrade> = {
   beauty: "beauty_salon",
 };
 
+export const LANDING_PROOF_HEADLINE =
+  "A website that books your jobs 24/7—and runs its own daily ads.";
+
+export const LANDING_PROOF_SUBHEAD =
+  "Comes with a simple phone dashboard. Upload a job photo and Axiom writes the post, builds the ad, and updates all your social & business pages every day using today’s weather, season, and time of day.";
+
+export const LANDING_PROOF_CTA = "Try it for $1";
+
+export const LANDING_PROOF_MICRO =
+  "$1 for 2 weeks (or until it books you a job). $150/mo after that, or $1,500 to own it outright.";
+
+export const LANDING_PROOF_PILLARS = [
+  {
+    title: "Website that books jobs 24/7",
+    body: "Pulls a ready trade layout so you can test it on your business right away.",
+  },
+  {
+    title: "Daily ads matched to today’s weather, season, and time",
+    body: "Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.",
+  },
+  {
+    title: "Auto-updates all your social & business pages",
+    body: "Drop a photo from the truck and use it as daily proof across your page and socials.",
+  },
+] as const;
+
 /** Anonymous / no-business headline for each trade. */
-export const LANDING_CRITICAL_ANONYMOUS_HEADLINE: Record<LandingCriticalTrade, string> = {
-  plumbing: "Never miss another emergency call — Axiom books while you're on the truck",
-  electrical: "Never miss another service call — Axiom books while you're on the job",
-  hvac: "Never miss another urgent dispatch — Axiom books while you're on the truck",
-  auto_repair: "Never miss another bay booking — Axiom books while you're on the lift",
-  barber: "Fill open chairs automatically — Axiom books while you're cutting",
-  tattoo: "Lock in sessions & deposits — Axiom books while you're tattooing",
-  fishing_guide: "Lock in charter dates & deposits — Axiom books while you're on the water",
-  hunting_guide: "Lock in hunt dates & deposits — Axiom books while you're in the field",
-  beauty_salon: "Fill open chairs automatically — Axiom books while you're behind the chair",
-};
+export const LANDING_CRITICAL_ANONYMOUS_HEADLINE: Record<LandingCriticalTrade, string> =
+  Object.fromEntries(LANDING_CRITICAL_TRADES.map((trade) => [trade, LANDING_PROOF_HEADLINE])) as Record<
+    LandingCriticalTrade,
+    string
+  >;
 
 /** Personalized tail after `Business · City —`. */
-export const LANDING_CRITICAL_LEAD_SUFFIX: Record<LandingCriticalTrade, string> = {
-  plumbing: "Never miss another emergency call — Axiom books while you're on the truck",
-  electrical: "Never miss another service call — Axiom books while you're on the job",
-  hvac: "Never miss another urgent dispatch — Axiom books while you're on the truck",
-  auto_repair: "Never miss another bay booking — Axiom books while you're on the lift",
-  barber: "Fill open chairs automatically — Axiom books while you're cutting",
-  tattoo: "Lock in sessions & deposits — Axiom books while you're tattooing",
-  fishing_guide: "Lock in charter dates & deposits — Axiom books while you're on the water",
-  hunting_guide: "Lock in hunt dates & deposits — Axiom books while you're in the field",
-  beauty_salon: "Fill open chairs automatically — Axiom books while you're behind the chair",
-};
+export const LANDING_CRITICAL_LEAD_SUFFIX: Record<LandingCriticalTrade, string> =
+  LANDING_CRITICAL_ANONYMOUS_HEADLINE;
 
 export function normalizeLandingCriticalTrade(trade: string | undefined | null): LandingCriticalTrade {
   const key = String(trade ?? "")
@@ -98,7 +109,6 @@ export function resolveLandingCriticalHeadline(args: {
   return `${place} — ${LANDING_CRITICAL_LEAD_SUFFIX[trade]}`;
 }
 
-export function resolveLandingCriticalCtaLabel(businessName?: string): string {
-  const business = (businessName ?? "").trim();
-  return business ? `Start ${business} for $1` : "Start my $1 preview";
+export function resolveLandingCriticalCtaLabel(_businessName?: string): string {
+  return LANDING_PROOF_CTA;
 }

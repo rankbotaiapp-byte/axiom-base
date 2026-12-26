@@ -52,7 +52,7 @@ test("P0-2: destinationSuppressed fails closed in live mode when lookup throws",
   }
 });
 
-test("P0-2: destinationSuppressed allows simulation when tables missing", async () => {
+test("P0-2: destinationSuppressed fails closed in simulation when lookup throws", async () => {
   const prev = process.env.OUTREACH_MODE;
   process.env.OUTREACH_MODE = "simulation";
   try {
@@ -65,7 +65,7 @@ test("P0-2: destinationSuppressed allows simulation when tables missing", async 
       phone: "+15415550100",
       email: "",
     });
-    assert.equal(blocked, false);
+    assert.equal(blocked, true);
   } finally {
     process.env.OUTREACH_MODE = prev;
   }

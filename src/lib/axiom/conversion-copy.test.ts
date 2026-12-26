@@ -38,7 +38,7 @@ test("niche normalization covers every hook family", () => {
   assert.equal(normalizeConversionNiche("landscaping"), "default");
 });
 
-test("Touch 1 is plain ASCII, <= 85 words, with the micro-ask and demo link", () => {
+test("Touch 1 is plain ASCII, proof-first, and low-link", () => {
   for (const niche of CONVERSION_NICHES) {
     const touch = buildOutreachTouch1({
       businessName: LONG_NAME,
@@ -52,16 +52,10 @@ test("Touch 1 is plain ASCII, <= 85 words, with the micro-ask and demo link", ()
     assert.ok(isGsmAscii(touch.text), niche);
     assert.ok(isGsmAscii(touch.subject), niche);
     assert.doesNotMatch(touch.text, /<[a-z]/i);
-    if (niche === "plumbing") {
-      assert.match(touch.text, /^Hey Cascade Emergency Plumbing.* team,/);
-      assert.match(touch.text, /Want me to send the link over\?/);
-      assert.doesNotMatch(touch.text, /https:\/\//);
-      assert.match(touch.subject, /^Cascade Emergency Plumbing.* website$/);
-    } else {
-      assert.match(touch.text, /^Hey Cascade Emergency Plumbing/);
-      assert.match(touch.text, /Want me to send over the test link\?/);
-      assert.match(touch.text, /https:\/\/rankbotapp\.com\/t\/cascade-plumbing\?preview=true/);
-    }
+    assert.match(touch.text, /^Hey Dana,/);
+    assert.match(touch.text, /40-second walkthrough/);
+    assert.match(touch.text, /https:\/\/rankbotapp\.com\/t\/cascade-plumbing/);
+    assert.match(touch.subject, /Quick preview for .+ in Portland/);
   }
 });
 
@@ -76,26 +70,30 @@ test("Follow-up is <= 70 words with ROI framing and preview link", () => {
     });
     assert.ok(wordCount(touch.text) <= FOLLOW_UP_MAX_WORDS, `${niche}: ${wordCount(touch.text)} words`);
     assert.ok(isGsmAscii(touch.text));
-    if (niche === "plumbing") assert.match(touch.text, /\$1 for 14 days/);
+    if (niche === "plumbing") assert.match(touch.text, /\$1 for 2 weeks/);
     else assert.match(touch.text, /full year/);
     assert.match(touch.text, /\/t\/cascade-plumbing/);
   }
 });
 
-test("SMS outreach variants keep copy within one segment before the link", () => {
+test("SMS outreach variants keep follow-ups within one segment before the link", () => {
   const url = "https://rankbotapp.com/t/x";
   for (const niche of CONVERSION_NICHES) {
-    const a = buildOutreachTouch1Sms({ businessName: LONG_NAME, firstName: "Dana", niche, demoUrl: url, leadId: "lead_test" });
+    const a = buildOutreachTouch1Sms({
+      businessName: LONG_NAME,
+      firstName: "Dana",
+      city: "Portland",
+      niche,
+      demoUrl: url,
+      leadId: "lead_test",
+    });
     const b = buildOutreachFollowUpSms({ businessName: LONG_NAME, firstName: "Dana", niche, demoUrl: url, leadId: "lead_test" });
-    for (const text of [a, b]) {
-      assert.ok(isGsmAscii(text));
-      assert.ok(text.endsWith(url), text);
-      if (niche === "plumbing" && text === a) {
-        assert.ok(text.length <= SMS_SEGMENT_CHARS, `${niche}: ${text.length}`);
-      } else {
-        assert.ok(text.length - url.length <= SMS_SEGMENT_CHARS, `${niche}: ${text.length - url.length}`);
-      }
-    }
+    assert.ok(isGsmAscii(a));
+    assert.match(a, /\$1 for 2 weeks or until it proves itself/);
+    assert.doesNotMatch(a, /https:\/\//);
+    assert.ok(isGsmAscii(b));
+    assert.ok(b.endsWith(url), b);
+    assert.ok(b.length - url.length <= SMS_SEGMENT_CHARS, `${niche}: ${b.length - url.length}`);
   }
 });
 
@@ -172,14 +170,13 @@ test("every cold touch hits loss, already-built proof, and the $1 / flat-price w
     const t2 = cc.buildOutreachFollowUp(args);
     const t3 = cc.buildOutreachTouch3(args);
     if (niche === "plumbing") {
-      assert.match(t1.text, /built a custom website|already built|put together/);
-      assert.match(t2.text, /\$1 for 14 days/);
+      assert.match(t1.text, /\$1 for 2 weeks/);
+      assert.match(t2.text, /\$1 for 2 weeks/);
       assert.match(t3.text, /48 hours/);
-      assert.doesNotMatch(t1.text, /https:\/\//);
+      assert.match(t1.text, /https:\/\/rankbotapp\.com\/t\/cascade-plumbing/);
     } else {
-      assert.match(t1.text, /about \$[\d,]+ goes to/, niche);
-      assert.match(t1.text, /already built/, niche);
-      assert.match(t1.text, /\$1 turns it on for 14 days\. Then \$150\/mo flat for the whole crew\. No per-user fees, no contract\./);
+      assert.match(t1.text, /\$1 for 2 weeks/, niche);
+      assert.match(t1.text, /today's weather, season, and time/, niche);
       assert.match(t2.text, /full year/);
       assert.match(t3.text, /about \$[\d,]+ per /);
     }
@@ -191,9 +188,8 @@ test("every cold touch hits loss, already-built proof, and the $1 / flat-price w
     }
     const sms1 = cc.buildOutreachTouch1Sms(args);
     assert.ok(isGsmAscii(sms1));
-    assert.ok(sms1.endsWith(url), sms1);
-    if (niche === "plumbing") assert.match(sms1, /Eric here/);
-    else assert.match(sms1, /\$1/);
+    assert.doesNotMatch(sms1, /https:\/\//);
+    assert.match(sms1, /\$1 for 2 weeks/);
     for (const sms of [cc.buildOutreachFollowUpSms(args), cc.buildOutreachTouch3Sms(args)]) {
       assert.ok(isGsmAscii(sms));
       assert.ok(sms.endsWith(url), sms);
@@ -203,7 +199,7 @@ test("every cold touch hits loss, already-built proof, and the $1 / flat-price w
   assert.equal(cc.weeklyLoss({ jobValue: 450 }), "$1,350");
 });
 
-test("Touch 1 email greets the business on file, not the contact first name", () => {
+test("Touch 1 email greets first name or team and fills business tokens", () => {
   const touch = buildOutreachTouch1({
     businessName: "Rogue Valley Plumbing",
     firstName: "Mike",
@@ -212,7 +208,8 @@ test("Touch 1 email greets the business on file, not the contact first name", ()
     demoUrl: "https://rankbotapp.com/t/rogue",
     leadId: "lead_1",
   });
-  assert.match(touch.text, /^Hey Rogue Valley Plumbing team,/);
+  assert.match(touch.text, /^Hey Mike,/);
+  assert.match(touch.text, /Rogue Valley Plumbing/);
   assert.doesNotMatch(touch.text, /\{businessName\}|\{owner\}|undefined/);
   const empty = buildOutreachTouch1({
     businessName: "  ",
@@ -221,7 +218,7 @@ test("Touch 1 email greets the business on file, not the contact first name", ()
     demoUrl: "https://rankbotapp.com/t/x",
     leadId: "lead_2",
   });
-  assert.match(empty.text, /^Hey electrical work,/);
+  assert.match(empty.text, /^Hey Mike,/);
 });
 
 test("outbound SMS keeps the STOP compliance footer after conversion copy", async () => {

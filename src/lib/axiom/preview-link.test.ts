@@ -15,6 +15,7 @@ import {
   previewNicheSlug,
   previewStyleId,
   previewThemeId,
+  sameOriginPreviewPath,
   shouldSendUnactivatedFollowUp,
   tenantPreviewUrl,
   unactivatedFollowUpAt,
@@ -34,6 +35,21 @@ test("demo slugs accept niche ids and film names such as auto-repair", () => {
   assert.equal(resolveDemoNiche("counsel"), null);
   assert.equal(resolveDemoNiche("consulting"), null);
   assert.equal(resolveDemoNiche("not-a-real-trade-xyz"), null);
+});
+
+test("unclaimed /t/{slug} redirects stay on the request host", () => {
+  const tunnel = outreachDestination("https://eng-seconds-sufficient-activity.trycloudflare.com", {
+    businessName: "Accurate Plumbing",
+    tradeType: "plumbing",
+    county: "Jackson County",
+    leadSlug: "accurate-plumbing",
+    leadId: "lead_cc1",
+    city: "Medford",
+  });
+  const path = sameOriginPreviewPath(tunnel, "accurate-plumbing");
+  assert.ok(path?.startsWith("/"));
+  assert.doesNotMatch(path ?? "", /trycloudflare|https?:\/\//i);
+  assert.equal(sameOriginPreviewPath("https://rankbotapp.com/t/accurate-plumbing", "accurate-plumbing"), null);
 });
 
 test("plumbing leads land on the production carousel with their business name", () => {

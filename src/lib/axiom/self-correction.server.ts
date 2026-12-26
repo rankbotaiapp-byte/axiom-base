@@ -83,6 +83,31 @@ export async function handleTelemetryWebhook(request: Request): Promise<Response
       return Response.json({ ok: false, error: "Forbidden", code: "TWILIO_SIGNATURE" }, { status: 403 });
     }
   }
+  if (source === "resend") {
+    const secret = env("RESEND_WEBHOOK_SECRET") || "";
+    if (!secret) {
+      await import("./platform-guards.server").then((mod) =>
+        mod.recordDeadLetter({ source: "telemetry-resend", reason: "RESEND_WEBHOOK_SECRET" }),
+      );
+      return Response.json(
+        { ok: false, error: "RESEND_WEBHOOK_SECRET is required", code: "RESEND_WEBHOOK_SECRET" },
+        { status: 412 },
+      );
+    }
+    const { readSvixHeaders, verifyResendSignature } = await import("./resend-webhook-signature.ts");
+    const ok = verifyResendSignature({
+      secret,
+      headers: readSvixHeaders(request.headers),
+      body: bodyText,
+      nowSeconds: Math.floor(Date.now() / 1000),
+    });
+    if (!ok) {
+      await import("./platform-guards.server").then((mod) =>
+        mod.recordDeadLetter({ source: "telemetry-resend", reason: "RESEND_SIGNATURE" }),
+      );
+      return Response.json({ ok: false, error: "Forbidden", code: "RESEND_SIGNATURE" }, { status: 403 });
+    }
+  }
   let event: TelemetryEvent | null = null;
   if (source === "twilio") {
     event = parseTwilioStatusCallback(formBodyToRecord(bodyText));

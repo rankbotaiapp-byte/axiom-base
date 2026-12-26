@@ -2,27 +2,27 @@
  * Emergency Plumbing cold outreach: 3 plain-text emails + SMS touch.
  * Deterministic spintax per lead id so no two sends are byte-identical.
  */
-import { SMS_SEGMENT_CHARS, toGsmAscii, wordCount } from "./conversion-copy.ts";
+import { toGsmAscii, wordCount } from "./conversion-copy.ts";
 import {
   businessNameOnFile,
   outreachBusinessDisplay,
   scrubUnresolvedOutreachPlaceholders,
 } from "./outreach-addressing.ts";
-
-function companyLabel(value: string): string {
-  const clean = toGsmAscii(value).replace(/\s+/g, " ").trim();
-  const head = clean.split(/\s+[-|:]\s+|\s*[|,(]\s*/)[0] || clean;
-  const short = head.replace(/\s+(llc|l\.l\.c\.|inc\.?|co\.?|corp\.?|ltd\.?)$/i, "").trim() || head;
-  if (short.length <= 40) return short;
-  const cut = short.slice(0, 41);
-  const space = cut.lastIndexOf(" ");
-  return (space > 3 ? cut.slice(0, space) : short.slice(0, 40)).trim();
-}
+import {
+  fillProofFirstTemplate,
+  proofFirstAddress,
+  PROOF_FIRST_EMAIL_BODY,
+  PROOF_FIRST_EMAIL_SUBJECT,
+  PROOF_FIRST_SMS,
+} from "./outreach-proof-first.ts";
 
 export type EmergencyPlumbingTokens = {
   firstName: string;
   companyName: string;
   previewUrl: string;
+  city: string;
+  trade: string;
+  address: string;
 };
 
 export type EmergencyPlumbingTouch = 1 | 2 | 3;
@@ -34,7 +34,7 @@ const EMAIL2_BODY = (
 Here is the live preview for ${t.companyName}:
 ${t.previewUrl}
 
-Unlock it for $1 for 14 days — or until it books your first real job. Then $150/mo flat or $1,500 once to own it.
+Unlock it for $1 for 2 weeks — or until Axiom proves itself. Then $150/mo flat or $1,500 once to own it.
 
 — Eric`;
 
@@ -47,14 +47,10 @@ ${t.previewUrl}
 
 const TEMPLATES = {
   email1: {
-    subject: "{{company_name}} website",
-    body: `Hey {{company_name}} team,
-
-{I went ahead and built|I already built|I put together} a custom website for {{company_name}} that {answers missed calls|picks up missed calls|catches missed calls}, {texts leads back in seconds|texts new leads back fast|replies to leads in seconds}, and books emergency plumbing jobs 24/7 while you're on a truck.
-
-Your business name and phone number are already loaded on it. Want me to send the link over?`,
+    subject: PROOF_FIRST_EMAIL_SUBJECT,
+    body: PROOF_FIRST_EMAIL_BODY,
   },
-  sms: `Hey {{first_name}}, Eric here — I {built|made} a 24/7 booking site for {{company_name}} so after-hours {burst pipes|pipe calls|late calls} skip voicemail. 15-sec look: {{preview_url}}`,
+  sms: PROOF_FIRST_SMS,
   email2: {
     subject: "re: {{company_name}} website",
     body: EMAIL2_BODY,
@@ -89,10 +85,23 @@ export function applyDeterministicSpintax(template: string, leadId: string): str
 
 function fillPlaceholders(template: string, tokens: EmergencyPlumbingTokens): string {
   return scrubUnresolvedOutreachPlaceholders(
-    template
+    fillProofFirstTemplate(template, {
+      business: tokens.companyName,
+      owner: tokens.firstName,
+      firstName: tokens.firstName,
+      city: tokens.city,
+      trade: tokens.trade,
+      niche: "plumbing",
+      address: tokens.address,
+      url: tokens.previewUrl,
+      previewUrl: tokens.previewUrl,
+    })
       .replaceAll("{{first_name}}", tokens.firstName)
       .replaceAll("{{company_name}}", tokens.companyName)
-      .replaceAll("{{preview_url}}", tokens.previewUrl),
+      .replaceAll("{{preview_url}}", tokens.previewUrl)
+      .replaceAll("{{city}}", tokens.city)
+      .replaceAll("{{trade}}", tokens.trade)
+      .replaceAll("{{address}}", tokens.address),
   );
 }
 
@@ -107,6 +116,7 @@ export function emergencyPlumbingTokens(input: {
   businessName: string;
   firstName?: string | null;
   previewUrl: string;
+  city?: string | null;
 }): EmergencyPlumbingTokens {
   const onFile = businessNameOnFile(input.businessName);
   const companyName = onFile || outreachBusinessDisplay("", "plumbing shop");
@@ -114,6 +124,9 @@ export function emergencyPlumbingTokens(input: {
     firstName: clipFirstName(input.firstName, companyName),
     companyName,
     previewUrl: toGsmAscii(input.previewUrl).trim(),
+    city: toGsmAscii(String(input.city ?? "")).trim(),
+    trade: "plumbing",
+    address: proofFirstAddress(),
   };
 }
 
@@ -122,6 +135,7 @@ export function renderEmergencyPlumbingEmail(
   input: {
     businessName: string;
     firstName?: string | null;
+    city?: string | null;
     previewUrl: string;
     leadId: string;
   },
@@ -153,29 +167,14 @@ export function renderEmergencyPlumbingEmail(
 export function renderEmergencyPlumbingSms(input: {
   businessName: string;
   firstName?: string | null;
+  city?: string | null;
   previewUrl: string;
   leadId: string;
 }): string {
-  const smsMax = SMS_SEGMENT_CHARS;
   const leadId = input.leadId.trim() || input.businessName;
-  const url = toGsmAscii(input.previewUrl).trim();
-  const first = clipFirstName(input.firstName, input.businessName);
+  const tokens = emergencyPlumbingTokens(input);
   const tpl = applyDeterministicSpintax(TEMPLATES.sms, leadId);
-  let company = companyLabel(input.businessName) || "your shop";
-  for (let i = 0; i < 8; i += 1) {
-    const text = toGsmAscii(fillPlaceholders(tpl, { firstName: first, companyName: company, previewUrl: url }));
-    if (text.length <= smsMax) return text;
-    const words = company.split(" ").filter(Boolean);
-    if (words.length <= 1) break;
-    company = words.slice(0, -1).join(" ");
-  }
-  const tight = toGsmAscii(fillPlaceholders(tpl, { firstName: first, companyName: company.slice(0, 22), previewUrl: url }));
-  if (tight.length <= smsMax) return tight;
-  const fallback = toGsmAscii(`Hey ${first}, Eric here — ${company}: ${url}`);
-  if (fallback.length <= smsMax) return fallback;
-  const suffix = ` ${url}`;
-  const headRoom = Math.max(12, smsMax - suffix.length);
-  return `${toGsmAscii(`Hey ${first}, Eric here —`).slice(0, headRoom).trimEnd()}${suffix}`;
+  return toGsmAscii(fillPlaceholders(tpl, tokens));
 }
 
 /** Guardrails for cold plain-text (~50–60 words on email 1). */

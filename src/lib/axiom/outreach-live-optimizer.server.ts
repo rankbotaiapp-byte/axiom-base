@@ -38,7 +38,14 @@ import {
 } from "./outreach-live-optimizer.ts";
 import { isReserved555Number } from "./demand-radar";
 import { tenantPreviewUrl } from "./preview-link";
-import { effectiveDailyCap } from "./daily-cockpit";
+import {
+  outreachEmailOrigin,
+  plumbingTrickleTouch1Subject,
+  trickleSubjectAbGroup,
+  trickleSubjectVariantKey,
+} from "./outreach-proof-first.ts";
+import { effectiveDailyCap, WARMUP_DAILY_CAP } from "./daily-cockpit";
+import { setLeadOutreachStatus } from "./outreach-suppression.server";
 
 const NO_APPROVED_LEADS = "No approved leads waiting. Approve leads in Step 3 of the Daily Cockpit first.";
 
@@ -68,13 +75,14 @@ export class OutreachOptimizerError extends Error {
 export async function readRuntimeSettings(sql?: Sql): Promise<RuntimeSettings> {
   try {
     const db = sql ?? (await getSql());
+    let settings: RuntimeSettings;
     try {
       const rows = await db<Record<string, unknown>>`
         select outreach_live_mode, daily_trickle_cap, trickle_interval_minutes,
                active_sequence_variant, live_armed_at, trickle_fired_at
         from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
       `;
-      return normalizeRuntimeSettings(rows[0]);
+      settings = normalizeRuntimeSettings(rows[0]);
     } catch (err) {
       // Pre-0122: no trickle_fired_at yet, so Step 3 can never be confirmed (fail closed).
       if (!/trickle_fired_at/i.test(err instanceof Error ? err.message : "")) throw err;
@@ -83,11 +91,24 @@ export async function readRuntimeSettings(sql?: Sql): Promise<RuntimeSettings> {
                active_sequence_variant, live_armed_at
         from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
       `;
-      return normalizeRuntimeSettings(rows[0]);
+      settings = normalizeRuntimeSettings(rows[0]);
     }
+    return { ...settings, plumbingOnly: await readPlumbingOnly(db) };
   } catch (err) {
     if (missingRelation(err)) return { ...DEFAULT_RUNTIME_SETTINGS };
     throw err;
+  }
+}
+
+/** Pre-0138 (no column) keeps the plumbing-only default. Never call inside a transaction. */
+async function readPlumbingOnly(sql: Sql): Promise<boolean> {
+  try {
+    const rows = await sql<{ plumbing_only: boolean | null }>`
+      select plumbing_only from platform_runtime_settings where id = ${SETTINGS_ID} limit 1
+    `;
+    return rows[0]?.plumbing_only !== false;
+  } catch {
+    return DEFAULT_RUNTIME_SETTINGS.plumbingOnly;
   }
 }
 
@@ -142,6 +163,9 @@ export type ModeSnapshot = {
   /** Step 3 confirmed: the paced trickle is releasing sends. */
   firing: boolean;
   window: TrickleWindowStatus;
+  /** The cap the trickle actually enforces: the runtime cap, never above the warm-up ceiling. */
+  effectiveDailyCap: number;
+  dailyCapCeiling: number;
 };
 
 export async function readModeSnapshot(): Promise<ModeSnapshot> {
@@ -154,7 +178,36 @@ export async function readModeSnapshot(): Promise<ModeSnapshot> {
     label: live ? "LIVE MODE" : "SIMULATION",
     firing: trickleMayFire({ envModeLive: readiness.envModeLive, ...settings }),
     window: trickleWindowStatus(new Date()),
+    effectiveDailyCap: effectiveDailyCap(settings.dailyTrickleCap),
+    dailyCapCeiling: WARMUP_DAILY_CAP,
   };
+}
+
+/**
+ * /master trickle settings that do not touch the live arm: daily cap (0 to the warm-up
+ * ceiling) and the plumbing-only filter. A changed cap invalidates any loaded preflight.
+ */
+export async function updateTrickleSettings(input: { dailyTrickleCap?: number; plumbingOnly?: boolean }): Promise<ModeSnapshot> {
+  const sql = await getSql();
+  try {
+    if (input.dailyTrickleCap !== undefined) {
+      await sql`
+        update platform_runtime_settings
+        set daily_trickle_cap = ${effectiveDailyCap(input.dailyTrickleCap)}, updated_at = now()
+        where id = ${SETTINGS_ID}
+      `;
+    }
+    if (input.plumbingOnly !== undefined) {
+      await sql`
+        update platform_runtime_settings set plumbing_only = ${input.plumbingOnly}, updated_at = now()
+        where id = ${SETTINGS_ID}
+      `;
+    }
+  } catch (err) {
+    if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0138_plumber_enrichment first.");
+    throw err;
+  }
+  return readModeSnapshot();
 }
 
 /** HMAC key for preflight tickets. RESEND_API_KEY is always present once Step 1 passes. */
@@ -353,7 +406,7 @@ type CandidateScan = {
  * Only leads Eric approved in the Daily Cockpit (Step 3) and not yet emailed, oldest
  * approval first. Nothing else in preloaded_leads is ever picked by the trickle.
  */
-async function selectTrickleCandidates(sql: Sql, limit: number): Promise<CandidateScan> {
+async function selectTrickleCandidates(sql: Sql, limit: number, plumbingOnly: boolean): Promise<CandidateScan> {
   const rows = await sql<CandidateRow>`
     select l.id, l.lead_slug, l.business_name, l.contact_email, l.contact_phone,
            coalesce(l.niche, '') as niche, coalesce(l.trade_type, '') as trade_type,
@@ -363,6 +416,13 @@ async function selectTrickleCandidates(sql: Sql, limit: number): Promise<Candida
     where l.claimed = false
       and coalesce(l.active, true) = true
       and btrim(coalesce(l.lead_slug, '')) <> ''
+      and (${plumbingOnly} = false or lower(coalesce(l.niche, '') || ' ' || coalesce(l.trade_type, '')) like '%plumb%')
+      and coalesce(l.outreach_status, '') not in ('replied', 'suppressed')
+      and not exists (
+        select 1 from outreach_interaction_events ie
+        where ie.lead_id = l.lead_slug and ie.is_simulated = false
+          and ie.event_type in ('replied', 'bounced', 'unsubscribed')
+      )
       and (btrim(coalesce(l.contact_email, '')) <> '' or btrim(coalesce(l.contact_phone, '')) <> '')
       and not exists (select 1 from outreach_queue q where q.lead_slug = l.lead_slug)
       and not exists (
@@ -470,7 +530,7 @@ export async function preflightTrickleBatch(input: { size?: number }): Promise<T
   let scan: CandidateScan = { candidates: [], scanned: 0, excluded555: 0, excludedNoChannel: 0 };
   if (size > 0) {
     try {
-      scan = await selectTrickleCandidates(sql, size);
+      scan = await selectTrickleCandidates(sql, size, settings.plumbingOnly);
     } catch (err) {
       if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
       throw err;
@@ -480,7 +540,9 @@ export async function preflightTrickleBatch(input: { size?: number }): Promise<T
   const batchSize = scan.candidates.length;
   const blockers: string[] = [];
   if (capLeft <= 0) blockers.push(`Daily warm-up cap reached (${cap}/day). More go out tomorrow.`);
-  else if (batchSize === 0) blockers.push(NO_APPROVED_LEADS);
+  else if (batchSize === 0) {
+    blockers.push(settings.plumbingOnly ? `${NO_APPROVED_LEADS} (Plumbing-only filter is on.)` : NO_APPROVED_LEADS);
+  }
   if (!ticketSecret()) blockers.push("No signing key available for the preflight ticket.");
   if (settings.liveArmedAt == null) blockers.push("Live arm timestamp missing — flip to Simulation and back to Live.");
   if (!(await fireStampColumnReady(sql))) blockers.push(MIGRATION_0122_MESSAGE);
@@ -573,7 +635,11 @@ export async function fireTrickleBatch(input: { ticket: unknown; origin: string 
             where l.lead_slug = q.lead_slug and (l.claimed = true or coalesce(l.active, true) = false)
           )
       `;
-      const enqueued = await enqueueTrickleBatch(tx, locked, { size: check.ticket.size, origin: input.origin });
+      const enqueued = await enqueueTrickleBatch(tx, locked, {
+        size: check.ticket.size,
+        origin: input.origin,
+        plumbingOnly: settings.plumbingOnly,
+      });
       const waiting = await tx<{ n: number }>`
         select count(*)::int as n from outreach_queue
         where campaign_id like ${like} and status in ('pending', 'rate_limited')
@@ -602,6 +668,14 @@ export async function fireTrickleBatch(input: { ticket: unknown; origin: string 
     if (missingRelation(err)) throw new OutreachOptimizerError(503, MIGRATION_0122_MESSAGE);
     throw err;
   }
+  // After commit, outside the transaction: a failed status write must not undo the batch.
+  await sql`
+    update preloaded_leads l set outreach_status = 'queued'
+    where coalesce(l.outreach_status, '') in ('', 'ready_to_fire', 'held')
+      and exists (select 1 from outreach_queue q where q.lead_slug = l.lead_slug and q.campaign_id = ${result.campaignId})
+  `.catch((err: unknown) => {
+    console.warn("[trickle] queued status not written", err instanceof Error ? err.message.slice(0, 160) : err);
+  });
   return { ...result, status: await readTrickleStatus(sql) };
 }
 
@@ -613,7 +687,7 @@ export async function fireTrickleBatch(input: { ticket: unknown; origin: string 
 async function enqueueTrickleBatch(
   sql: Sql,
   settings: RuntimeSettings,
-  input: { size?: number; origin: string },
+  input: { size?: number; origin: string; plumbingOnly: boolean },
 ): Promise<Omit<TrickleLaunchResult, "status">> {
   const origin = (env("NEXT_PUBLIC_APP_URL") || input.origin).replace(/\/$/, "");
   const already = await trickleTouch1Today(sql);
@@ -643,7 +717,7 @@ async function enqueueTrickleBatch(
 
   let candidates: SelectedCandidate[];
   try {
-    candidates = (await selectTrickleCandidates(sql, size)).candidates;
+    candidates = (await selectTrickleCandidates(sql, size, input.plumbingOnly)).candidates;
   } catch (err) {
     if (missingRelation(err)) throw new OutreachOptimizerError(503, "Run migration 0121_outreach_live_optimizer first.");
     throw err;
@@ -654,16 +728,24 @@ async function enqueueTrickleBatch(
   let queued = 0;
   let followUps = 0;
   let skipped = 0;
-  for (const slot of plan) {
+  for (let batchIndex = 0; batchIndex < plan.length; batchIndex += 1) {
+    const slot = plan[batchIndex]!;
     const lead = slot.item;
+    const subjectAb = trickleSubjectAbGroup(batchIndex);
+    const subjectVariantKey = trickleSubjectVariantKey(subjectAb);
     const channel = pickTrickleChannel(lead);
     if (!channel) {
       skipped += 1;
       continue;
     }
+    const { cockpitEmailForSend } = await import("./daily-cockpit.server");
+    const { renderEmergencyPlumbingEmail } = await import("./emergency-plumbing-outreach");
+    const { finalizeOutreachBody } = await import("./legal-notices");
+    const { isPlumbingCampaign } = await import("./plumber-outreach");
+    const plumbing = isPlumbingCampaign(lead.niche || lead.tradeType);
     // Same personalized preview the nurture drip uses (unclaimed slugs 404 on bare /t/);
     // /t/[slug] is the fallback when no preview route fits the trade/county.
-    const preview = tenantPreviewUrl(origin, {
+    const preview = tenantPreviewUrl(outreachEmailOrigin(origin), {
       businessName: lead.businessName,
       tradeType: lead.tradeType || lead.niche,
       county: lead.county,
@@ -672,20 +754,35 @@ async function enqueueTrickleBatch(
       city: lead.city,
       phone: lead.phone,
     });
-    const url = preview ? withTrickleTracking(preview, variant) : trickleDemoUrl(origin, lead, variant);
-    const { cockpitEmailForSend } = await import("./daily-cockpit.server");
-    const { renderEmergencyPlumbingEmail } = await import("./emergency-plumbing-outreach");
-    const { finalizeOutreachBody } = await import("./legal-notices");
-    const { isPlumbingCampaign } = await import("./plumber-outreach");
-    const plumbing = isPlumbingCampaign(lead.niche || lead.tradeType);
+    const trackVariant = plumbing ? subjectVariantKey : variant;
+    const url = preview
+      ? withTrickleTracking(preview, trackVariant)
+      : trickleDemoUrl(origin, lead, trackVariant);
     let t1: { subject: string; body: string } | null = null;
     if (channel === "email" && plumbing) {
       const mail = renderEmergencyPlumbingEmail(1, {
         businessName: lead.businessName,
+        city: lead.city,
         previewUrl: url,
         leadId: lead.id || lead.leadSlug,
       });
-      t1 = { subject: mail.subject, body: finalizeOutreachBody(mail.text, "email") };
+      const previewOrigin = outreachEmailOrigin(origin);
+      t1 = {
+        subject: plumbingTrickleTouch1Subject(
+          {
+            businessName: lead.businessName,
+            city: lead.city,
+            niche: lead.niche || lead.tradeType || "plumbing",
+            leadSlug: lead.leadSlug,
+            origin: previewOrigin,
+            previewUrl: url,
+            rating: null,
+            reviewCount: null,
+          },
+          subjectAb,
+        ),
+        body: finalizeOutreachBody(mail.text, "email"),
+      };
     } else if (channel === "email") {
       const approved = await cockpitEmailForSend(sql, lead.leadSlug);
       if (approved) t1 = { subject: approved.subject, body: approved.text };
@@ -705,15 +802,16 @@ async function enqueueTrickleBatch(
           ${newId("oq")}, ${lead.businessName.slice(0, 160)}, ${lead.phone.slice(0, 40)},
           ${lead.email.slice(0, 160)}, ${lead.niche.slice(0, 40)}, ${channel}, ${"pending"},
           ${slot.touch1At}, ${lead.leadSlug.slice(0, 120)}, ${campaignId},
-          ${t1.subject.slice(0, 200)}, ${t1.body}, ${variant}, ${1}
+          ${t1.subject.slice(0, 200)}, ${t1.body}, ${channel === "email" && plumbing ? subjectVariantKey : variant}, ${1}
         )
       `;
       const sequenceId = newId("seq");
+      const sequenceVariant = channel === "email" && plumbing ? subjectVariantKey : variant;
       await sql`
         insert into outreach_sequences (id, lead_slug, campaign_id, channel, county, trade_type, strategy, status)
         values (
           ${sequenceId}, ${lead.leadSlug}, ${campaignId}, ${channel}, ${lead.county},
-          ${lead.tradeType || lead.niche}, ${`variant:${variant}`}, ${"active"}
+          ${lead.tradeType || lead.niche}, ${`variant:${sequenceVariant}`}, ${"active"}
         )
       `;
       for (const follow of slot.followUps) {
@@ -821,6 +919,10 @@ export async function recordInteractionEvent(input: InteractionInput): Promise<b
         ${String(input.testRunId ?? "").slice(0, 80)}
       )
     `;
+    if (input.isSimulated !== true) {
+      if (eventType === "replied") await setLeadOutreachStatus(sql, leadId, "replied");
+      else if (eventType === "bounced" || eventType === "unsubscribed") await setLeadOutreachStatus(sql, leadId, "suppressed");
+    }
     return true;
   } catch (err) {
     if (!missingRelation(err)) {

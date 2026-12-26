@@ -93,26 +93,41 @@ describe("3-step SMS drip engine", () => {
       origin: "https://axiom.example",
     });
     assert.match(url, /^https:\/\/axiom\.example\/\?/);
-    assert.match(url, /trade=plumbing/);
-    assert.match(url, /b=Rogue\+Rapid\+Plumbing/);
+    assert.match(url, /niche=plumbing/);
+    assert.match(url, /biz=Rogue\+Rapid\+Plumbing/);
+    assert.match(url, /b=rogue-rapid-plumbing/);
     assert.match(url, /greet=1/);
 
     const day1 = renderSmsDripBody("day1-preview", {
       firstName: "Sarah",
       business: "Rogue Rapid Plumbing",
       url,
+      city: "Medford",
+      trade: "plumbing",
     });
-    assert.match(day1, /Hey Sarah/);
-    assert.match(day1, /Rogue Rapid Plumbing/);
-    assert.match(day1, /greet=1/);
+    assert.match(day1, /Sarah/);
+    assert.match(day1, /\$1 \/ 14-day trial/);
+    assert.doesNotMatch(day1, /until it (proves itself|books)/i);
+    assert.match(day1, /Medford plumbing shops/);
     assert.match(day1, /Reply STOP/i);
+
+    const day3 = fillSmsDripTemplate(SMS_DRIP_STEPS[1]!.template, {
+      firstName: "Sarah",
+      business: "Rogue Rapid Plumbing",
+      url,
+    });
+    assert.match(day3, /\$1 for 14 days, then \$150\/mo or \$1,500 once/);
+    assert.doesNotMatch(day3, /until it books|real job/i);
 
     const day7 = fillSmsDripTemplate(SMS_DRIP_STEPS[2]!.template, {
       firstName: "Sarah",
       business: "Rogue Rapid Plumbing",
       url,
     });
-    assert.match(day7, /missed call/i);
+    assert.match(day7, /tracked inquiry/i);
+    assert.match(day7, /callbacks and booked slots/);
+    assert.match(day7, /\$1 for 14 days, then \$150\/mo or \$1,500 once/);
+    assert.doesNotMatch(day7, /until it books|real job/i);
   });
 });
 

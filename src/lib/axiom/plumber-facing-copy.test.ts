@@ -36,14 +36,14 @@ test("plumber-facing landing and desk copy stays in plain English", () => {
   const hero = src("src/components/axiom-landing/Hero.tsx");
   assert.match(hero, /24\/7|booking|missed-call|after-hours/i);
 
-  assert.match(PLUMBING_OUTREACH_TEMPLATES.text, /Eric here|24\/7/);
-  assert.match(PLUMBING_OUTREACH_TEMPLATES.emailBody, /Want me to send the link over\?/);
-  assert.match(SMS_DRIP_STEPS[0]?.template ?? "", /storefront|preview|booking page/i);
+  assert.match(PLUMBING_OUTREACH_TEMPLATES.text, /24\/7 booking|\$1 for 2 weeks/);
+  assert.match(PLUMBING_OUTREACH_TEMPLATES.emailBody, /40-second walkthrough/);
+  assert.match(SMS_DRIP_STEPS[0]?.template ?? "", /\$1 for 2 weeks|24\/7 booking|preview link/i);
   assert.match(DEFAULT_COMPETITOR_LAND_GRAB.subhead, /24\/7|booking|text-back/i);
   assert.match(DEFAULT_PLUMBING_STOREFRONT.geo.subhead, /missed-call recovery/);
   assert.match(src("src/lib/axiom/tenant-overlay.ts"), /title: "Camera in the line"/);
   assert.match(PRICING.lifetime.blurb, /Lifetime|storefront|monthly/i);
-  assert.match(OUTREACH_STRATEGIES[0]?.emailBody ?? "", /Name Your Price|storefront preview|booking page/i);
+  assert.match(OUTREACH_STRATEGIES[0]?.emailBody ?? "", /\$1 for 2 weeks|preview link|storefront/i);
   assert.match(followUpBody(3, "sms", { text: "sms hook", emailSubject: "", emailBody: "" }), /still has not opened the page/);
 });
 

@@ -1,6 +1,13 @@
 import { LandingCriticalAskDemo } from "@/components/landing-v2/LandingCriticalAskDemo";
-import { LandingCriticalThumbCta } from "@/components/landing-v2/LandingCriticalThumbCta";
 import {
+  LandingCriticalHeroCta,
+  LandingCriticalThumbCta,
+} from "@/components/landing-v2/LandingCriticalThumbCta";
+import { LandingIntroPlaybox } from "@/components/landing-v2/LandingIntroPlaybox";
+import {
+  LANDING_PROOF_MICRO,
+  LANDING_PROOF_PILLARS,
+  LANDING_PROOF_SUBHEAD,
   resolveLandingCriticalCtaLabel,
   resolveLandingCriticalHeadline,
 } from "@/lib/axiom/landing-critical-offer";
@@ -37,7 +44,7 @@ export function LandingCriticalOffer({
     <>
       <header
         data-ux-audit="landing-critical"
-        className="relative z-[100] w-full shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))]"
+        className="relative z-[100] w-full shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))] max-md:pb-[calc(var(--landing-thumb-h,6.5rem)+0.75rem)]"
       >
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pb-3 sm:px-6 md:py-4 pr-[max(16px,env(safe-area-inset-right))] sm:pr-[max(24px,env(safe-area-inset-right))]">
           <div className="flex w-full flex-wrap items-start justify-between gap-3 gap-y-2 sm:gap-4">
@@ -49,13 +56,30 @@ export function LandingCriticalOffer({
                 className="mx-auto mt-2 max-w-3xl text-pretty text-sm leading-snug text-[#b6bec7] sm:text-[15px]"
                 data-ux-audit="landing-pricing"
               >
-                <strong className="font-bold text-[#FFE500]">$1 for 14 days</strong>
-                {business ? "" : " on your storefront"} — or until Axiom books your first real job. Then{" "}
-                <strong className="text-white">$150/mo flat</strong> or{" "}
-                <strong className="text-white">$1,500 lifetime</strong>. Cancel anytime in Admin Billing.
+                {LANDING_PROOF_SUBHEAD}
               </p>
+              <p className="mx-auto mt-2 max-w-3xl text-xs leading-snug text-[#8b939c] sm:text-sm">
+                {LANDING_PROOF_MICRO}
+              </p>
+              <div className="mt-1 flex justify-center">
+                <LandingCriticalHeroCta label={ctaLabel} />
+              </div>
+              <div className="relative z-[1] mx-auto mt-3 w-full max-w-[300px] sm:mt-4 sm:max-w-[440px]">
+                <LandingIntroPlaybox />
+              </div>
+              <ul className="mx-auto mt-3 grid w-full max-w-4xl gap-2 text-left sm:mt-4 sm:grid-cols-3 sm:gap-3">
+                {LANDING_PROOF_PILLARS.map((pillar) => (
+                  <li
+                    key={pillar.title}
+                    className="rounded-lg border border-white/10 bg-[#0b0d12] px-3 py-2 sm:py-3"
+                  >
+                    <p className="text-sm font-bold text-[#00f2fe]">{pillar.title}</p>
+                    <p className="mt-1 text-xs leading-snug text-[#b6bec7] sm:text-[13px]">{pillar.body}</p>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="shrink-0 self-start sm:ml-auto">
+            <div className="hidden shrink-0 self-start sm:ml-auto sm:block">
               <LandingCriticalAskDemo />
             </div>
           </div>

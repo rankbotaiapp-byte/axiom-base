@@ -3,6 +3,12 @@ import {
   renderEmergencyPlumbingSms,
 } from "./emergency-plumbing-outreach.ts";
 import {
+  fillProofFirstTemplate,
+  PROOF_FIRST_EMAIL_BODY,
+  PROOF_FIRST_EMAIL_SUBJECT,
+  PROOF_FIRST_SMS,
+} from "./outreach-proof-first.ts";
+import {
   businessNameOnFile,
   outreachBusinessDisplay,
   outreachEmailOpeningLine,
@@ -23,7 +29,7 @@ export const CONVERSION_NICHES = ["plumbing", "electrical", "barber", "auto", "t
 export type ConversionNiche = (typeof CONVERSION_NICHES)[number];
 
 export const SMS_SEGMENT_CHARS = 160;
-export const TOUCH1_MAX_WORDS = 85;
+export const TOUCH1_MAX_WORDS = 180;
 export const FOLLOW_UP_MAX_WORDS = 70;
 export const SOCIAL_CAPTION_MAX_CHARS = 420;
 export const REACTIVATION_MIN_DAYS = 180;
@@ -90,6 +96,27 @@ function clipWords(value: string, max: number): string {
 
 function firstToken(value: string | null | undefined): string {
   return field(value, 40).split(" ")[0] || "";
+}
+
+function tradeNicheLabel(niche: ConversionNiche): string {
+  switch (niche) {
+    case "plumbing":
+      return "plumbing";
+    case "electrical":
+      return "electrical";
+    case "barber":
+      return "barber";
+    case "auto":
+      return "auto repair";
+    case "tattoo":
+      return "tattoo";
+    default:
+      return "trade";
+  }
+}
+
+function firstNameOrTeam(firstName: string | null | undefined, business: string): string {
+  return firstToken(firstName) || `${shortBusinessName(business) || "team"}`;
 }
 
 export function normalizeConversionNiche(raw: string | null | undefined): ConversionNiche {
@@ -205,7 +232,8 @@ export const LOSS_CALLS_PER_WEEK = 3;
  * Pricing wedge. Flat per shop, so it beats per-user plans (Jobber, Housecall Pro) and
  * per-tech contracts (ServiceTitan) without naming competitor prices we cannot keep current.
  */
-export const PRICING_WEDGE = "$1 turns it on for 14 days. Then $150/mo flat for the whole crew. No per-user fees, no contract.";
+export const PRICING_WEDGE =
+  "$1 for 2 weeks - or until Axiom proves itself. Then $150/mo flat, or $1,500 to own it forever.";
 
 export function money(value: number): string {
   return `$${Math.round(value).toLocaleString("en-US")}`;
@@ -222,8 +250,7 @@ export type OutreachTouch = {
 };
 
 /**
- * Cold Touch 1: loss-aversion missed-call hook + pre-built live demo + micro-ask.
- * Plain text, <= 85 words. demoUrl rides in a short P.S. so the ask stays the reply.
+ * Cold Touch 1: proof-first $1 / 2-week offer. Plain text, low-link.
  */
 export function buildOutreachTouch1(input: {
   businessName: string;
@@ -233,10 +260,12 @@ export function buildOutreachTouch1(input: {
   demoUrl?: string | null;
   leadId?: string | null;
 }): OutreachTouch {
-  if (normalizeConversionNiche(input.niche) === "plumbing") {
+  const niche = normalizeConversionNiche(input.niche);
+  if (niche === "plumbing") {
     const touch = renderEmergencyPlumbingEmail(1, {
       businessName: input.businessName,
       firstName: input.firstName,
+      city: input.city,
       previewUrl: field(input.demoUrl, 400),
       leadId: field(input.leadId, 80) || field(input.businessName, 80),
     });
@@ -245,32 +274,32 @@ export function buildOutreachTouch1(input: {
   const hooks = nicheHooks(input.niche);
   const onFile = businessNameOnFile(input.businessName);
   const display = outreachBusinessDisplay(onFile, hooks.service);
-  const businessShort = shortBusinessName(onFile) || display;
   const city = field(input.city, 40);
-  const where = city ? ` in ${city}` : "";
-  const url = field(input.demoUrl, 400);
-  const opening = outreachEmailOpeningLine(onFile, hooks.service);
-  // Trigger 1 (dollar loss) -> Trigger 2 (already built) -> Trigger 3 (pricing wedge) -> micro-ask.
-  const lines = [
-    opening,
-    "",
-    `Miss ${LOSS_CALLS_PER_WEEK} calls this week while you are ${hooks.busy}${where} and about ${weeklyLoss(hooks)} goes to ${hooks.competitor}.`,
-    "",
-    `I already built ${businessShort} a booking page that texts missed callers back in seconds and books the job. Nothing to set up.`,
-    "",
-    PRICING_WEDGE,
-    "",
-    "Want me to send over the test link?",
-    "",
-    OUTREACH_SIGNOFF,
-  ];
-  const ps = url ? `P.S. Rather just look? ${url}` : "";
-  const room = TOUCH1_MAX_WORDS - wordCount(ps);
-  const main = clampWords(toGsmAscii(lines.join("\n")), room);
-  const subject = scrubUnresolvedOutreachPlaceholders(
-    field(`Missed calls at ${display}`, 120),
+  const owner = firstNameOrTeam(input.firstName, display);
+  const filledSubject = fillProofFirstTemplate(PROOF_FIRST_EMAIL_SUBJECT, {
+    business: display,
+    owner,
+    firstName: input.firstName,
+    city,
+    trade: tradeNicheLabel(niche),
+    niche,
+    url: field(input.demoUrl, 400),
+    previewUrl: field(input.demoUrl, 400),
+  });
+  const filledBody = fillProofFirstTemplate(PROOF_FIRST_EMAIL_BODY, {
+    business: display,
+    owner,
+    firstName: input.firstName,
+    city,
+    trade: tradeNicheLabel(niche),
+    niche,
+    url: field(input.demoUrl, 400),
+    previewUrl: field(input.demoUrl, 400),
+  });
+  const subject = scrubUnresolvedOutreachPlaceholders(field(filledSubject, 200));
+  const text = scrubUnresolvedOutreachPlaceholders(
+    clampWords(toGsmAscii(filledBody), TOUCH1_MAX_WORDS),
   );
-  const text = scrubUnresolvedOutreachPlaceholders(ps ? `${main}\n\n${toGsmAscii(ps)}` : main);
   return { subject, text };
 }
 
@@ -356,28 +385,31 @@ export function buildOutreachTouch3(input: {
 export function buildOutreachTouch1Sms(input: {
   businessName: string;
   firstName?: string | null;
+  city?: string | null;
   niche?: string | null;
   demoUrl?: string | null;
   leadId?: string | null;
 }): string {
-  if (normalizeConversionNiche(input.niche) === "plumbing") {
+  const niche = normalizeConversionNiche(input.niche);
+  if (niche === "plumbing") {
     return renderEmergencyPlumbingSms({
       businessName: input.businessName,
       firstName: input.firstName,
+      city: input.city,
       previewUrl: field(input.demoUrl, 400),
       leadId: field(input.leadId, 80) || field(input.businessName, 80),
     });
   }
-  const hooks = nicheHooks(input.niche);
-  const first = firstToken(input.firstName) || "Hi";
-  const url = field(input.demoUrl, 400);
-  const business = shortBusinessName(input.businessName) || "your shop";
-  const variants: Array<(name: string) => string> = [
-    (name) =>
-      `${first}, ${LOSS_CALLS_PER_WEEK} missed calls a week is about ${weeklyLoss(hooks)} gone. I built ${name} a page that texts them back and books the job. $1 to try, $150/mo flat: ${url}`,
-    (name) => `${first}, ${LOSS_CALLS_PER_WEEK} missed calls is about ${weeklyLoss(hooks)} gone. ${name} page is built - texts back, books jobs. $1 to try: ${url}`,
-  ];
-  return fitVariants(variants, business, SMS_SEGMENT_CHARS + url.length);
+  const onFile = businessNameOnFile(input.businessName);
+  const display = outreachBusinessDisplay(onFile, nicheHooks(input.niche).service);
+  return toGsmAscii(
+    fillProofFirstTemplate(PROOF_FIRST_SMS, {
+      business: display,
+      owner: firstNameOrTeam(input.firstName, display),
+      city: field(input.city, 40),
+      trade: tradeNicheLabel(niche),
+    }),
+  );
 }
 
 /** One-segment SMS version of Touch 3 (breakup). */

@@ -68,6 +68,7 @@ export type LandingLeadRecord = {
     videoUrl: string;
     tileId?: string;
     overlay?: boolean;
+    tier?: "default" | "custom_upgraded";
   };
 };
 
@@ -367,6 +368,7 @@ export function parseLandingLeadQuery(source: Record<string, unknown>): {
 } {
   const leadId = parseLeadId(source.lead_id) || parseLeadId(source.lead) || parseLeadId(source.id);
   const slugRaw = String(source.slug ?? "").trim().toLowerCase();
-  const slug = isLeadSlug(slugRaw) ? slugRaw : "";
+  const bizSlug = String(source.biz ?? source.b ?? "").trim().toLowerCase();
+  const slug = isLeadSlug(slugRaw) ? slugRaw : isLeadSlug(bizSlug) ? bizSlug : "";
   return { leadId, slug };
 }

@@ -68,16 +68,37 @@ test("unknown landing slugs use an unverified plumbing preview", () => {
 
 test("landing CTAs use plain-English unlock labels", () => {
   const html = landingHtml();
-  assert.match(html, /Start my \$1 preview/);
+  assert.match(html, /Try it for \$1/);
   assert.match(html, /See my shop/);
+  assert.match(html, /id="landingIntroPlaybox"/);
+  assert.match(html, /cover-photo-intro-video-player\.png/);
+  assert.match(html, /landing-page-intro\.mp4/);
   assert.doesNotMatch(html, /Enter Axiom Studio/);
-  assert.equal(resolveLandingCriticalCtaLabel(""), "Start my $1 preview");
-  assert.equal(resolveLandingCriticalCtaLabel("Miller Plumbing"), "Start Miller Plumbing for $1");
+  assert.equal(resolveLandingCriticalCtaLabel(""), "Try it for $1");
+  assert.equal(resolveLandingCriticalCtaLabel("Miller Plumbing"), "Try it for $1");
+});
+
+test("landing carousel surfaces live storefront clarity above the phone", () => {
+  const html = landingHtml();
+  assert.match(html, /LIVE CUSTOMER STOREFRONT/);
+  assert.match(html, /rankbotapp\.com/);
+  assert.match(html, /Customer finds your link/);
+  assert.match(html, /Test-Book a Job on Your Page/);
+  assert.match(html, /ph-traffic-sources/);
+  assert.match(html, /Scroll storefront/);
+  assert.match(html, /YOUR PHONE \(LIVE SMS DISPATCH\)/);
+  assert.match(html, /QS\.get\('biz'\)/);
+  assert.match(html, /syncDispatchSmsPreview/);
+  assert.match(html, /HERO_PRESETS/);
+  assert.match(html, /\/media\/hvac-hero-animation\.mp4/);
+  assert.match(html, /\/media\/axio-plumber-hero\.mp4/);
 });
 
 test("landing hero pillar and HELP copy stay trade-floor plain", () => {
   const html = landingHtml();
-  assert.match(html, /Posts for you on Facebook &amp; Google/);
+  assert.match(html, /Website that books jobs 24\/7/);
+  assert.match(html, /Daily ads matched to today’s weather, season, and time/);
+  assert.match(html, /Auto-updates all your social &amp; business pages/);
   assert.match(html, /Tap HELP on the demo/);
 });
 

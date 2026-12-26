@@ -148,6 +148,19 @@ export function outreachDestination(origin: string, lead: PreviewLead & { leadSl
   );
 }
 
+/**
+ * Same-host path for in-app `/t/{slug}` redirects. Never keep an absolute
+ * trycloudflare / localhost env origin — the browser stays on the request host.
+ */
+export function sameOriginPreviewPath(absoluteOrPath: string, slug?: string): string | null {
+  const raw = absoluteOrPath.trim();
+  if (!raw) return null;
+  const target = new URL(raw, "https://rankbotapp.com");
+  if (slug && target.pathname.replace(/\/$/, "") === `/t/${slug}`) return null;
+  const path = `${target.pathname}${target.search}${target.hash}` || "/";
+  return path.startsWith("/") ? path : `/${path}`;
+}
+
 export function bodyHasPreviewLink(body: string): boolean {
   return (
     (body.includes("/demo/") && body.includes("preview=true")) ||

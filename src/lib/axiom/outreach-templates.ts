@@ -9,6 +9,15 @@ import {
 } from "./outreach-niche-batch.ts";
 import { renderOutreachMessage } from "./funnel.ts";
 import { founderMediaUrls } from "./founder-welcome";
+import {
+  fillProofFirstTemplate,
+  proofFirstAddress,
+  personalizedPreviewUrl,
+  outreachEmailOrigin,
+  PROOF_FIRST_EMAIL_BODY,
+  PROOF_FIRST_EMAIL_SUBJECT,
+  PROOF_FIRST_SMS,
+} from "./outreach-proof-first.ts";
 
 export const PLUMBING_EMERGENCY_HERO = "/media/axio-plumber-hero.mp4";
 export const PLUMBING_EMERGENCY_HERO_MOBILE = "/media/axio-plumber-hero-mobile.mp4";
@@ -22,7 +31,7 @@ export type OutreachTemplateDraft = {
 
 /** Risk-reversal offer every plumbing touch carries (matches the landing hero + pricing). */
 export const PLUMBING_OFFER_HOOK =
-  "$1 for 14 days or until it books you a real job, then $150/mo or $1,500 once to own it forever";
+  "$1 for 2 weeks (or until it books you a job), then $150/mo or $1,500 once to own it outright";
 
 /**
  * Emergency Plumbing batch (20,330 leads). SMS touch 1 is ultra-short and leads with the
@@ -30,11 +39,9 @@ export const PLUMBING_OFFER_HOOK =
  * footer is appended by finalizeOutreachBody at send time.
  */
 export const PLUMBING_OUTREACH_TEMPLATES: OutreachTemplateDraft = {
-  text:
-    "Hey {owner}, Eric here — I built a 24/7 booking site for {business} so after-hours burst pipes skip voicemail. 15-sec look: {url}",
-  emailSubject: "{business} website",
-  emailBody:
-    "Hey {business} team,\n\nI went ahead and built a custom website for {business} that answers missed calls, texts leads back in seconds, and books emergency plumbing jobs 24/7 while you're on a truck.\n\nYour business name and phone number are already loaded on it. Want me to send the link over?",
+  text: PROOF_FIRST_SMS,
+  emailSubject: PROOF_FIRST_EMAIL_SUBJECT,
+  emailBody: PROOF_FIRST_EMAIL_BODY,
 };
 
 export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft {
@@ -43,11 +50,9 @@ export function outreachTemplatesForNiche(niche: string): OutreachTemplateDraft 
     return PLUMBING_OUTREACH_TEMPLATES;
   }
   return {
-    text:
-      "{owner} — {business} · $1 until it books you a real job, AI books 24/7, then $150/mo or $1,500 once.\nEric: {founder_video}\nPreview: {url}",
-    emailSubject: "{owner} — {business} is live to book jobs",
-    emailBody:
-      "Hey {business} team,\n\n{business} in {city} has a 24/7 booking page with after-hours dispatch.\n\n$1 for 14 days or until it books you a real job · then $150/mo flat or $1,500 once to own it.\n\n{url}\n\nEric welcome: {founder_video}\nTrade film: {video}\n",
+    text: PROOF_FIRST_SMS,
+    emailSubject: PROOF_FIRST_EMAIL_SUBJECT,
+    emailBody: PROOF_FIRST_EMAIL_BODY,
   };
 }
 
@@ -61,23 +66,40 @@ export function plumbingCampaignTokens(input: {
   phone?: string;
   email?: string;
   owner?: string;
+  firstName?: string;
+  rating?: number | null;
+  reviewCount?: number | null;
+  hasWebsite?: boolean | null;
+  website?: string | null;
+  hasOnlineBooking?: boolean | null;
 }): {
   business: string;
   owner: string;
+  firstName: string;
   trade: string;
   city: string;
   county: string;
   url: string;
+  preview_url: string;
   video: string;
   video_thumb: string;
   founder_video: string;
   founder_poster: string;
   heroPath: string;
+  address: string;
+  rating: number | null;
+  reviewCount: number | null;
+  hasWebsite: boolean | null;
+  website: string;
+  hasOnlineBooking: boolean | null;
+  leadSlug: string;
+  origin: string;
 } {
   const niche = "plumbing";
   const trade = outreachNicheLabel(niche);
   const heroPath = outreachNicheHero(niche) || PLUMBING_EMERGENCY_HERO;
   const origin = input.origin.replace(/\/$/, "");
+  const previewOrigin = outreachEmailOrigin(origin);
   const demoPath = demoStorefrontPath({
     niche,
     businessName: input.businessName,
@@ -90,20 +112,35 @@ export function plumbingCampaignTokens(input: {
     tradeLabel: trade,
   });
   const url = `${origin}${demoPath}`;
+  const preview_url = personalizedPreviewUrl({
+    origin: previewOrigin,
+    leadSlug: input.leadSlug,
+    url,
+  });
   const video = heroPath.startsWith("http") ? heroPath : `${origin}${heroPath}`;
   const founder = founderMediaUrls(origin);
   return {
     business: input.businessName,
-    owner: input.owner || input.businessName,
+    owner: input.owner || input.firstName || input.businessName,
+    firstName: input.firstName || "",
     trade,
     city: input.city || "",
     county: input.county || "",
     url,
+    preview_url,
     video,
     video_thumb: `${origin}${PLUMBING_EMERGENCY_POSTER}`,
     founder_video: founder.founder_video,
     founder_poster: founder.founder_poster,
     heroPath,
+    address: proofFirstAddress(),
+    rating: input.rating ?? null,
+    reviewCount: input.reviewCount ?? null,
+    hasWebsite: input.hasWebsite ?? null,
+    website: input.website || "",
+    hasOnlineBooking: input.hasOnlineBooking ?? null,
+    leadSlug: input.leadSlug || "",
+    origin,
   };
 }
 
@@ -112,13 +149,32 @@ export function renderPlumbingOutreach(
   tokens: ReturnType<typeof plumbingCampaignTokens>,
 ): { subject: string; body: string } {
   const draft = PLUMBING_OUTREACH_TEMPLATES;
-  // renderOutreachMessage does not know the founder tokens; fill them first so the
-  // welcome film link never ships as a literal "{founder_video}".
+  // Founder tokens first, then proof-first personalization (city / gap / weather / /t/{slug}).
   const fill = (template: string) =>
     renderOutreachMessage(
-      template
-        .replaceAll("{founder_video}", tokens.founder_video)
-        .replaceAll("{founder_poster}", tokens.founder_poster),
+      fillProofFirstTemplate(
+        template
+          .replaceAll("{founder_video}", tokens.founder_video)
+          .replaceAll("{founder_poster}", tokens.founder_poster),
+        {
+          businessName: tokens.business,
+          owner: tokens.owner,
+          firstName: tokens.firstName,
+          city: tokens.city,
+          trade: tokens.trade,
+          niche: "plumbing",
+          address: tokens.address,
+          url: tokens.url,
+          previewUrl: tokens.preview_url,
+          origin: tokens.origin,
+          leadSlug: tokens.leadSlug,
+          rating: tokens.rating,
+          reviewCount: tokens.reviewCount,
+          hasWebsite: tokens.hasWebsite,
+          website: tokens.website,
+          hasOnlineBooking: tokens.hasOnlineBooking,
+        },
+      ),
       tokens,
     );
   if (channel === "sms") {

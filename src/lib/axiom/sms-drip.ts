@@ -111,9 +111,9 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     day: 1,
     offsetDays: 0,
     label: "Day 1 Preview link",
-    // Touch 1: link first (survives any carrier-cap clip), then the booking hook + risk reversal.
+    // Touch 1: link first (survives any carrier-cap clip), then the trial offer. No guaranteed jobs.
     template:
-      "Hey {firstName}, Eric here — I built a 24/7 booking site for {business} so after-hours burst pipes skip voicemail. 15-sec look: {url}",
+      "{firstName} — Axiom (rankbotapp.com) is a $1 / 14-day trial for {city} {trade} shops: 24/7 booking, weather/season updates, and job-photo daily posts. Then $150/mo or $1,500 once. Want the 1-click preview link?",
   },
   {
     id: "day3-checkin",
@@ -121,7 +121,7 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     offsetDays: 3,
     label: "Day 3 Daily posting + 1-tap approval",
     template:
-      "{firstName}, your {business} page also writes and schedules daily social and business posts on its own. Nothing goes live until you tap approve. Still just $1 until it books you a real job: {url}",
+      "{firstName}, your {business} page also writes and schedules daily social and business posts on its own. Nothing goes live until you tap approve. $1 for 14 days, then $150/mo or $1,500 once: {url}",
   },
   {
     id: "day7-missed-call",
@@ -129,7 +129,7 @@ export const SMS_DRIP_STEPS: readonly SmsDripStep[] = [
     offsetDays: 7,
     label: "Day 7 Missed-call conversion",
     template:
-      "{firstName}, every missed call at {business} is a job walking away. Your page answers 24/7, books the slot, texts you, and keeps your socials posting (1-tap approval). Zero risk: $1 until it books a real job, then $150/mo or $1,500 once. {url}",
+      "{firstName}, every missed call at {business} is a tracked inquiry walking away. Your page answers 24/7, logs callbacks and booked slots, texts you, and keeps your socials posting (1-tap approval). $1 for 14 days, then $150/mo or $1,500 once. {url}",
   },
 ] as const;
 

@@ -19,17 +19,19 @@ test("spintax is deterministic per lead id and varies across leads", () => {
   assert.notEqual(c, d);
 });
 
-test("email 1 has no preview link and uses company subject", () => {
+test("email 1 uses a city subject and includes the personalized preview", () => {
   const { subject, text } = renderEmergencyPlumbingEmail(1, {
     businessName: "Rogue Valley Plumbing",
     firstName: "Mike",
+    city: "Medford",
     previewUrl: url,
     leadId: "lead_1",
   });
-  assert.match(subject, /Rogue Valley Plumbing website/);
-  assert.doesNotMatch(text, /https:\/\//);
-  assert.match(text, /Want me to send the link over\?/);
-  assert.match(text, /missed calls|picks up missed calls|catches missed calls/);
+  assert.match(subject, /Quick preview for Rogue Valley Plumbing in Medford/);
+  assert.match(text, /https:\/\/rankbotapp\.com\/t\/acme-plumbing/);
+  assert.match(text, /40-second walkthrough/);
+  assert.match(text, /\$1 for 2 weeks/);
+  assert.match(text, /Hey Mike,/);
 });
 
 test("email 2 and 3 include preview url and closing subjects", () => {
@@ -40,7 +42,7 @@ test("email 2 and 3 include preview url and closing subjects", () => {
     leadId: "lead_2",
   });
   assert.match(e2.subject, /^re: Rogue Valley Plumbing website$/);
-  assert.match(e2.text, /\$1 for 14 days/);
+  assert.match(e2.text, /\$1 for 2 weeks/);
   assert.ok(e2.text.includes(url));
 
   const e3 = renderEmergencyPlumbingEmail(3, {
@@ -54,14 +56,16 @@ test("email 2 and 3 include preview url and closing subjects", () => {
   assert.ok(e3.text.includes(url));
 });
 
-test("SMS matches Eric hook with preview url", () => {
+test("SMS matches the proof-first offer without a raw URL", () => {
   const sms = renderEmergencyPlumbingSms({
     businessName: "Rogue Valley Plumbing",
     firstName: "Mike",
+    city: "Medford",
     previewUrl: url,
     leadId: "lead_sms",
   });
-  assert.match(sms, /Eric here/);
-  assert.match(sms, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.ok(sms.length <= 160, `SMS must fit one GSM segment (${sms.length})`);
+  assert.match(sms, /Mike/);
+  assert.match(sms, /\$1 for 2 weeks or until it proves itself/);
+  assert.match(sms, /Medford plumbing shops/);
+  assert.doesNotMatch(sms, /https:\/\//);
 });
