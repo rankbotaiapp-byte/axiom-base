@@ -155,12 +155,7 @@ export type Appointment = {
   paymentRef: string | null;
   dispatchedAt?: string | null;
   etaMinutes?: number | null;
-  attributionJson?: {
-    post_id: string;
-    tile_id: string;
-    utm_campaign: string;
-    service_id: string;
-  };
+  attributionJson?: import("./booking-attribution").BookingAttributionJson;
 };
 
 export type ShopEventType =

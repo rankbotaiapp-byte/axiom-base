@@ -323,6 +323,30 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     }
 
     // STOP / bounce / complaint can land between queueing and release.
+    const appOrigin = (env("NEXT_PUBLIC_APP_URL") || "http://127.0.0.1:3000").replace(/\/$/, "");
+    const { assertSmokeTestMayDispatch } = await import("./smoke-test-cohort.server");
+    const smokeGate = await assertSmokeTestMayDispatch(db, row.lead_slug, appOrigin);
+    if (!smokeGate.ok) {
+      await db`
+        update outreach_queue
+        set status = 'draft', detail = ${smokeGate.reason.slice(0, 200)}
+        where id = ${row.id} and status in ('pending', 'rate_limited')
+      `;
+      tallies.failed += 1;
+      continue;
+    }
+
+    const { assertOutreachDistributionMayDispatch } = await import("./distribution-outreach-gate.server");
+    const distGate = await assertOutreachDistributionMayDispatch(db, row.id, channel);
+    if (!distGate.ok) {
+      await db`
+        update outreach_queue
+        set status = 'draft', approval_state = 'draft', detail = ${distGate.reason.slice(0, 200)}
+        where id = ${row.id} and status in ('pending', 'rate_limited')
+      `;
+      continue;
+    }
+
     if (await destinationSuppressed(db, { leadSlug: row.lead_slug, phone: row.phone, email: row.email })) {
       await db`
         update outreach_queue
@@ -357,32 +381,41 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
           if (!body.trim() && plumbingNiche) {
             const { resolvePublicAppOrigin } = await import("./public-app-url");
             const { tenantPreviewUrl } = await import("./preview-link");
+            const { loadPreloadedLeadOutreachEnrichment } = await import("./preloaded-lead-outreach.server");
             const { renderEmergencyPlumbingEmail, renderEmergencyPlumbingSms } = await import(
               "./emergency-plumbing-outreach"
             );
+            const enrich = row.lead_slug
+              ? await loadPreloadedLeadOutreachEnrichment(db, row.lead_slug)
+              : null;
             const origin = resolvePublicAppOrigin(env("NEXT_PUBLIC_APP_URL") || "");
             const preview =
               tenantPreviewUrl(origin, {
                 businessName: row.business_name,
                 tradeType: "plumbing",
                 leadSlug: row.lead_slug,
-                county: "",
+                county: enrich?.county ?? "",
+                city: enrich?.city ?? "",
               }) || "";
             const touch = (row.touch_step === 3 ? 3 : row.touch_step === 2 ? 2 : 1) as 1 | 2 | 3;
             const leadId = row.lead_slug || row.business_name;
+            const personalize = {
+              businessName: row.business_name,
+              firstName: enrich?.contactName,
+              city: enrich?.city,
+              previewUrl: preview,
+              leadId,
+              leadSlug: row.lead_slug,
+              reviewScore: enrich?.reviewScore ?? null,
+              reviewCount: enrich?.reviewCount ?? null,
+              hasWebsite: enrich?.hasWebsite ?? null,
+              website: enrich?.website ?? "",
+            };
             if (channel === "sms") {
-              body = renderEmergencyPlumbingSms({
-                businessName: row.business_name,
-                previewUrl: preview,
-                leadId,
-              });
+              body = renderEmergencyPlumbingSms(personalize);
               subject = "";
             } else {
-              const mail = renderEmergencyPlumbingEmail(touch, {
-                businessName: row.business_name,
-                previewUrl: preview,
-                leadId,
-              });
+              const mail = renderEmergencyPlumbingEmail(touch, personalize);
               subject = mail.subject;
               body = mail.text;
             }

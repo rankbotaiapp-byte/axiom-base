@@ -20,6 +20,10 @@ export type StorefrontAttribution = {
   postId: string;
   service: string;
   bookHref: string;
+  tenantSlug: string;
+  situationTag: string;
+  channel: string;
+  campaignId: string;
 };
 
 export const STOREFRONT_ATTRIBUTION_KEYS = [
@@ -31,6 +35,11 @@ export const STOREFRONT_ATTRIBUTION_KEYS = [
   "post_id",
   "service",
   "book",
+  "tenant_slug",
+  "situation_tag",
+  "situation",
+  "channel",
+  "campaign_id",
 ] as const;
 
 export function parseStorefrontAttribution(
@@ -38,6 +47,9 @@ export function parseStorefrontAttribution(
   slug: string,
 ): StorefrontAttribution {
   const first = (key: string) => CLIP(Array.isArray(source[key]) ? source[key]?.[0] : source[key], 120);
+  const tenantSlug = first("tenant_slug") || slug;
+  const situationTag = first("situation_tag") || first("situation");
+  const campaignId = first("campaign_id") || first("utm_campaign");
   return {
     utmSource: first("utm_source"),
     utmMedium: first("utm_medium"),
@@ -47,6 +59,10 @@ export function parseStorefrontAttribution(
     postId: first("post_id"),
     service: first("service"),
     bookHref: resolveCollageBookHref(slug, first("book") || null),
+    tenantSlug,
+    situationTag,
+    channel: first("channel"),
+    campaignId,
   };
 }
 
@@ -58,7 +74,11 @@ export function storefrontAttributionIsEmpty(attr: StorefrontAttribution): boole
     attr.tileId ||
     attr.collageHash ||
     attr.postId ||
-    attr.service
+    attr.service ||
+    attr.tenantSlug ||
+    attr.situationTag ||
+    attr.channel ||
+    attr.campaignId
   );
 }
 
@@ -73,6 +93,10 @@ export function storefrontAttributionToIntakeAnswers(attr: StorefrontAttribution
   if (attr.postId) out.post_id = attr.postId;
   if (attr.service) out.service = attr.service;
   if (attr.bookHref) out.funnel_book_href = attr.bookHref;
+  if (attr.tenantSlug) out.tenant_slug = attr.tenantSlug;
+  if (attr.situationTag) out.situation_tag = attr.situationTag;
+  if (attr.channel) out.channel = attr.channel;
+  if (attr.campaignId) out.campaign_id = attr.campaignId;
   return out;
 }
 
@@ -100,6 +124,10 @@ export function buildMicroCommitAttributionAnswers(body: MicroCommitAttributionB
     postId: body.post_id ?? attributionFromBody.post_id ?? "",
     service: body.service ?? attributionFromBody.service ?? "",
     bookHref: attributionFromBody.funnel_book_href ?? "",
+    tenantSlug: attributionFromBody.tenant_slug ?? "",
+    situationTag: attributionFromBody.situation_tag ?? "",
+    channel: attributionFromBody.channel ?? "",
+    campaignId: attributionFromBody.campaign_id ?? "",
   });
   const serviceId = (body.serviceId ?? attributionFromBody.service_id ?? "").trim().slice(0, 80);
   if (serviceId) attributionAnswers.service_id = serviceId;
@@ -114,6 +142,10 @@ export type PublishAttributionInput = {
   collageHash?: string;
   postId?: string;
   service?: string;
+  tenantSlug?: string;
+  situationTag?: string;
+  channel?: string;
+  campaignId?: string;
 };
 
 /** Append tracking query params to a tenant storefront or book URL without dropping existing params. */
@@ -135,6 +167,10 @@ export function appendPublishAttributionToUrl(pathOrUrl: string, input: PublishA
   set("collage_hash", input.collageHash);
   set("post_id", input.postId);
   set("service", input.service);
+  set("tenant_slug", input.tenantSlug);
+  set("situation_tag", input.situationTag);
+  set("channel", input.channel);
+  set("campaign_id", input.campaignId);
   return absolute ? url.toString() : `${url.pathname}${url.search}`;
 }
 

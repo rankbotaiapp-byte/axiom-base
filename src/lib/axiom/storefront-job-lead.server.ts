@@ -147,9 +147,11 @@ export async function createJobLeadDepositHold(input: {
   const leadAttr = bookingAttributionFromAnswers(leadAnswers);
   const { resolveShopBookingEmployee } = await import("./employee-desk.server");
   const desk = await resolveShopBookingEmployee(shop.id, jobMeta.preferred_employee_id, leadAttr.service_id);
-  const attributionJson = bookingAttributionToSqlJson(
-    finalizeBookingAttribution(leadAnswers, desk?.serviceId || leadAttr.service_id),
-  );
+  const finalized = finalizeBookingAttribution(leadAnswers, desk?.serviceId || leadAttr.service_id);
+  const attributionJson = bookingAttributionToSqlJson({
+    ...finalized,
+    tenant_slug: finalized.tenant_slug || input.slug,
+  });
   const appointmentId = newId("apt");
   const depositCents = JOB_LEAD_DEPOSIT_HOLD_CENTS;
   const origin = (input.origin || requestOrigin()).replace(/\/$/, "");
@@ -168,6 +170,10 @@ export async function createJobLeadDepositHold(input: {
       shopSlug: input.slug,
       successUrl,
       cancelUrl,
+      tenantSlug: finalized.tenant_slug || input.slug,
+      situationTag: finalized.situation_tag,
+      channel: finalized.channel,
+      campaignId: finalized.campaign_id || finalized.utm_campaign,
     });
   } catch {
     return { ok: true, available: false, reason: "stripe_hold_unavailable" };

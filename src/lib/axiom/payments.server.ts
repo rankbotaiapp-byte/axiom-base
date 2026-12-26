@@ -542,6 +542,10 @@ export async function createConnectDepositHoldCheckout(opts: {
   shopSlug: string;
   successUrl: string;
   cancelUrl: string;
+  tenantSlug?: string;
+  situationTag?: string;
+  channel?: string;
+  campaignId?: string;
 }) {
   const feeCents = resolveApplicationFee(opts.amountCents, opts.feeCents);
   const params = buildDepositHoldCheckoutParams({ ...opts, feeCents });
@@ -603,6 +607,10 @@ export async function createTerritoryCheckout(opts: {
   publishAfter?: boolean;
   leadId?: string;
   showcaseThemeId?: string;
+  tenantSlug?: string;
+  situationTag?: string;
+  channel?: string;
+  campaignId?: string;
 }) {
   const { clampNamedPriceCents, STANDARD_MONTHLY_CENTS, FOUNDER_LIFETIME_CENTS, NAME_YOUR_PRICE_MIN_CENTS, UNLOCK_TRIAL_DAYS } =
     await import(
@@ -631,6 +639,10 @@ export async function createTerritoryCheckout(opts: {
   if (opts.leadId) params.set("metadata[lead_id]", opts.leadId.slice(0, 80));
   if (opts.publishAfter) params.set("metadata[publish_after]", "1");
   if (opts.showcaseThemeId) params.set("metadata[showcase_theme_id]", opts.showcaseThemeId.slice(0, 32));
+  if (opts.tenantSlug) params.set("metadata[tenant_slug]", opts.tenantSlug.slice(0, 80));
+  if (opts.situationTag) params.set("metadata[situation_tag]", opts.situationTag.slice(0, 80));
+  if (opts.channel) params.set("metadata[channel]", opts.channel.slice(0, 40));
+  if (opts.campaignId) params.set("metadata[campaign_id]", opts.campaignId.slice(0, 80));
 
   if (opts.cadence === "once") {
     const amount = opts.amountCents > 0 ? opts.amountCents : FOUNDER_LIFETIME_CENTS;
@@ -939,14 +951,42 @@ async function recordDepositHoldAuthorized(session: StripeObject) {
   if (!appointmentId || !shopId || !sessionId) throw new Error("Deposit hold is missing booking details");
 
   const sql = await getSql();
-  await sql`
-    update appointments
-    set payment_ref = ${sessionId},
-        payment_status = 'processing',
-        status = 'pending'
-    where id = ${appointmentId} and shop_id = ${shopId}
-      and payment_status is distinct from 'paid'
-  `;
+  const { parseBookingAttributionJson, mergeDistributionAttribution, bookingAttributionToSqlJson } =
+    await import("./booking-attribution.ts");
+  const existing = await sql<{ attribution_json: unknown }>`
+    select attribution_json from appointments where id = ${appointmentId} and shop_id = ${shopId} limit 1
+  `.catch(() => [] as { attribution_json: unknown }[]);
+  const merged = mergeDistributionAttribution(parseBookingAttributionJson(existing[0]?.attribution_json), {
+    tenant_slug: meta.tenant_slug || meta.shop_slug || "",
+    situation_tag: meta.situation_tag || "",
+    channel: meta.channel || "",
+    campaign_id: meta.campaign_id || "",
+  });
+  const attributionPatch =
+    merged.tenant_slug || merged.situation_tag || merged.channel || merged.campaign_id
+      ? bookingAttributionToSqlJson(merged)
+      : null;
+
+  if (attributionPatch) {
+    await sql`
+      update appointments
+      set payment_ref = ${sessionId},
+          payment_status = 'processing',
+          status = 'pending',
+          attribution_json = ${attributionPatch}::jsonb
+      where id = ${appointmentId} and shop_id = ${shopId}
+        and payment_status is distinct from 'paid'
+    `;
+  } else {
+    await sql`
+      update appointments
+      set payment_ref = ${sessionId},
+          payment_status = 'processing',
+          status = 'pending'
+      where id = ${appointmentId} and shop_id = ${shopId}
+        and payment_status is distinct from 'paid'
+    `;
+  }
   return { appointmentId, shopId, sessionId };
 }
 

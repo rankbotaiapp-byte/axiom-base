@@ -903,10 +903,15 @@ export async function publishQueuedSocialPosts(limit = 12): Promise<{
     if (!socialLivePublishAllowed(socialMode, await readOutboundEngineArmed(sql))) {
       return { published: 0, failed: 0, deliveries: 0 };
     }
-    rows = await sql<PostRow>`
-      select id, shop_id, asset_id, caption, channels, status, delivered, scheduled_for
+    rows = await sql<PostRow & { approval_state?: string; media_qa_passed?: boolean }>`
+      select id, shop_id, asset_id, caption, channels, status, delivered, scheduled_for,
+             approval_state, media_qa_passed, ad_spend_cap_cents
       from shop_social_posts
       where status in ('queued', 'approved')
+        and (
+          coalesce(approval_state, 'approved') in ('approved', 'published')
+          or (approval_state = 'draft' and media_qa_passed = true and status = 'approved')
+        )
       order by created_at asc
       limit ${limit}
     `;
@@ -929,7 +934,23 @@ export async function publishQueuedSocialPosts(limit = 12): Promise<{
   let published = 0;
   let failed = 0;
   let deliveries = 0;
+  const { evaluatePublishingApprovalGate, inferApprovalStateFromLegacyStatus, isApprovalState, socialPostChannelKind } =
+    await import("./publishing-approval-gate.ts");
   for (const row of rows) {
+    const rowMeta = row as PostRow & { approval_state?: string; media_qa_passed?: boolean; ad_spend_cap_cents?: number };
+    const approvalState = isApprovalState(String(rowMeta.approval_state ?? ""))
+      ? (rowMeta.approval_state as import("./publishing-approval-gate").ApprovalState)
+      : inferApprovalStateFromLegacyStatus(row.status);
+    const gate = evaluatePublishingApprovalGate({
+      approvalState,
+      mediaQaPassed: Boolean(rowMeta.media_qa_passed),
+      channelKind: socialPostChannelKind(row.channels || "[]"),
+      ownerApproved: approvalState === "approved",
+      adSpendCapCents: Number(rowMeta.ad_spend_cap_cents) || 0,
+      plannedSpendCents: Number(rowMeta.ad_spend_cap_cents) || 0,
+    });
+    if (!gate.ok) continue;
+
     const result = await publishSocialPostForShop({
       shopId: row.shop_id,
       postId: row.id,

@@ -115,6 +115,7 @@ import {
   type StorefrontAttribution,
 } from "@/lib/axiom/storefront-attribution";
 import { sendStorefrontPulse } from "@/lib/axiom/storefront-pulse.client";
+import type { SituationCreativePack } from "@/lib/axiom/situation-creative-router";
 
 type StorefrontRendererProps = {
   config: TenantStorefrontConfig;
@@ -131,6 +132,7 @@ type StorefrontRendererProps = {
   teamPortfolio?: PortfolioItem[];
   /** Collage / social UTM payload from `searchParams` on `/t/[slug]`. */
   funnelAttribution?: StorefrontAttribution | null;
+  situationCreative?: SituationCreativePack | null;
 };
 
 type DrawerRequest = {
@@ -154,6 +156,7 @@ export function StorefrontRenderer({
   teamEmployees = [],
   teamPortfolio = [],
   funnelAttribution = null,
+  situationCreative = null,
 }: StorefrontRendererProps) {
   const attribution = useMemo(
     () =>
@@ -166,9 +169,15 @@ export function StorefrontRenderer({
         postId: "",
         service: "",
         bookHref: "",
+        tenantSlug: "",
+        situationTag: "",
+        channel: "",
+        campaignId: "",
       },
     [funnelAttribution],
   );
+  const heroHeadline = situationCreative?.headline || config.hero.headline;
+  const heroSubhead = situationCreative?.subhead || config.hero.subheadline;
   const attributionAnswers = useMemo(
     () => (storefrontAttributionIsEmpty(attribution) ? {} : storefrontAttributionToIntakeAnswers(attribution)),
     [attribution],
@@ -509,8 +518,8 @@ export function StorefrontRenderer({
               : config.hero.media.videoUrl || electricalDefaultHeroMedia().videoUrl,
             poster: ownerHero || config.hero.media.posterUrl || electricalDefaultHeroMedia().posterUrl,
             tagline: config.hero.eyebrow || electricianHeroDefaults.tagline,
-            headline: config.hero.headline,
-            subhead: config.hero.subheadline,
+            headline: heroHeadline,
+            subhead: heroSubhead,
             businessName: config.businessName,
             phone: conversion.displayPhone,
             nameplateText: electricalNameplateCopy(config.businessName, conversion.displayPhone),
@@ -537,8 +546,8 @@ export function StorefrontRenderer({
                 nicheDefaultHeroConfig("plumbing").posterUrl ||
                 plumbingHeroDefaults.poster,
               tagline: config.hero.eyebrow || plumbingHeroDefaults.tagline,
-              headline: config.hero.headline,
-              subhead: config.hero.subheadline,
+              headline: heroHeadline,
+              subhead: heroSubhead,
               primaryCta: { label: conversion.emergencyCtaLabel || plumbingHeroDefaults.primaryCta!.label },
               secondaryCta: { label: config.hero.primaryCtaLabel || plumbingHeroDefaults.secondaryCta!.label, href: "#book" },
               businessName: config.businessName,

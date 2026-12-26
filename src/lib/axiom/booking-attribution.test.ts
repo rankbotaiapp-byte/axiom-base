@@ -19,6 +19,18 @@ test("bookingAttributionFromAnswers captures funnel keys", () => {
   assert.equal(bookingAttributionHasData(attr), true);
 });
 
+test("bookingAttributionFromAnswers captures distribution funnel keys", () => {
+  const attr = bookingAttributionFromAnswers({
+    tenant_slug: "stedfast-plumbing-drain",
+    situation_tag: "weather_freeze",
+    channel: "organic_social",
+    campaign_id: "freeze_jan",
+  });
+  assert.equal(attr.tenant_slug, "stedfast-plumbing-drain");
+  assert.equal(attr.situation_tag, "weather_freeze");
+  assert.equal(attr.campaign_id, "freeze_jan");
+});
+
 test("finalizeBookingAttribution prefers resolved desk service id", () => {
   const merged = finalizeBookingAttribution({ post_id: "soc_2", service_id: "svc_hint" }, "svc_booked");
   assert.equal(merged.service_id, "svc_booked");

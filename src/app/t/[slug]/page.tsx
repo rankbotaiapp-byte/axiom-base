@@ -304,6 +304,31 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
         : config;
     const team = await loadShopEmployeesForPublic(slug);
     const funnelAttribution = parseStorefrontAttribution(query, slug);
+    let situationCreative: import("@/lib/axiom/situation-creative-router").SituationCreativePack | null = null;
+    try {
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      const { loadStorefrontSituationBundle } = await import("@/lib/axiom/situation-creative-router.server");
+      const qFlat = Object.fromEntries(
+        Object.entries(query).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+      ) as Record<string, string | undefined>;
+      const bundle = await loadStorefrontSituationBundle({
+        sql,
+        shopId: config.tenantId,
+        slug,
+        tradeNiche: proofNicheKey || niche || config.slug,
+        zipCode: config.conversion?.serviceCities?.[0] ?? "",
+        query: qFlat,
+      });
+      situationCreative = bundle.creative;
+      if (!funnelAttribution.situationTag) funnelAttribution.situationTag = bundle.creative.situationTag;
+      if (!funnelAttribution.tenantSlug) funnelAttribution.tenantSlug = slug;
+      if (!funnelAttribution.campaignId) {
+        funnelAttribution.campaignId = `situation_${bundle.creative.situationTag}`;
+      }
+    } catch {
+      situationCreative = null;
+    }
     return (
       <>
         <StorefrontCriticalHero config={renderConfig} proofHeroUrl={proofSlots?.heroUrl} />
@@ -318,6 +343,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           teamEmployees={team.employees}
           teamPortfolio={team.portfolio}
           funnelAttribution={funnelAttribution}
+          situationCreative={situationCreative}
         />
       </>
     );
