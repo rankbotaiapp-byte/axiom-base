@@ -3,7 +3,8 @@
  */
 
 import type { ServiceItem } from "@/lib/schemas/tenant";
-import { resolveCollageBookHref, tileFromSheet } from "./collage-studio.ts";
+import type { SheetTileCategory } from "../../config/niche-sheets.ts";
+import { collageServiceHintFromTile, resolveCollageBookHref, tileFromSheet } from "./collage-studio.ts";
 
 const CLIP = (value: unknown, max: number): string =>
   String(value ?? "")
@@ -75,6 +76,36 @@ export function storefrontAttributionToIntakeAnswers(attr: StorefrontAttribution
   return out;
 }
 
+export type MicroCommitAttributionBody = {
+  attribution?: Record<string, string>;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  tile_id?: string;
+  collage_hash?: string;
+  post_id?: string;
+  service?: string;
+  serviceId?: string;
+};
+
+/** Same merge rules as POST /api/leads/micro-commit (pure, testable). */
+export function buildMicroCommitAttributionAnswers(body: MicroCommitAttributionBody): Record<string, string> {
+  const attributionFromBody = body.attribution ?? {};
+  const attributionAnswers = storefrontAttributionToIntakeAnswers({
+    utmSource: body.utm_source ?? attributionFromBody.utm_source ?? "",
+    utmMedium: body.utm_medium ?? attributionFromBody.utm_medium ?? "",
+    utmCampaign: body.utm_campaign ?? attributionFromBody.utm_campaign ?? "",
+    tileId: body.tile_id ?? attributionFromBody.tile_id ?? "",
+    collageHash: body.collage_hash ?? attributionFromBody.collage_hash ?? "",
+    postId: body.post_id ?? attributionFromBody.post_id ?? "",
+    service: body.service ?? attributionFromBody.service ?? "",
+    bookHref: attributionFromBody.funnel_book_href ?? "",
+  });
+  const serviceId = (body.serviceId ?? attributionFromBody.service_id ?? "").trim().slice(0, 80);
+  if (serviceId) attributionAnswers.service_id = serviceId;
+  return attributionAnswers;
+}
+
 export type PublishAttributionInput = {
   utmSource?: string;
   utmMedium?: string;
@@ -117,11 +148,41 @@ function serviceMatchesHint(service: ServiceItem, hint: string): boolean {
   return false;
 }
 
+const TILE_CATEGORY_HINTS: Partial<Record<SheetTileCategory, string[]>> = {
+  emergency: ["emergency", "dispatch", "urgent"],
+  maintenance: ["maintenance", "drain", "water heater", "repair"],
+  seasonal: ["seasonal", "winter", "freeze", "pipe"],
+  diagnostic: ["diagnostic", "inspection", "troubleshoot"],
+  before_after: ["remodel", "installation", "replace"],
+  equipment: ["water heater", "panel", "furnace", "unit"],
+  booking: ["book", "schedule", "service call"],
+};
+
 function tileCategoryHint(tileId: string, utmCampaign: string): string {
   if (!tileId) return "";
   const sheetId = utmCampaign || tileId.split("_")[0] || "";
-  const tile = tileFromSheet(sheetId, tileId);
-  return tile?.category?.replace(/_/g, " ") ?? "";
+  return collageServiceHintFromTile(sheetId, tileId);
+}
+
+function serviceHintsFromAttribution(
+  attr: Pick<StorefrontAttribution, "service" | "tileId" | "utmCampaign">,
+): string[] {
+  const hints: string[] = [];
+  const direct = attr.service.trim();
+  if (direct) hints.push(direct);
+  const fromTile = tileCategoryHint(attr.tileId, attr.utmCampaign);
+  if (fromTile) hints.push(fromTile);
+  if (attr.tileId) {
+    const sheetId = attr.utmCampaign || attr.tileId.split("_")[0] || "";
+    const tile = tileFromSheet(sheetId, attr.tileId);
+    if (tile?.category) {
+      for (const alias of TILE_CATEGORY_HINTS[tile.category] ?? []) {
+        hints.push(alias);
+      }
+      hints.push(tile.category.replace(/_/g, " "));
+    }
+  }
+  return [...new Set(hints.map((h) => h.trim()).filter(Boolean))];
 }
 
 /** Pick a service chip id from `service` query or collage tile category. */
@@ -129,15 +190,17 @@ export function resolveServiceIdFromAttribution(
   services: ServiceItem[],
   attr: Pick<StorefrontAttribution, "service" | "tileId" | "utmCampaign">,
 ): string | null {
-  const hint = attr.service || tileCategoryHint(attr.tileId, attr.utmCampaign);
-  if (!hint) return null;
-  const emergency = /emergency|urgent|asap|24/i.test(hint);
-  if (emergency) {
-    const emergencySvc = services.find((row) => row.isEmergencyEligible);
-    if (emergencySvc) return emergencySvc.id;
-  }
-  for (const service of services) {
-    if (serviceMatchesHint(service, hint)) return service.id;
+  const hints = serviceHintsFromAttribution(attr);
+  if (hints.length === 0) return null;
+  for (const hint of hints) {
+    const emergency = /emergency|urgent|asap|24/i.test(hint);
+    if (emergency) {
+      const emergencySvc = services.find((row) => row.isEmergencyEligible);
+      if (emergencySvc) return emergencySvc.id;
+    }
+    for (const service of services) {
+      if (serviceMatchesHint(service, hint)) return service.id;
+    }
   }
   return null;
 }

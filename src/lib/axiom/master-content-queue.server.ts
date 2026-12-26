@@ -1,7 +1,7 @@
 import { sheetTileById, sheetTileUrl, sheetsForNiche } from "@/config/niche-sheets";
 import type { Sql } from "@/lib/db";
 import { connectedZernioChannels } from "@/lib/zernio";
-import { collageFunnelUrl, tenantBookingPath } from "./collage-studio";
+import { collageFunnelUrl, collageServiceHintFromTile, tenantBookingPath } from "./collage-studio";
 import { redactSecrets } from "./master-copilot";
 import { shopMediaPath } from "./media-slots";
 import { isOwnerProofAsset, masterProofImageUrl } from "./proof-asset-url";
@@ -73,10 +73,14 @@ function contentItem(row: ContentRow, origin: string, zernio?: Set<string>) {
   const tilePath = tile ? sheetTileUrl(tile.tile, tile.sheet.niche) : "";
   const imageUrl = row.asset_id ? image : tilePath;
   const validSlug = /^[a-z0-9][a-z0-9_-]*$/i.test(slug);
+  const sheetId = row.collage_sheet_id || tile?.sheet.id || "";
   const ctaUrl = validSlug ? collageFunnelUrl(origin, {
     target: { kind: "tenant", slug, label: slug },
-    sheetId: row.collage_sheet_id || tile?.sheet.id || "",
-    tileId, postHash: row.source_video_hash, bookPath: tenantBookingPath(slug),
+    sheetId,
+    tileId,
+    postHash: row.source_video_hash,
+    bookPath: tenantBookingPath(slug),
+    service: collageServiceHintFromTile(sheetId, tileId),
   }) : null;
   // Never turn an arbitrary caption URL into a clickable master link.
   const links = row.caption.match(/https?:\/\/[^\s<>"']+/gi) ?? [];

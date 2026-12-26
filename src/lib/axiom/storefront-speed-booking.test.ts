@@ -9,6 +9,7 @@ import {
   parseJobLeadMeta,
   contractorNewJobSms,
 } from "./storefront-job-lead.ts";
+import { buildMicroCommitAttributionAnswers } from "./storefront-attribution.ts";
 import { photoTriagePublicJson } from "./photo-triage.ts";
 import { offlinePhotoTriage } from "./photo-triage.ts";
 
@@ -30,8 +31,35 @@ test("step 1 micro-commit persists pending_slot before step 2", () => {
   const microRoute = readFileSync(join(root, "../../app/api/leads/micro-commit/route.ts"), "utf8");
   assert.match(microRoute, /persistMicroCommitStep1/);
   assert.match(microRoute, /pending_slot/);
-  assert.match(microRoute, /storefrontAttributionToIntakeAnswers/);
   assert.match(microRoute, /attributionAnswers/);
+  assert.match(microRoute, /buildMicroCommitAttributionAnswers/);
+  assert.match(microRoute, /post_id/);
+  assert.match(microRoute, /serviceId/);
+});
+
+test("speed-booking step 1 merges collage post attribution into contact_meta answers", () => {
+  const attribution = buildMicroCommitAttributionAnswers({
+    attribution: {
+      utm_source: "collage_autopilot",
+      utm_medium: "social",
+      utm_campaign: "plumbing2",
+      tile_id: "plumbing2_r0_c2",
+      collage_hash: "hash_xyz",
+      post_id: "soc_1",
+      service: "drain",
+    },
+    serviceId: "drain",
+  });
+  const answers = mergeJobLeadAnswers(attribution, {
+    job_lead_status: "pending_slot",
+    issue_summary: "Leak",
+    zip_or_city: "Medford",
+    claim_token: "job_1",
+    claim_deadline_iso: "2026-12-04T12:00:00.000Z",
+  });
+  assert.equal(answers.post_id, "soc_1");
+  assert.equal(answers.service_id, "drain");
+  assert.equal(answers.tile_id, "plumbing2_r0_c2");
 });
 
 test("owner replying 1 marks ACCEPTED path is wired in Twilio inbound", () => {

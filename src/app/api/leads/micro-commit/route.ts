@@ -23,6 +23,7 @@ const BodySchema = z.object({
   collage_hash: z.string().max(120).optional(),
   post_id: z.string().max(80).optional(),
   service: z.string().max(80).optional(),
+  serviceId: z.string().max(80).optional(),
 });
 
 export async function POST(request: Request) {
@@ -59,18 +60,8 @@ export async function POST(request: Request) {
       fireContractorJobLeadSms,
     } = await import("@/lib/axiom/storefront-job-lead.server");
     const shop = await resolveShopIdBySlug(body.slug);
-    const { storefrontAttributionToIntakeAnswers } = await import("@/lib/axiom/storefront-attribution");
-    const attributionFromBody = body.attribution ?? {};
-    const attributionAnswers = storefrontAttributionToIntakeAnswers({
-      utmSource: body.utm_source ?? attributionFromBody.utm_source ?? "",
-      utmMedium: body.utm_medium ?? attributionFromBody.utm_medium ?? "",
-      utmCampaign: body.utm_campaign ?? attributionFromBody.utm_campaign ?? "",
-      tileId: body.tile_id ?? attributionFromBody.tile_id ?? "",
-      collageHash: body.collage_hash ?? attributionFromBody.collage_hash ?? "",
-      postId: body.post_id ?? attributionFromBody.post_id ?? "",
-      service: body.service ?? attributionFromBody.service ?? "",
-      bookHref: attributionFromBody.funnel_book_href ?? "",
-    });
+    const { buildMicroCommitAttributionAnswers } = await import("@/lib/axiom/storefront-attribution");
+    const attributionAnswers = buildMicroCommitAttributionAnswers(body);
     const stored = await persistMicroCommitStep1({
       shopId: shop?.id ?? null,
       slug: body.slug,

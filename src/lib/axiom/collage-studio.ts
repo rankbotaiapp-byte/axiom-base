@@ -190,18 +190,17 @@ export function collageAttributionToIntakeAnswers(attribution: {
   service?: string;
   bookHref: string;
 }): Record<string, string> {
-  const out: Record<string, string> = {
-    utm_source: attribution.utmSource,
-    utm_medium: attribution.utmMedium,
-    utm_campaign: attribution.utmCampaign,
-    tile_id: attribution.tileId,
-    collage_hash: attribution.collageHash,
-    funnel_book_href: attribution.bookHref,
-  };
+  const out: Record<string, string> = {};
+  if (attribution.utmSource) out.utm_source = attribution.utmSource;
+  if (attribution.utmMedium) out.utm_medium = attribution.utmMedium;
+  if (attribution.utmCampaign) out.utm_campaign = attribution.utmCampaign;
+  if (attribution.tileId) out.tile_id = attribution.tileId;
+  if (attribution.collageHash) out.collage_hash = attribution.collageHash;
   const postId = (attribution.postId ?? "").trim();
   const service = (attribution.service ?? "").trim();
   if (postId) out.post_id = postId;
   if (service) out.service = service;
+  if (attribution.bookHref) out.funnel_book_href = attribution.bookHref;
   return out;
 }
 
@@ -231,6 +230,20 @@ export function linkSafeSocialCaption(body: string, link: string, max = FUNNEL_C
 
 export function appendFunnelLinkToCaption(caption: string, funnelUrl: string): string {
   return linkSafeSocialCaption(caption, funnelUrl, FUNNEL_CAPTION_MAX_CHARS);
+}
+
+/** Map collage tile copy → `?service=` hint for storefront booking pre-select. */
+export function collageServiceHintFromTile(sheetId: string, tileId: string): string {
+  if (!tileId) return "";
+  const resolvedSheet = sheetId || tileId.split("_")[0] || "";
+  const sheet = ALL_SHEETS.find((row) => row.id === resolvedSheet);
+  const found = sheet?.tiles.find((cell) => cell.id === tileId);
+  if (!found) return tileFromSheet(resolvedSheet, tileId)?.category.replace(/_/g, " ") ?? "";
+  const headline = found.defaultHeadline.trim();
+  if (headline.length >= 4) return headline.toLowerCase().replace(/\s+/g, " ").slice(0, 80);
+  const prompt = found.promptContext.trim();
+  if (prompt.length >= 4) return prompt.split(/[.—]/)[0]?.trim().toLowerCase().slice(0, 80) ?? "";
+  return found.category.replace(/_/g, " ");
 }
 
 export function tileFromSheet(sheetId: string, tileId: string): CollageStudioTile | null {

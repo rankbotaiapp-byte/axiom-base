@@ -38,6 +38,17 @@ test("linkSafeSocialCaption preserves collage_hash query when caption is long", 
   assert.ok(!out.includes("541-555-0199"));
 });
 
+test("linkSafeSocialCaption keeps service and post_id query params when trimming", () => {
+  const funnel =
+    "https://www.rankbotapp.com/t/miller-plumbing?utm_source=collage_autopilot&utm_medium=social&utm_campaign=plumbing2&tile_id=plumbing2_r0_c2&collage_hash=hash_abc1234567890&service=drain-cleaning&post_id=soc_post_88";
+  const body = `${"Proof line with extra detail for the feed. ".repeat(14)}Call 541-555-0111.`;
+  const out = linkSafeSocialCaption(body, funnel, 420);
+  assert.ok(out.length <= 420);
+  assert.match(out, /service=drain-cleaning/);
+  assert.match(out, /post_id=soc_post_88/);
+  assert.match(out, /collage_hash=hash_abc1234567890/);
+});
+
 test("appendFunnelLinkToCaption delegates to link-safe trimmer", () => {
   const funnel =
     "https://example.com/t/x?utm_source=collage_autopilot&collage_hash=abc1234567890";

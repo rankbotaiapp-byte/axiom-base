@@ -8,6 +8,7 @@ import { axiomBrandFunnelUrl } from "./axiom-brand-autopilot.ts";
 import {
   appendFunnelLinkToCaption,
   collageFunnelUrl,
+  collageServiceHintFromTile,
   collagePostHash,
   collageSheetsInLibrary,
   type CollageFunnelTarget,
@@ -295,12 +296,15 @@ export async function assignCollageAutopilot(input: {
         postDateLocal: post.postDateLocal,
         theme: post.seasonalTheme,
       });
+    const sheetId = post.sheetId || input.sheetId || "sheet";
+    const tileId = post.tileId || input.tileId || hash.slice(0, 8);
     const funnel = collageFunnelUrl(origin, {
       target: input.target,
-      tileId: post.tileId || input.tileId || hash.slice(0, 8),
-      sheetId: post.sheetId || input.sheetId || "sheet",
+      tileId,
+      sheetId,
       postHash: hash,
       bookPath,
+      service: collageServiceHintFromTile(sheetId, tileId),
     });
     const id = await insertCollagePost({ shopId: shop.id, token, post: { ...post, sourceVideoHash: hash }, funnelUrl: funnel });
     if (id) postIds.push(id);
