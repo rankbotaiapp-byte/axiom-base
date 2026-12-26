@@ -109,4 +109,9 @@ test("parseJobLeadMeta reads slot_locked and ACCEPTED", () => {
   );
   const jobServer = readFileSync(join(root, "storefront-job-lead.server.ts"), "utf8");
   assert.match(jobServer, /destinationSuppressed/);
+  assert.match(jobServer, /persistDepositAppointmentWithAttribution/);
+  assert.doesNotMatch(
+    jobServer,
+    /createJobLeadDepositHold[\s\S]*insert into appointments[\s\S]*payment_ref, is_simulated\s*\)[\s\S]*\.catch/,
+  );
 });

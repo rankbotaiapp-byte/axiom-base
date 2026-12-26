@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parsePulseKind } from "@/lib/axiom/owner-desk-pulse";
+import { runStorefrontPulseRecord } from "@/lib/axiom/storefront-pulse-handler";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,9 +42,9 @@ export async function POST(request: Request): Promise<Response> {
   }
   const kind = parsePulseKind(parsed.data.kind);
   if (!kind) return NextResponse.json({ ok: false }, { status: 400 });
-  try {
-    const { recordStorefrontPulse } = await import("@/lib/axiom/owner-desk-pulse.server");
-    await recordStorefrontPulse({
+  const { recordStorefrontPulse } = await import("@/lib/axiom/owner-desk-pulse.server");
+  const recorded = await runStorefrontPulseRecord(() =>
+    recordStorefrontPulse({
       slug: parsed.data.slug,
       kind,
       tileId: parsed.data.tileId,
@@ -51,9 +52,17 @@ export async function POST(request: Request): Promise<Response> {
       postId: parsed.data.postId,
       service: parsed.data.service,
       isSimulated: false,
+    }),
+  );
+  if (!recorded.ok) {
+    console.error("[storefront/pulse]", {
+      slug: parsed.data.slug,
+      kind,
+      postId: parsed.data.postId ?? "",
+      tileId: parsed.data.tileId ?? "",
+      error: recorded.detail,
     });
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: false, error: recorded.error }, { status: recorded.httpStatus });
   }
+  return NextResponse.json({ ok: true });
 }

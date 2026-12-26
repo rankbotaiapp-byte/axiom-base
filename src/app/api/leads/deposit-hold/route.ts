@@ -39,8 +39,13 @@ export async function POST(request: Request) {
   });
 
   if (!result.ok) {
-    const status = result.code === "not_found" || result.code === "lead_not_found" ? 404 : 400;
-    return NextResponse.json({ ok: false, error: result.error }, { status });
+    const status =
+      result.code === "not_found" || result.code === "lead_not_found"
+        ? 404
+        : result.code === "appointment_persist_failed"
+          ? 503
+          : 400;
+    return NextResponse.json({ ok: false, error: result.error, code: result.code }, { status });
   }
   if (!result.available) {
     return NextResponse.json({ ok: true, available: false, reason: result.reason });

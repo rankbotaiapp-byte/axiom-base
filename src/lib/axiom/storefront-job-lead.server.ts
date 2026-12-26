@@ -17,6 +17,7 @@ import { destinationSuppressed } from "./outreach-suppression.server";
 import { resolvePublicAppOrigin } from "./public-app-url";
 import { last10Digits } from "./outreach-live-optimizer.ts";
 import { JOB_LEAD_DEPOSIT_HOLD_CENTS } from "@/lib/stripe/deposit-hold";
+import { persistDepositAppointmentWithAttribution } from "./storefront-booking-persist.ts";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
 
@@ -30,7 +31,79 @@ export type JobLeadDepositHoldResult =
       appointmentId: string;
     }
   | { ok: true; available: false; reason: "connect_not_ready" | "stripe_not_configured" | "stripe_hold_unavailable" }
-  | { ok: false; error: string; code: "not_found" | "lead_not_found" };
+  | {
+      ok: false;
+      error: string;
+      code: "not_found" | "lead_not_found" | "appointment_persist_failed";
+    };
+
+async function insertDepositHoldAppointmentRow(
+  sql: Sql,
+  input: {
+    appointmentId: string;
+    shopId: string;
+    desk: { employeeId: string; serviceId: string } | null;
+    customerName: string;
+    customerPhone: string;
+    startsAt: string;
+    depositCents: number;
+    sessionId: string;
+    attributionJson: string;
+  },
+  includeIsSimulated: boolean,
+): Promise<void> {
+  if (input.desk) {
+    if (includeIsSimulated) {
+      await sql`
+        insert into appointments (
+          id, shop_id, employee_id, service_id, customer_name, customer_phone,
+          starts_at, status, payment_status, payment_cents, payment_ref, is_simulated, attribution_json
+        ) values (
+          ${input.appointmentId}, ${input.shopId}, ${input.desk.employeeId}, ${input.desk.serviceId},
+          ${input.customerName}, ${input.customerPhone},
+          ${input.startsAt}, 'pending', 'unpaid', ${input.depositCents}, ${input.sessionId}, false,
+          ${input.attributionJson}::jsonb
+        )
+      `;
+      return;
+    }
+    await sql`
+      insert into appointments (
+        id, shop_id, employee_id, service_id, customer_name, customer_phone,
+        starts_at, status, payment_status, payment_cents, payment_ref, attribution_json
+      ) values (
+        ${input.appointmentId}, ${input.shopId}, ${input.desk.employeeId}, ${input.desk.serviceId},
+        ${input.customerName}, ${input.customerPhone},
+        ${input.startsAt}, 'pending', 'unpaid', ${input.depositCents}, ${input.sessionId},
+        ${input.attributionJson}::jsonb
+      )
+    `;
+    return;
+  }
+  if (includeIsSimulated) {
+    await sql`
+      insert into appointments (
+        id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents,
+        payment_ref, is_simulated, attribution_json
+      ) values (
+        ${input.appointmentId}, ${input.shopId}, ${input.customerName}, ${input.customerPhone},
+        ${input.startsAt}, 'pending', 'unpaid', ${input.depositCents}, ${input.sessionId}, false,
+        ${input.attributionJson}::jsonb
+      )
+    `;
+    return;
+  }
+  await sql`
+    insert into appointments (
+      id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents,
+      payment_ref, attribution_json
+    ) values (
+      ${input.appointmentId}, ${input.shopId}, ${input.customerName}, ${input.customerPhone},
+      ${input.startsAt}, 'pending', 'unpaid', ${input.depositCents}, ${input.sessionId},
+      ${input.attributionJson}::jsonb
+    )
+  `;
+}
 
 export async function createJobLeadDepositHold(input: {
   slug: string;
@@ -101,40 +174,41 @@ export async function createJobLeadDepositHold(input: {
   }
 
   const startsAt = new Date(Date.now() + 24 * 3600_000).toISOString();
-  if (desk) {
-    await sql`
-      insert into appointments (
-        id, shop_id, employee_id, service_id, customer_name, customer_phone,
-        starts_at, status, payment_status, payment_cents, payment_ref, is_simulated, attribution_json
-      ) values (
-        ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
-        ${lead[0].contact_name}, ${lead[0].contact_phone},
-        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false, ${attributionJson}::jsonb
-      )
-    `.catch(async (err) => {
-      const message = err instanceof Error ? err.message : "";
-      if (/is_simulated/.test(message)) {
-        await sql`
-          insert into appointments (
-            id, shop_id, employee_id, service_id, customer_name, customer_phone,
-            starts_at, status, payment_status, payment_cents, payment_ref, attribution_json
-          ) values (
-            ${appointmentId}, ${shop.id}, ${desk.employeeId}, ${desk.serviceId},
-            ${lead[0].contact_name}, ${lead[0].contact_phone},
-            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, ${attributionJson}::jsonb
-          )
-        `.catch(() => undefined);
-      } else {
-        await sql`
-          insert into appointments (
-            id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
-          ) values (
-            ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
-            ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
-          )
-        `.catch(() => undefined);
-      }
+  const persistRow = await persistDepositAppointmentWithAttribution((includeIsSimulated) =>
+    insertDepositHoldAppointmentRow(
+      sql,
+      {
+        appointmentId,
+        shopId: shop.id,
+        desk: desk
+          ? { employeeId: desk.employeeId, serviceId: desk.serviceId }
+          : null,
+        customerName: lead[0].contact_name,
+        customerPhone: lead[0].contact_phone,
+        startsAt,
+        depositCents,
+        sessionId: session.id,
+        attributionJson,
+      },
+      includeIsSimulated,
+    ),
+  );
+  if (!persistRow.ok) {
+    console.error("[storefront/job-lead-deposit]", {
+      slug: input.slug,
+      leadId: input.leadId,
+      appointmentId,
+      code: persistRow.code,
+      detail: persistRow.message,
     });
+    return {
+      ok: false,
+      code: "appointment_persist_failed",
+      error: "Could not reserve your booking slot. Please try again or call the shop.",
+    };
+  }
+
+  if (desk) {
     const { notifyBookingParties } = await import("./notify.server");
     await notifyBookingParties({
       shopId: shop.id,
@@ -148,15 +222,6 @@ export async function createJobLeadDepositHold(input: {
       startsAt,
       phase: "request",
     }).catch(() => undefined);
-  } else {
-    await sql`
-      insert into appointments (
-        id, shop_id, customer_name, customer_phone, starts_at, status, payment_status, payment_cents, payment_ref, is_simulated
-      ) values (
-        ${appointmentId}, ${shop.id}, ${lead[0].contact_name}, ${lead[0].contact_phone},
-        ${startsAt}, 'pending', 'unpaid', ${depositCents}, ${session.id}, false
-      )
-    `.catch(() => undefined);
   }
 
   return {
