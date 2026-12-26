@@ -15,7 +15,8 @@ import {
   type AreaWeatherDay,
 } from "../src/lib/axiom/area-intelligence.ts";
 import { parseDeskSeedCompanyVideosCsv } from "../src/lib/axiom/desk-seed-company-videos.ts";
-import { mintApprovalToken, stageWeeklyPosts, type DemandSignal } from "../src/lib/axiom/demand-radar.ts";
+import { mintApprovalToken } from "../src/lib/axiom/demand-radar-crypto.server.ts";
+import { stageWeeklyPosts, type DemandSignal } from "../src/lib/axiom/demand-radar.ts";
 import { applyClaimUrl, outreachPresentationForVisualMode } from "../src/lib/axiom/outreach-desk.ts";
 import { founderOfferPitchUrl } from "../src/lib/stripe/commercial.ts";
 import { outreachDestination } from "../src/lib/axiom/preview-link.ts";

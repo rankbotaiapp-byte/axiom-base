@@ -17,7 +17,8 @@ import {
   type AxiomBrandFunnelMode,
 } from "./axiom-brand-autopilot.ts";
 import { SOCIAL_PUBLISH_TARGETS, type SocialPublishTarget } from "./autopilot-publish.ts";
-import { mintApprovalToken, normalizeDemandNiche, zipFromAddress } from "./demand-radar.ts";
+import { mintApprovalToken } from "./demand-radar-crypto.server.ts";
+import { normalizeDemandNiche, zipFromAddress } from "./demand-radar.ts";
 import { resolvePublicAppOrigin } from "./public-app-url.ts";
 import {
   gateAutopilotChannels,

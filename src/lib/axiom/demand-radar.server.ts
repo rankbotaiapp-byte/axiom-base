@@ -11,7 +11,6 @@ import {
   WEEKLY_POST_MIN,
   isReserved555Number,
   mapNoaaFeaturesToSignals,
-  mintApprovalToken,
   normalizeDemandNiche,
   ownerApprovalSms,
   approvalBriefSnapshot,
@@ -24,6 +23,7 @@ import {
   type NoaaAlertFeature,
   type StagedWeeklyPost,
 } from "./demand-radar.ts";
+import { mintApprovalToken } from "./demand-radar-crypto.server.ts";
 import { parseOutreachMode } from "./outreach-queue.ts";
 import { resolvePublicAppOrigin } from "./public-app-url.ts";
 import { recentTileIdsFromUrls } from "./sheet-tiles.ts";

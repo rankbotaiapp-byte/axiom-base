@@ -15,7 +15,8 @@ import pg from "pg";
 import { stripeSignatureHeader } from "../src/lib/axiom/stripe-webhook-crypto.ts";
 import { twilioSignatureDigest } from "../src/lib/axiom/twilio-signature.ts";
 import { resolvePublicAppOrigin } from "../src/lib/axiom/public-app-url.ts";
-import { mintApprovalToken, sourceVideoHash } from "../src/lib/axiom/demand-radar.ts";
+import { mintApprovalToken } from "../src/lib/axiom/demand-radar-crypto.server.ts";
+import { sourceVideoHash } from "../src/lib/axiom/parts-digest.ts";
 import {
   collectDatabaseUrls,
   pgPoolOptions,
@@ -554,6 +555,8 @@ async function main() {
     db = opened.db;
     await seed(db);
     record("Canary tenant seeded", true, `${SLUG} ${SHOP_ID} 555-only ${TEST_RUN}`);
+    mkdirSync(join(ROOT, ".tmp-qa"), { recursive: true });
+    writeFileSync(join(ROOT, ".tmp-qa", "canary-slug.txt"), `${SLUG}\n${SHOP_ID}\n`);
     await runHttp(base, db);
 
     const pw = spawnSync(

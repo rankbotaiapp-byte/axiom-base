@@ -3,8 +3,8 @@
  * NOAA I/O lives in demand-radar.server.ts.
  */
 
-import { createHash, randomBytes } from "node:crypto";
 import type { AreaStatusBrief } from "./area-intelligence.ts";
+import { sha1Hex, sourceVideoHash } from "./parts-digest.ts";
 import { sheetTileById, sheetTileUrl } from "../../config/niche-sheets.ts";
 import {
   collageCategoryForPostTheme,
@@ -148,13 +148,7 @@ export function isReserved555Number(phone: string): boolean {
   return digits.startsWith("555") || digits.slice(3, 6) === "555";
 }
 
-export function sourceVideoHash(parts: Array<string | number>): string {
-  return createHash("sha256").update(parts.map((part) => String(part)).join("|")).digest("hex").slice(0, 40);
-}
-
-export function mintApprovalToken(): string {
-  return randomBytes(24).toString("base64url");
-}
+export { sourceVideoHash } from "./parts-digest.ts";
 
 export type NoaaAlertFeature = {
   id?: string;
@@ -183,7 +177,7 @@ export function mapNoaaFeaturesToSignals(
     const parsed = parseNoaaAlertEvent(props.event || props.headline || "");
     if (!parsed.niches.includes(niche)) continue;
     out.push({
-      id: String(feature.id || `nws_${createHash("sha1").update(props.headline || props.event || "x").digest("hex").slice(0, 12)}`),
+      id: String(feature.id || `nws_${sha1Hex(props.headline || props.event || "x").slice(0, 12)}`),
       zipCode: zipCode || zips[0] || "",
       niche,
       signalType: "weather",

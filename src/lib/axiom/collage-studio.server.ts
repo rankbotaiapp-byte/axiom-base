@@ -13,8 +13,8 @@ import {
   collageSheetsInLibrary,
   type CollageFunnelTarget,
 } from "./collage-studio.ts";
+import { mintApprovalToken } from "./demand-radar-crypto.server.ts";
 import {
-  mintApprovalToken,
   normalizeDemandNiche,
   stageWeeklyPosts,
   zipFromAddress,

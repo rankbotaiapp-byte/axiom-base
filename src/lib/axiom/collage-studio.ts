@@ -4,7 +4,7 @@
 
 import { ALL_SHEETS, sheetTileUrl, type NicheSheet } from "../../config/niche-sheets.ts";
 import type { CollageSheetId } from "./area-intelligence.ts";
-import { sourceVideoHash } from "./demand-radar.ts";
+import { sourceVideoHash } from "./parts-digest.ts";
 
 export const COLLAGE_STUDIO_SHEET_ORDER: readonly CollageSheetId[] = [
   "plumbing",
