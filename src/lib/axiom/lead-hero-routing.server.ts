@@ -15,6 +15,7 @@ import {
   type LeadRoutingInput,
   type OutreachStatus,
 } from "./lead-hero-routing";
+import { leadHasCustomHeroUpgrade, resolveLeadHeroMedia } from "./resolve-lead-hero-media";
 
 export type DatasetBrowserRow = {
   id: string;
@@ -33,6 +34,17 @@ export type DatasetBrowserRow = {
   heroStatus: HeroStatus | "";
   outreachStatus: OutreachStatus | "";
   customHeroUrl: string;
+  customHeroImageUrl: string;
+  customHeroMp4Url: string;
+  heroOverlayEnabled: boolean;
+  heroTier: "default" | "custom_upgraded";
+  resolvedHero: {
+    tier: "default" | "custom_upgraded";
+    source: string;
+    stillUrl: string;
+    videoUrl: string;
+    overlay: boolean;
+  };
   heroImageUrl: string;
   heroVideoUrl: string;
   datasetImages: string[];
@@ -72,6 +84,9 @@ function routingInputFromRow(row: Record<string, unknown>): LeadRoutingInput {
     heroImageUrl: String(row.hero_image_url ?? ""),
     heroVideoUrl: String(row.hero_video_url ?? ""),
     customHeroUrl: String(row.custom_hero_url ?? ""),
+    customHeroImageUrl: String(row.custom_hero_image_url ?? ""),
+    customHeroMp4Url: String(row.custom_hero_mp4_url ?? ""),
+    heroOverlayEnabled: row.hero_overlay_enabled !== false,
     website: String(row.website ?? ""),
     hasWebsite: typeof hasWebsite === "boolean" ? hasWebsite : null,
     shopId: String(row.shop_id ?? ""),
@@ -86,6 +101,24 @@ function routingInputFromRow(row: Record<string, unknown>): LeadRoutingInput {
 function rowToBrowserItem(row: Record<string, unknown>, origin: string): DatasetBrowserRow {
   const input = routingInputFromRow(row);
   const slug = String(row.lead_slug ?? "");
+  const mediaInput = {
+    leadSlug: slug,
+    niche: input.niche,
+    tradeType: input.tradeType,
+    tradeLabel: input.tradeLabel,
+    businessName: String(row.business_name ?? ""),
+    phone: String(row.contact_phone ?? ""),
+    visualMode: input.visualMode,
+    visualStatus: input.visualStatus,
+    heroImageUrl: input.heroImageUrl,
+    heroVideoUrl: input.heroVideoUrl,
+    customHeroUrl: input.customHeroUrl,
+    customHeroImageUrl: input.customHeroImageUrl,
+    customHeroMp4Url: input.customHeroMp4Url,
+    heroOverlayEnabled: input.heroOverlayEnabled,
+    heroStatus: input.heroStatus,
+  };
+  const resolved = resolveLeadHeroMedia(mediaInput);
   return {
     id: String(row.id ?? ""),
     leadSlug: slug,
@@ -103,6 +136,17 @@ function rowToBrowserItem(row: Record<string, unknown>, origin: string): Dataset
     heroStatus: parseHeroStatus(row.hero_status),
     outreachStatus: parseOutreachStatus(row.outreach_status),
     customHeroUrl: String(input.customHeroUrl ?? ""),
+    customHeroImageUrl: String(input.customHeroImageUrl ?? ""),
+    customHeroMp4Url: String(input.customHeroMp4Url ?? ""),
+    heroOverlayEnabled: input.heroOverlayEnabled !== false,
+    heroTier: leadHasCustomHeroUpgrade(mediaInput) ? "custom_upgraded" : "default",
+    resolvedHero: {
+      tier: resolved.tier,
+      source: resolved.source,
+      stillUrl: resolved.stillUrl,
+      videoUrl: resolved.videoUrl,
+      overlay: resolved.overlay,
+    },
     heroImageUrl: String(input.heroImageUrl ?? ""),
     heroVideoUrl: String(row.hero_video_url ?? ""),
     datasetImages: parseDatasetImages(row.dataset_images),
@@ -133,6 +177,7 @@ export async function browsePreloadedLeads(
     heroStatus?: HeroStatus | "needs_axiom_recreation" | "";
     tab?: "all" | "stock" | "makeover" | "upgraded";
     imageTab?: "has_image" | "no_image" | "";
+    heroTier?: "default" | "custom" | "";
     cursor?: string;
     limit?: number;
   },
@@ -160,6 +205,7 @@ export async function browsePreloadedLeads(
             : "";
   const cursor = String(input.cursor ?? "").trim();
   const imageTab = input.imageTab === "has_image" || input.imageTab === "no_image" ? input.imageTab : "";
+  const heroTier = input.heroTier === "default" || input.heroTier === "custom" ? input.heroTier : "";
 
   try {
     const rows = await sql<Record<string, unknown>>`
@@ -167,6 +213,9 @@ export async function browsePreloadedLeads(
         id, lead_slug, business_name, trade_type, coalesce(trade_label, '') as trade_label,
         contact_phone, city, county, state, zip_code, website, coalesce(has_website, false) as has_website,
         shop_id, claimed, dataset_images, hero_image_url, hero_video_url, coalesce(custom_hero_url, '') as custom_hero_url,
+        coalesce(custom_hero_image_url, '') as custom_hero_image_url,
+        coalesce(custom_hero_mp4_url, '') as custom_hero_mp4_url,
+        coalesce(hero_overlay_enabled, true) as hero_overlay_enabled,
         coalesce(visual_mode, '') as visual_mode, coalesce(visual_status, '') as visual_status,
         coalesce(hero_status, '') as hero_status, coalesce(outreach_status, '') as outreach_status,
         coalesce(niche, '') as niche
@@ -191,6 +240,25 @@ export async function browsePreloadedLeads(
           )
           or (${imageTab} = 'no_image' and hero_status = 'auto_default_ready')
         )
+        and (
+          ${heroTier} = ''
+          or (
+            ${heroTier} = 'custom'
+            and (
+              hero_status = 'custom_axiom_uploaded'
+              or btrim(coalesce(custom_hero_image_url, '')) <> ''
+              or btrim(coalesce(custom_hero_mp4_url, '')) <> ''
+              or btrim(coalesce(custom_hero_url, '')) <> ''
+            )
+          )
+          or (
+            ${heroTier} = 'default'
+            and hero_status is distinct from 'custom_axiom_uploaded'
+            and btrim(coalesce(custom_hero_image_url, '')) = ''
+            and btrim(coalesce(custom_hero_mp4_url, '')) = ''
+            and btrim(coalesce(custom_hero_url, '')) = ''
+          )
+        )
         and (${cursor} = '' or id > ${cursor})
       order by id asc
       limit ${limit + 1}
@@ -203,6 +271,9 @@ export async function browsePreloadedLeads(
       totalApprox: null,
     };
   } catch (err) {
+    if (missingColumn(err, "custom_hero_image_url") || missingColumn(err, "hero_overlay_enabled")) {
+      throw new AutopilotError(409, "Run migration 0133_lead_hero_media_columns before hero tier filters.");
+    }
     if (!missingColumn(err, "hero_status")) throw err;
     throw new AutopilotError(409, "Run migration 0124_lead_hero_routing before using the dataset browser.");
   }
@@ -376,12 +447,15 @@ export async function uploadAxiomCustomHero(
     await sql`
       update preloaded_leads
       set custom_hero_url = ${publicUrl},
+          custom_hero_image_url = case when ${isVideo} then custom_hero_image_url else ${publicUrl} end,
+          custom_hero_mp4_url = case when ${isVideo} then ${publicUrl} else custom_hero_mp4_url end,
           hero_image_url = case when ${isVideo} then hero_image_url else ${publicUrl} end,
           hero_video_url = case when ${isVideo} then ${publicUrl} else hero_video_url end,
           hero_status = ${"custom_axiom_uploaded"},
           outreach_status = ${"ready_to_fire"},
           visual_mode = ${VISUAL_MODE_CUSTOM},
           visual_status = ${VISUAL_STATUS_APPROVED},
+          hero_overlay_enabled = true,
           hero_routed_at = now()
       where id = ${leadId} or lead_slug = ${leadId}
     `;
@@ -392,12 +466,20 @@ export async function uploadAxiomCustomHero(
     throw err;
   }
 
+  return fetchBrowserRowByLeadId(request, leadId);
+}
+
+async function fetchBrowserRowByLeadId(request: Request, leadId: string): Promise<DatasetBrowserRow> {
   const origin = new URL(request.url).origin;
+  const sql = await getSql();
   const rows = await sql<Record<string, unknown>>`
     select
       id, lead_slug, business_name, trade_type, coalesce(trade_label, '') as trade_label,
       contact_phone, city, county, state, zip_code, website, coalesce(has_website, false) as has_website,
       shop_id, claimed, dataset_images, hero_image_url, hero_video_url, coalesce(custom_hero_url, '') as custom_hero_url,
+      coalesce(custom_hero_image_url, '') as custom_hero_image_url,
+      coalesce(custom_hero_mp4_url, '') as custom_hero_mp4_url,
+      coalesce(hero_overlay_enabled, true) as hero_overlay_enabled,
       coalesce(visual_mode, '') as visual_mode, coalesce(visual_status, '') as visual_status,
       coalesce(hero_status, '') as hero_status, coalesce(outreach_status, '') as outreach_status,
       coalesce(niche, '') as niche
@@ -408,4 +490,93 @@ export async function uploadAxiomCustomHero(
   const row = rows[0];
   if (!row) throw new AutopilotError(404, "Lead not found.");
   return rowToBrowserItem(row, origin);
+}
+
+export async function resetLeadHeroToDefault(
+  request: Request,
+  input: { leadId: string },
+): Promise<DatasetBrowserRow> {
+  await assertAutopilotDesk(request);
+  const leadId = String(input.leadId ?? "").trim();
+  if (!leadId) throw new AutopilotError(400, "Missing lead id.");
+  const sql = await getSql();
+  try {
+    await sql`
+      update preloaded_leads
+      set custom_hero_url = '',
+          custom_hero_image_url = null,
+          custom_hero_mp4_url = null,
+          hero_overlay_enabled = true,
+          hero_status = ${"auto_default_ready"},
+          visual_mode = ${VISUAL_MODE_SAMPLE},
+          visual_status = ${VISUAL_STATUS_APPROVED},
+          hero_routed_at = now()
+      where id = ${leadId} or lead_slug = ${leadId}
+    `;
+  } catch (err) {
+    if (missingColumn(err, "custom_hero_image_url")) {
+      throw new AutopilotError(409, "Run migration 0133_lead_hero_media_columns.");
+    }
+    throw err;
+  }
+  return fetchBrowserRowByLeadId(request, leadId);
+}
+
+export async function updateLeadHeroOverlay(
+  request: Request,
+  input: { leadId: string; enabled: boolean },
+): Promise<DatasetBrowserRow> {
+  await assertAutopilotDesk(request);
+  const leadId = String(input.leadId ?? "").trim();
+  if (!leadId) throw new AutopilotError(400, "Missing lead id.");
+  const sql = await getSql();
+  try {
+    await sql`
+      update preloaded_leads
+      set hero_overlay_enabled = ${input.enabled !== false}
+      where id = ${leadId} or lead_slug = ${leadId}
+    `;
+  } catch (err) {
+    if (missingColumn(err, "hero_overlay_enabled")) {
+      throw new AutopilotError(409, "Run migration 0133_lead_hero_media_columns.");
+    }
+    throw err;
+  }
+  return fetchBrowserRowByLeadId(request, leadId);
+}
+
+export async function assignLeadHeroFromUrls(
+  request: Request,
+  input: { leadId: string; imageUrl: string; mp4Url?: string },
+): Promise<DatasetBrowserRow> {
+  await assertAutopilotDesk(request);
+  const leadId = String(input.leadId ?? "").trim();
+  const imageUrl = String(input.imageUrl ?? "").trim();
+  const mp4Url = String(input.mp4Url ?? "").trim();
+  if (!leadId || !imageUrl) throw new AutopilotError(400, "Lead id and image URL required.");
+  const sql = await getSql();
+  const legacy = mp4Url || imageUrl;
+  try {
+    await sql`
+      update preloaded_leads
+      set custom_hero_image_url = ${imageUrl},
+          custom_hero_mp4_url = ${mp4Url || null},
+          custom_hero_url = ${legacy},
+          hero_image_url = ${imageUrl},
+          hero_video_url = case when ${mp4Url} <> '' then ${mp4Url} else hero_video_url end,
+          hero_status = ${"custom_axiom_uploaded"},
+          outreach_status = ${"ready_to_fire"},
+          visual_mode = ${VISUAL_MODE_CUSTOM},
+          visual_status = ${VISUAL_STATUS_APPROVED},
+          hero_overlay_enabled = true,
+          hero_routed_at = now()
+      where id = ${leadId} or lead_slug = ${leadId}
+    `;
+  } catch (err) {
+    if (missingColumn(err, "custom_hero_image_url")) {
+      throw new AutopilotError(409, "Run migration 0133_lead_hero_media_columns.");
+    }
+    throw err;
+  }
+  return fetchBrowserRowByLeadId(request, leadId);
 }

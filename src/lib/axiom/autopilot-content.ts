@@ -420,16 +420,19 @@ export function composeSocialPublishJob(input: {
   igUserId?: string;
   gbpAccountId?: string;
   gbpLocationId?: string;
+  /** When set, Facebook/GBP link payloads use this URL (attributed book/storefront). */
+  linkUrl?: string;
 }): {
   facebook: GraphFeedPayload;
   instagram: InstagramMediaPayload;
   gbp: GbpLocalPostPayload;
 } {
+  const link = (input.linkUrl ?? input.storefrontUrl).trim();
   return {
     facebook: facebookFeedPayload({
       pageId: input.pageId ?? "",
       message: input.caption,
-      link: input.storefrontUrl,
+      link,
     }),
     instagram: instagramMediaPayload({
       igUserId: input.igUserId ?? "",
@@ -440,7 +443,7 @@ export function composeSocialPublishJob(input: {
       accountId: input.gbpAccountId ?? "",
       locationId: input.gbpLocationId ?? "",
       summary: input.caption,
-      articleUrl: input.storefrontUrl,
+      articleUrl: link,
     }),
   };
 }

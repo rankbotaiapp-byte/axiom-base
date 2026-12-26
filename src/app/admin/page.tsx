@@ -7,7 +7,8 @@ import { PriceBookCard } from "@/components/admin/PriceBookCard";
 import { AxiomStudioHudShell } from "@/components/studio/ObsidianHudChrome";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { getOperatorData, listMyShops } from "@/lib/axiom/server";
+import { fetchOperatorDesk } from "@/lib/axiom/operator-desk.client";
+import { listMyShops } from "@/lib/axiom/server";
 import type { Shop } from "@/lib/axiom/types";
 
 export default function MasterAdminPage() {
@@ -23,7 +24,7 @@ export default function MasterAdminPage() {
       .then(async (shops) => {
         const first = shops[0];
         if (!first) throw new Error("Open a shop first.");
-        const next = await getOperatorData({ data: first.slug });
+        const next = await fetchOperatorDesk(first.slug);
         if (cancelled) return;
         setShop(next.shop);
         setError(null);

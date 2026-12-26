@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CallForwardingSetupCard } from "./CallForwardingSetupCard";
 
 type TestDriveDispatchPanelProps = {
@@ -23,6 +23,24 @@ export function TestDriveDispatchPanel({
   const [sent, setSent] = useState(false);
   const [simulated, setSimulated] = useState(true);
   const [expanded, setExpanded] = useState(variant === "card");
+  useEffect(() => {
+    if (variant !== "bar") return;
+    const node = document.querySelector<HTMLElement>("[data-axiom-test-drive]");
+    if (!node) return;
+    const publish = () => {
+      document.documentElement.style.setProperty(
+        "--axiom-test-drive-h",
+        `${Math.ceil(node.getBoundingClientRect().height)}px`,
+      );
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--axiom-test-drive-h");
+    };
+  }, [variant, expanded, sent, error]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -63,7 +81,7 @@ export function TestDriveDispatchPanel({
   const inner = (
     <>
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#00f2fe]">15-second preview</p>
-      <h2 className="mt-0.5 text-base font-semibold text-white sm:text-lg">
+      <h2 className={`mt-0.5 font-semibold text-white ${variant === "bar" ? "text-sm sm:text-lg" : "text-base sm:text-lg"}`}>
         Test-drive your dispatch line
       </h2>
       {!sent && !expanded && variant === "bar" ? (
@@ -76,9 +94,9 @@ export function TestDriveDispatchPanel({
         </button>
       ) : null}
       {(expanded || variant === "card") && !sent ? (
-        <form className={`${variant === "bar" ? "mt-2" : "mt-4"} flex flex-col gap-2 sm:flex-row sm:items-end`} onSubmit={(e) => void onSubmit(e)}>
+        <form className={`${variant === "bar" ? "mt-2 flex-row items-end" : "mt-4 flex-col sm:flex-row sm:items-end"} flex gap-2`} onSubmit={(e) => void onSubmit(e)}>
           <label className="block min-w-0 flex-1 text-sm">
-            <span className="mb-1 block text-white/65">Your mobile</span>
+            <span className={`${variant === "bar" ? "sr-only" : "mb-1 block text-white/65"}`}>Your mobile</span>
             <input
               required
               type="tel"
@@ -87,7 +105,7 @@ export function TestDriveDispatchPanel({
               data-testid="test-drive-phone"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-[#050507]/80 px-3 py-2.5 outline-none focus:border-[#00f2fe]"
+              className={`w-full rounded-xl border border-white/15 bg-[#050507]/80 px-3 outline-none focus:border-[#00f2fe] ${variant === "bar" ? "py-2" : "py-2.5"}`}
               placeholder="(555) 123-4567"
             />
           </label>
@@ -95,7 +113,7 @@ export function TestDriveDispatchPanel({
             type="submit"
             disabled={busy}
             data-testid="test-drive-submit"
-            className="shrink-0 rounded-full bg-[#00f2fe] px-4 py-2.5 text-sm font-semibold text-[#050507] disabled:opacity-60"
+            className={`shrink-0 rounded-full bg-[#00f2fe] px-3 text-sm font-semibold text-[#050507] disabled:opacity-60 ${variant === "bar" ? "py-2" : "px-4 py-2.5"}`}
           >
             {busy ? "Sending…" : "Send test SMS"}
           </button>
@@ -114,7 +132,10 @@ export function TestDriveDispatchPanel({
 
   if (variant === "bar") {
     return (
-      <Shell className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <Shell
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        data-axiom-test-drive={expanded || sent ? "open" : "bar"}
+      >
         <div className={`pointer-events-auto mx-auto max-w-lg rounded-2xl p-3 ${shellClass}`}>{inner}</div>
       </Shell>
     );
@@ -134,10 +155,16 @@ function Shell(props: {
   className?: string;
   children: import("react").ReactNode;
   "data-testid"?: string;
+  "data-axiom-test-drive"?: "bar" | "open";
 }) {
   return (
-    <div className={props.className} data-testid={props["data-testid"]}>
+    <div
+      className={props.className}
+      data-testid={props["data-testid"]}
+      data-axiom-test-drive={props["data-axiom-test-drive"]}
+    >
       {props.children}
     </div>
   );
 }
+

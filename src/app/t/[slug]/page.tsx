@@ -33,6 +33,7 @@ import { loadPreloadedLeadStorefront } from "@/lib/axiom/preloaded-storefront.se
 import { resolveProofGalleryNiche } from "@/lib/axiom/proof-gallery-niche";
 import { loadShopEmployeesForPublic } from "@/lib/axiom/employee-desk.server";
 import { cleanTenantRouteSlug } from "@/lib/axiom/tenant-route-slug";
+import { parseStorefrontAttribution } from "@/lib/axiom/storefront-attribution";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -302,6 +303,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           }
         : config;
     const team = await loadShopEmployeesForPublic(slug);
+    const funnelAttribution = parseStorefrontAttribution(query, slug);
     return (
       <>
         <StorefrontCriticalHero config={renderConfig} proofHeroUrl={proofSlots?.heroUrl} />
@@ -315,6 +317,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           nicheKey={proofNicheKey}
           teamEmployees={team.employees}
           teamPortfolio={team.portfolio}
+          funnelAttribution={funnelAttribution}
         />
       </>
     );
@@ -322,6 +325,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
 
   const preloaded = await loadPreloadedLeadStorefront(slug);
   if (preloaded) {
+    const funnelAttribution = parseStorefrontAttribution(query, slug);
     return (
       <>
         <StorefrontCriticalHero config={preloaded} />
@@ -332,6 +336,7 @@ export default async function TenantStorefrontPage({ params, searchParams }: Pag
           intentDebug={flag(query.intent_debug)}
           phase="locked"
           proofSlots={null}
+          funnelAttribution={funnelAttribution}
           nicheKey={proofNicheKey}
         />
       </>

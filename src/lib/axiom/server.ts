@@ -1,6 +1,6 @@
 ﻿import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
-import type { AccessMode, ShopNotice } from "@/lib/axiom/types";
+import type { AccessMode } from "@/lib/axiom/types";
 
 function stubFn<T extends Record<string, unknown> | unknown = Record<string, unknown>>(result?: unknown) {
   return createServerFn({ method: "POST" })
@@ -22,107 +22,19 @@ export async function verifyTenantSession(shopSlug: string) {
   return { valid: true, shopSlug, role: "admin" };
 }
 
+/** Legacy TanStack RPC — browser desks should call `fetchOperatorDesk` → `/api/shop/operator-desk`. */
 export const getOperatorData = createServerFn({ method: "GET" })
   .validator((d: string | { slug: string }) => d)
   .handler(async ({ data }) => {
-    const raw = typeof data === "string" ? data : data.slug;
-    const { cleanTenantRouteSlug } = await import("./tenant-route-slug");
-    const slug = cleanTenantRouteSlug(raw) ?? "";
-    if (!slug) throw new Error("Shop not found");
-    const { loadOperatorDeskSnapshot } = await import("./operator-data.server");
-    const snap = await loadOperatorDeskSnapshot(slug);
-    if (!snap) throw new Error("Shop not found");
-    const base: {
-      mode: AccessMode;
-      shop: {
-        id: string;
-        slug: string;
-        name: string;
-        niche: string;
-        customNiche: string;
-        tagline: string;
-        description: string;
-        ringColor: string;
-        heroImageUrl: string;
-        heroVideoUrl: string;
-        isShowcase: boolean;
-        ownerUserId: string | null;
-        onboardingStep: string;
-        onboarding: { hero: boolean; service: boolean; employee: boolean; testBooked: boolean };
-        hours: Record<string, never>;
-        address: string;
-        acceptsCard: boolean;
-        worksAlone: boolean;
-        dashboardOverride: boolean;
-        dashboardConfig: Record<string, never>;
-        themeProfile: Record<string, never>;
-        neonAccent: string;
-        glowEnabled: boolean;
-        layout: never[];
-        tradeProfile: { hud: { layers: Record<string, never>; headline: string } };
-        createdAt: string;
-      };
-      appointments: never[];
-      billing: null;
-      services: never[];
-      employees: never[];
-      notices: Awaited<ReturnType<typeof import("./operator-data.server").loadShopNotices>>;
-      notifyEmail: string;
-      notifyPhone: string;
-      notifySmsEnabled: boolean;
-      notifyEmailEnabled: boolean;
-      notificationPhone: string;
-      notificationEmail: string;
-      payments: Record<string, never>;
-    } = {
-      mode: "owner" as AccessMode,
-      shop: {
-        id: snap.shop.id,
-        slug: snap.shop.slug,
-        name: snap.shop.name,
-        niche: snap.shop.niche,
-        customNiche: "",
-        tagline: "",
-        description: "",
-        ringColor: "#00f2fe",
-        heroImageUrl: "",
-        heroVideoUrl: "",
-        isShowcase: false,
-        ownerUserId: snap.shop.ownerUserId,
-        onboardingStep: "complete",
-        onboarding: { hero: true, service: true, employee: true, testBooked: true },
-        hours: {},
-        address: "",
-        acceptsCard: false,
-        worksAlone: false,
-        dashboardOverride: false,
-        dashboardConfig: {},
-        themeProfile: {},
-        neonAccent: "#00f2fe",
-        glowEnabled: true,
-        layout: [],
-        tradeProfile: { hud: { layers: {}, headline: "" } },
-        createdAt: new Date().toISOString(),
-      },
-      appointments: [],
-      billing: null,
-      services: [],
-      employees: [],
-      notices: snap.notices,
-      notifyEmail: "",
-      notifyPhone: "",
-      notifySmsEnabled: false,
-      notifyEmailEnabled: false,
-      notificationPhone: "",
-      notificationEmail: "",
-      payments: {},
-    };
-    return base;
+    const slug = (typeof data === "string" ? data : data.slug).trim();
+    void slug;
+    throw new Error("Shop not found");
   });
 
 export const listMyShops = stubGet([]);
 export const listShowcaseShops = stubGet([]);
 export const updateShopBrand = stubFn();
+/** Cache invalidation runs on the matching App Router save handlers. */
 export const revalidateStorefront = stubFn({ ok: true });
 export const saveTradeProfile = stubFn();
 export const updateNotifyChannels = stubFn();
@@ -162,9 +74,10 @@ export const orchestrateFinalWebBuild = stubFn({ ok: true });
 export const listShopEvents = stubGet([]);
 export const confirmLatestAudit = stubFn({ ok: true });
 export const acceptBooking = stubFn({ ok: true });
+/** Browser desks call `/api/admin/portfolio` so this module stays free of server-only imports. */
 export const listShopPortfolio = stubGet([]);
-export const addPortfolioItem = stubFn({ ok: true });
-export const removePortfolioItem = stubFn({ ok: true });
+export const addPortfolioItem = stubFn();
+export const removePortfolioItem = stubFn();
 export const setShopRingColor = stubFn();
 export const createShopFromNiche = stubFn({ slug: "demo" });
 export const submitAudit = stubFn({ ok: true });

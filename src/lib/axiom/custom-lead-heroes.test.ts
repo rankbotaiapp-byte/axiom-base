@@ -48,7 +48,9 @@ test("unlisted plumbers and near-miss names fall through to the lit-van default"
 
 test("resolveLeadHero returns the assigned still as a custom hero", () => {
   const hero = resolveLeadHero({ leadSlug: "brooks-plumbing", niche: "plumbing", businessName: "Brooks Plumbing", phone: "5415310664" });
-  assert.deepEqual(hero, { source: "custom", stillUrl: "/media/brooks-plumbing.png", videoUrl: "" });
+  assert.equal(hero.source, "custom");
+  assert.equal(hero.stillUrl, "/media/brooks-plumbing.png");
+  assert.equal(hero.overlay, true);
 });
 
 test("name keys drop punctuation and entity suffixes", () => {

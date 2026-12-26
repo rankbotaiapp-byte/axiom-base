@@ -11,7 +11,7 @@ import { bookingCta, resolveAutopilotLoops } from "@/config/AutopilotContentEngi
 import { localStorefront } from "@/lib/axiom/autopilot";
 import { materializeDatasetShop } from "@/lib/axiom/autopilot-shop";
 import { shopCity } from "@/lib/axiom/avatar";
-import { getOperatorData } from "@/lib/axiom/server";
+import { fetchOperatorDesk } from "@/lib/axiom/operator-desk.client";
 import type { AccessMode, Shop } from "@/lib/axiom/types";
 
 export default function AutopilotSettingsPage() {
@@ -27,7 +27,7 @@ export default function AutopilotSettingsPage() {
   useEffect(() => {
     if (isPending || !userId) return;
     let cancelled = false;
-    void getOperatorData({ data: shopSlug })
+    void fetchOperatorDesk(shopSlug)
       .then((next) => {
         if (cancelled) return;
         setShop(next.shop);

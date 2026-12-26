@@ -1,8 +1,9 @@
-import { getSql, withTransaction } from "@/lib/db";
+import { getSql, isHostedDatabaseDeferred, withTransaction } from "@/lib/db";
 import { newId } from "@/lib/utils";
-import { resolveStripeKeys } from "@/lib/stripe/keys";
+import { preferLiveStripe, resolveStripeKeys } from "@/lib/stripe/keys";
 import { fetchTwilioBalanceUsd } from "@/lib/axiom/master-copilot-permission.server";
-import { assertAutopilotDesk, AutopilotError } from "@/lib/axiom/autopilot.server";
+import { AutopilotError } from "@/lib/axiom/autopilot.server";
+import { assertMasterDesk } from "@/lib/axiom/business-lookup.server";
 import {
   VENDOR_BILLING,
   VENDOR_RUNWAY_IDS,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/axiom/master-vendor-runway";
 import type {
   MasterTreasuryPayload,
+  TreasuryHealth,
+  TreasuryHealthCard,
   TreasuryLedgerEntry,
   VendorRunwayCard,
   VendorRunwayPayload,
@@ -58,11 +61,12 @@ async function stripeSecret(): Promise<string> {
   }
 }
 
-async function stripeGet<T>(path: string): Promise<T> {
-  const key = await stripeSecret();
+async function stripeGet<T>(path: string, secret?: string, signal?: AbortSignal): Promise<T> {
+  const key = secret ?? await stripeSecret();
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     headers: { Authorization: `Bearer ${key}` },
     cache: "no-store",
+    signal,
   });
   const json = (await res.json()) as T & { error?: { message?: string } };
   if (!res.ok) {
@@ -125,7 +129,7 @@ function labelForCategory(category: string): string {
   }
 }
 
-async function readOperatingBalanceCents(): Promise<number> {
+async function readOperatingBalanceCents(onError = 0): Promise<number> {
   try {
     const sql = await getSql();
     const rows = await sql<{ cents: number }>`
@@ -134,7 +138,7 @@ async function readOperatingBalanceCents(): Promise<number> {
     `;
     return Number(rows[0]?.cents ?? 0);
   } catch {
-    return 0;
+    return onError;
   }
 }
 
@@ -162,6 +166,187 @@ async function readVendorRows(): Promise<
   } catch {
     return [];
   }
+}
+
+type HealthVendor = TreasuryHealthCard["vendorId"];
+type Reading = { usd: number; detail: string } | { display: string; detail: string };
+const HEALTH_VENDORS: HealthVendor[] = ["zernio", "twilio", "replicate", "stripe", "supabase"];
+const VENDOR_CHECK_MS = 6000;
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+function numeric(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  return Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+function zernioUsd(data: Record<string, unknown>): number {
+  const balance = typeof data.balance === "object" && data.balance !== null
+    ? data.balance as Record<string, unknown> : data;
+  const cents = numeric(data.availableCents ?? data.balanceCents ?? balance.availableCents ?? balance.amountCents);
+  const usd = cents == null
+    ? numeric(data.balanceUsd ?? balance.available ?? balance.amount ?? data.balance)
+    : cents / 100;
+  if (usd == null || String(data.currency ?? balance.currency ?? "USD").toUpperCase() !== "USD") {
+    throw new Error("No USD balance");
+  }
+  return usd;
+}
+
+async function bounded<T>(work: Promise<T>, fallback: T, ms = VENDOR_CHECK_MS): Promise<T> {
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((_, reject) => {
+        AbortSignal.timeout(ms).addEventListener("abort", () => reject(new Error("timeout")), { once: true });
+      }),
+    ]);
+  } catch {
+    return fallback;
+  }
+}
+
+function vendorCard(
+  id: HealthVendor,
+  patch: Omit<TreasuryHealthCard, "vendorId" | "label">,
+): TreasuryHealthCard {
+  return { vendorId: id, label: VENDOR_BILLING[id].label, ...patch };
+}
+
+export function fallbackTreasuryHealth(detail = "Account health unavailable."): TreasuryHealth {
+  return {
+    checkedAt: new Date().toISOString(),
+    totalLiquidUsd: null,
+    monthlyMinimumUsd: VENDOR_RUNWAY_IDS.reduce((sum, id) => sum + VENDOR_BILLING[id].defaultMinimumUsd, 0),
+    vendors: HEALTH_VENDORS.map((id) =>
+      vendorCard(id, {
+        ok: false,
+        status: "error",
+        balanceDisplay: "—",
+        detail,
+        latencyMs: 0,
+      }),
+    ),
+  };
+}
+
+// A missing credential is distinct from a rejected request, and neither means $0.
+async function readVendorHealth(id: HealthVendor, signal: AbortSignal): Promise<Reading | null> {
+  const options = { cache: "no-store" as const, redirect: "error" as const, signal };
+  if (id === "twilio") {
+    if (!process.env.TWILIO_ACCOUNT_SID?.trim() || !process.env.TWILIO_AUTH_TOKEN?.trim()) return null;
+    const usd = await fetchTwilioBalanceUsd(signal);
+    if (usd == null) throw new Error("No Twilio balance");
+    return { usd, detail: "Account balance" };
+  }
+  if (id === "stripe") {
+    const live = preferLiveStripe();
+    const modeKey = live ? process.env.STRIPE_SECRET_KEY_LIVE : process.env.STRIPE_SECRET_KEY_TEST;
+    if (!modeKey?.trim() && !process.env.STRIPE_SECRET_KEY?.trim()) return null;
+    const { secret, mode } = resolveStripeKeys();
+    if (live && mode !== "live") throw new Error("Stripe production key required");
+    const data = await stripeGet<StripeBalance>("balance", secret, signal);
+    const cents = numeric(data.available?.find((entry) => entry.currency?.toLowerCase() === "usd")?.amount);
+    if (cents == null) throw new Error("No available USD amount");
+    return { usd: cents / 100, detail: mode === "test" ? "Test balance only" : "Available for payout" };
+  }
+  if (id === "supabase") {
+    const url = process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SERVICE_KEY?.trim();
+    if (!url || !key) return null;
+    const res = await fetch(new URL("/rest/v1/tenants?select=id&limit=1", url), {
+      ...options, method: "HEAD", headers: { apikey: key, prefer: "count=exact" },
+    });
+    if (!res.ok) throw new Error("Data API unavailable");
+    const count = res.headers.get("content-range")?.match(/\/(\d+)$/)?.[1];
+    return { display: count ? `${count} tenants` : "Connected", detail: "Database access · not billing" };
+  }
+  const key = id === "zernio" ? process.env.ZERNIO_API_KEY?.trim() : process.env.REPLICATE_API_TOKEN?.trim();
+  if (!key) return null;
+  const url = id === "zernio" ? "https://zernio.com/api/v1/balance" : "https://api.replicate.com/v1/account";
+  const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${key}` } });
+  if (!res.ok) throw new Error("Account request failed");
+  const data = (await res.json()) as Record<string, unknown>;
+  if (id === "zernio") return { usd: zernioUsd(data), detail: "Available credit" };
+  if (!data.username && !data.type) throw new Error("No account returned");
+  return { display: "Connected", detail: "Account verified · no balance API" };
+}
+
+async function probeVendor(
+  id: HealthVendor,
+  minimumUsd: number,
+): Promise<{ card: TreasuryHealthCard; stripeUsd?: number }> {
+  const started = Date.now();
+  const latencyMs = () => Date.now() - started;
+  try {
+    const signal = AbortSignal.timeout(VENDOR_CHECK_MS);
+    const reading = await readVendorHealth(id, signal);
+    if (!reading) {
+      return {
+        card: vendorCard(id, {
+          ok: false,
+          status: "missing_key",
+          balanceDisplay: "—",
+          detail: "Server credentials missing.",
+          latencyMs: latencyMs(),
+        }),
+      };
+    }
+    if ("display" in reading) {
+      return {
+        card: vendorCard(id, {
+          ok: true,
+          status: "connected",
+          balanceDisplay: reading.display,
+          detail: reading.detail,
+          latencyMs: latencyMs(),
+        }),
+      };
+    }
+    const low = reading.usd < minimumUsd;
+    return {
+      stripeUsd: id === "stripe" ? reading.usd : undefined,
+      card: vendorCard(id, {
+        ok: true,
+        status: low ? "low" : "healthy",
+        balanceDisplay: dollars.format(reading.usd),
+        detail: low ? `${reading.detail} · below ${dollars.format(minimumUsd)}` : reading.detail,
+        latencyMs: latencyMs(),
+      }),
+    };
+  } catch {
+    return {
+      card: vendorCard(id, {
+        ok: false,
+        status: "error",
+        balanceDisplay: "—",
+        detail: "Timed out or vendor unavailable. Retry this card.",
+        latencyMs: latencyMs(),
+      }),
+    };
+  }
+}
+
+export async function readTreasuryHealth(): Promise<TreasuryHealth> {
+  const [stored, operating] = await Promise.all([
+    bounded(readVendorRows(), []),
+    bounded(readOperatingBalanceCents(Number.NaN), Number.NaN),
+  ]);
+  function minimum(id: VendorRunwayId): number {
+    const amount = Number(stored.find((row) => row.vendor_id === id)?.monthly_minimum_usd);
+    return amount > 0 ? amount : VENDOR_BILLING[id].defaultMinimumUsd;
+  }
+  const probed = await Promise.all(HEALTH_VENDORS.map((id) => probeVendor(id, minimum(id))));
+  const stripeUsd = probed.find((row) => row.card.vendorId === "stripe")?.stripeUsd;
+  const totalLiquidUsd =
+    stripeUsd != null && Number.isFinite(operating) && !isHostedDatabaseDeferred()
+      ? operating / 100 + stripeUsd
+      : null;
+  return {
+    checkedAt: new Date().toISOString(),
+    vendors: probed.map((row) => row.card),
+    totalLiquidUsd,
+    monthlyMinimumUsd: VENDOR_RUNWAY_IDS.reduce((sum, id) => sum + minimum(id), 0),
+  };
 }
 
 async function readDbLedger(limit: number): Promise<TreasuryLedgerEntry[]> {
@@ -355,7 +540,7 @@ export async function readVendorRunway(_request: Request): Promise<VendorRunwayP
 }
 
 export async function assertMasterTreasuryDesk(request: Request): Promise<void> {
-  await assertAutopilotDesk(request);
+  await assertMasterDesk(request);
 }
 
 export async function depositOperatingAccount(request: Request, amountUsd: number): Promise<MasterTreasuryPayload> {

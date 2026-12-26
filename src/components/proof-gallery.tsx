@@ -11,7 +11,7 @@ import {
   padProofFrames,
   type ProofFrame,
 } from "@/lib/axiom/gallery";
-import { addPortfolioItem, listShopPortfolio, removePortfolioItem } from "@/lib/axiom/server";
+import { addPortfolioItem, listShopPortfolio, removePortfolioItem } from "@/lib/axiom/portfolio.client";
 import type { ShopNiche } from "@/lib/axiom/types";
 import { Input, Label } from "@/components/ui/input";
 import { CinematicMediaFrame } from "@/components/storefront/CinematicMediaFrame";

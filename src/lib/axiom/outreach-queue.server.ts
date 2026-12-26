@@ -472,8 +472,8 @@ export async function drainNurtureTouches(sql: Sql, origin = ""): Promise<{ rele
           city: touch.city ?? "",
         })
       : null;
-    const body = preview ? appendPreviewLink(touch.body, preview) : touch.body;
-    const outcome = await releaseNurtureTouch({ ...touch, body }, touchChannel, plan);
+    const body = preview && touchChannel === "sms" ? appendPreviewLink(touch.body, preview) : touch.body;
+    const outcome = await releaseNurtureTouch({ ...touch, body }, touchChannel, plan, preview || "");
     if (outcome === "sent") {
       sent += 1;
       await sql`update outreach_touches set status = 'sent' where id = ${touch.id}`;
@@ -541,6 +541,7 @@ async function releaseNurtureTouch(
   touch: DueTouch,
   channel: "email" | "sms",
   plan: "log" | "send",
+  previewUrl = "",
 ): Promise<"sent" | "failed"> {
   if (plan === "log") return "sent";
   const { deliverOutreachMessage } = await import("./notify.server");
@@ -558,7 +559,14 @@ async function releaseNurtureTouch(
   const to = (touch.contact_email ?? "").trim();
   if (!to) return "failed";
   const message = splitOutreachEmail(finalizeOutreachBody(touch.body, "email"));
-  const result = await deliverOutreachMessage({ channel, to, subject: message.subject, body: message.text });
+  const result = await deliverOutreachMessage({
+    channel,
+    to,
+    subject: message.subject,
+    body: message.text,
+    previewUrl: previewUrl || undefined,
+    businessName: touch.business_name || undefined,
+  });
   return result.status === "sent" ? "sent" : "failed";
 }
 
@@ -597,10 +605,11 @@ async function stampPreviewLinks(sql: Sql, county: string, origin: string, messa
     });
     let next = message;
     if (url && !message.body.includes("preview=true")) next = { ...next, body: appendPreviewLink(message.body, url) };
+    if (url) next = { ...next, previewUrl: url, businessName: row.business_name };
     if (isPlumbingCampaign(row.trade_type)) {
       const hero = findCustomLeadHero({ businessName: row.business_name, phone: row.contact_phone });
       const heroUrl = hero ? publicHeroUrl(origin, hero.stillUrl) : "";
-      if (heroUrl) next = { ...next, heroUrl, previewUrl: url ?? "", businessName: row.business_name };
+      if (heroUrl) next = { ...next, heroUrl };
     }
     return next;
   });

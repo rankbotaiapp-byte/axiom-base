@@ -48,7 +48,7 @@ export function outreachEmailOpeningLine(
 }
 
 const UNRESOLVED_PLACEHOLDER =
-  /\{\{?\s*(?:businessName|business_name|company_name|first_name|owner|business|url|preview_link|claimUrl|trade|county|city|reviews|website|line|video|video_thumb)\s*\}?\}|\[Business\s+Name\]/gi;
+  /\{\{?\s*(?:businessName|business_name|company_name|first_name|owner|business|url|preview_link|claimUrl|trade|county|city|reviews|website|line|video|video_thumb|address)\s*\}?\}|\[Business\s+Name\]/gi;
 
 const BAD_LITERALS = /\b(undefined|null)\b/g;
 

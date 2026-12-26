@@ -8,7 +8,9 @@
   min-height: 100svh;
   background: var(--ts-obsidian);
   color: #fff;
-  padding: 10px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 .ts-frame {
   position: relative;
@@ -241,3 +243,11 @@
 }
 .ts-sticky-call { background: var(--ts-call); color: #050507; }
 .ts-sticky-book { background: var(--ts-book); color: #050507; }
+@media (max-width: 420px) {
+  .ts-frame { border-radius: 22px; }
+  .ts-title { font-size: 22px; overflow-wrap: anywhere; }
+  .ts-headline { font-size: 24px; overflow-wrap: anywhere; }
+  .ts-trust { grid-template-columns: 1fr; }
+  .ts-sticky { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ts-orb { right: 12px; bottom: 96px; }
+}

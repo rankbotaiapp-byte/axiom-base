@@ -88,41 +88,59 @@ export async function recordIntakeLead(input: {
     twilio_message_sid: twilioMessageSid,
   });
 
+  const lookupId = async (column: string, run: () => Promise<{ id: string }[]>): Promise<string> => {
+    try {
+      const hit = await run();
+      return hit[0]?.id || "";
+    } catch (err) {
+      if (missingColumn(err, column)) return "";
+      throw err;
+    }
+  };
+
   const findDuplicate = async (): Promise<string> => {
     if (twilioMessageSid) {
-      const hit = await sql<{ id: string }>`
-        select id::text as id from consumer_leads
-        where twilio_message_sid = ${twilioMessageSid}
-        limit 1
-      `.catch(() => [] as { id: string }[]);
-      if (hit[0]?.id) return hit[0].id;
+      const id = await lookupId("twilio_message_sid", () =>
+        sql<{ id: string }>`
+          select id::text as id from consumer_leads
+          where twilio_message_sid = ${twilioMessageSid}
+          limit 1
+        `,
+      );
+      if (id) return id;
     }
     if (idempotencyKey) {
-      const hit = await sql<{ id: string }>`
-        select id::text as id from consumer_leads
-        where idempotency_key = ${idempotencyKey}
-        limit 1
-      `.catch(() => [] as { id: string }[]);
-      if (hit[0]?.id) return hit[0].id;
+      const id = await lookupId("idempotency_key", () =>
+        sql<{ id: string }>`
+          select id::text as id from consumer_leads
+          where idempotency_key = ${idempotencyKey}
+          limit 1
+        `,
+      );
+      if (id) return id;
     }
     if (bookingFingerprint) {
-      const hit = await sql<{ id: string }>`
-        select id::text as id from consumer_leads
-        where booking_fingerprint = ${bookingFingerprint}
-        limit 1
-      `.catch(() => [] as { id: string }[]);
-      if (hit[0]?.id) return hit[0].id;
+      const id = await lookupId("booking_fingerprint", () =>
+        sql<{ id: string }>`
+          select id::text as id from consumer_leads
+          where booking_fingerprint = ${bookingFingerprint}
+          limit 1
+        `,
+      );
+      if (id) return id;
     }
     if (input.shopId && input.phone) {
-      const hit = await sql<{ id: string }>`
-        select id::text as id from consumer_leads
-        where shop_id = ${input.shopId}
-          and contact_phone = ${input.phone}
-          and created_at >= now() - interval '90 seconds'
-        order by created_at desc
-        limit 1
-      `.catch(() => [] as { id: string }[]);
-      if (hit[0]?.id) return hit[0].id;
+      const id = await lookupId("shop_id", () =>
+        sql<{ id: string }>`
+          select id::text as id from consumer_leads
+          where shop_id = ${input.shopId}
+            and contact_phone = ${input.phone}
+            and created_at >= now() - interval '90 seconds'
+          order by created_at desc
+          limit 1
+        `,
+      );
+      if (id) return id;
     }
     return "";
   };

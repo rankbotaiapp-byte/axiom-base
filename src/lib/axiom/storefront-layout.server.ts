@@ -173,6 +173,19 @@ export async function uploadPreparedWebpToStorage(
   return { url };
 }
 
+/** JPEG sibling for Meta Graph / GBP image_url (IG rejects many WebP URLs). */
+export async function uploadPreparedJpegToStorage(
+  slug: string,
+  jpeg: Buffer | Uint8Array,
+  kind: "hero" | "proof" | "mms" | "stamp" = "stamp",
+): Promise<StoredLayoutAsset | null> {
+  const stamp = Date.now();
+  const prefix = `layout/${safeShopSlug(slug)}/${kind}-${stamp}`;
+  const url = await uploadObjectToAxiomMedia(`${prefix}.jpg`, jpeg, "image/jpeg");
+  if (!url) return null;
+  return { url };
+}
+
 export async function uploadEnhancedImageToStorage(
   slug: string,
   bytes: Buffer | Uint8Array,

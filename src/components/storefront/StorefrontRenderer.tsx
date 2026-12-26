@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, Suspense } from "react";
+import { useMemo, useState, Suspense } from "react";
 import type { CSSProperties } from "react";
 import type { TenantStorefrontConfig } from "@/lib/schemas/tenant";
 import { DefaultAssetPlaceholder } from "@/components/default-asset-placeholder";
@@ -108,6 +108,12 @@ import { ProofOfWorkGallery } from "./ProofOfWorkGallery";
 import { resolveProofGalleryNiche } from "@/lib/axiom/proof-gallery-niche";
 import { StorefrontTeamSection } from "@/components/storefront/StorefrontTeamSection";
 import type { Employee, PortfolioItem } from "@/lib/axiom/types";
+import {
+  resolveServiceIdFromAttribution,
+  storefrontAttributionIsEmpty,
+  storefrontAttributionToIntakeAnswers,
+  type StorefrontAttribution,
+} from "@/lib/axiom/storefront-attribution";
 
 type StorefrontRendererProps = {
   config: TenantStorefrontConfig;
@@ -122,6 +128,8 @@ type StorefrontRendererProps = {
   intentDebug?: boolean;
   teamEmployees?: Employee[];
   teamPortfolio?: PortfolioItem[];
+  /** Collage / social UTM payload from `searchParams` on `/t/[slug]`. */
+  funnelAttribution?: StorefrontAttribution | null;
 };
 
 type DrawerRequest = {
@@ -144,10 +152,31 @@ export function StorefrontRenderer({
   intentDebug = false,
   teamEmployees = [],
   teamPortfolio = [],
+  funnelAttribution = null,
 }: StorefrontRendererProps) {
+  const attribution = funnelAttribution ?? {
+    utmSource: "",
+    utmMedium: "",
+    utmCampaign: "",
+    tileId: "",
+    collageHash: "",
+    postId: "",
+    service: "",
+    bookHref: "",
+  };
+  const attributionAnswers = useMemo(
+    () => (storefrontAttributionIsEmpty(attribution) ? {} : storefrontAttributionToIntakeAnswers(attribution)),
+    [attribution],
+  );
+  const attributedServiceId = useMemo(
+    () => resolveServiceIdFromAttribution(config.services, attribution),
+    [config.services, attribution],
+  );
   const galleryNiche = nicheKey ?? resolveProofGalleryNiche(config.slug);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<DrawerRequest | null>(initialUrgency ? { serviceId: null, urgency: true } : null);
+  const [drawer, setDrawer] = useState<DrawerRequest | null>(
+    initialUrgency ? { serviceId: attributedServiceId, urgency: true } : null,
+  );
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpPulse, setHelpPulse] = useState(false);
   const { theme, conversion, trust } = config;
@@ -163,11 +192,13 @@ export function StorefrontRenderer({
   } as CSSProperties;
 
   function openBooking(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
-    setDrawer({ serviceId, urgency: false, employeeId });
+    const resolved = serviceId ?? attributedServiceId;
+    setDrawer({ serviceId: resolved, urgency: false, employeeId });
   }
 
   function openEmergency(serviceId: string | null = null, employeeId: string | null = selectedEmployeeId) {
-    setDrawer({ serviceId, urgency: true, employeeId });
+    const resolved = serviceId ?? attributedServiceId;
+    setDrawer({ serviceId: resolved, urgency: true, employeeId });
   }
 
   const plumbingLoop =
@@ -274,7 +305,12 @@ export function StorefrontRenderer({
             : null;
 
   return (
-    <div style={style} className="relative min-h-dvh bg-[#050507] text-[#f4f7fb]">
+    <div
+      style={style}
+      className={`relative min-h-dvh overflow-x-clip bg-[#050507] text-[#f4f7fb] ${
+        phase === "locked" || phase === "draft" ? "pb-36" : ""
+      }`}
+    >
       {tattooLoop ? (
         <TattooHero
           {...mergeTattooDefaultHero(undefined, {
@@ -644,7 +680,14 @@ export function StorefrontRenderer({
           <h2 className="text-2xl font-semibold tracking-tight">Services</h2>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             {config.services.map((service) => (
-              <article key={service.id} className="rounded-2xl border border-white/10 bg-[var(--surfaceBg)] p-4">
+              <article
+                key={service.id}
+                className={`rounded-2xl border bg-[var(--surfaceBg)] p-4 ${
+                  attributedServiceId === service.id
+                    ? "border-[var(--primaryAccent)] ring-1 ring-[var(--primaryAccent)]/40"
+                    : "border-white/10"
+                }`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-semibold">{service.title}</h3>
                   {service.isEmergencyEligible ? (
@@ -728,6 +771,7 @@ export function StorefrontRenderer({
         urgency={drawer?.urgency ?? false}
         preferredEmployeeId={drawer?.employeeId ?? selectedEmployeeId}
         teamEmployees={teamEmployees}
+        attributionAnswers={attributionAnswers}
       />
       <IntentAssist
         scope={config.slug}
@@ -753,6 +797,7 @@ export function StorefrontRenderer({
         open={helpOpen}
         onOpenChange={setHelpOpen}
         pulse={helpPulse}
+        className={phase === "locked" || phase === "draft" ? "storefront-help-fab--raised" : ""}
         onBook={() => openBooking()}
         onEmergency={() => openEmergency()}
       />

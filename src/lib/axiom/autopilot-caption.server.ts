@@ -35,7 +35,7 @@ export async function generateProofCaption(
           {
             role: "system",
             content:
-              "Write one social caption for a local trade shop. Must include the shop name, city, trade, and the concrete job/proof detail. No phone numbers, no emails, no generic slogans. Under 280 characters.",
+              "Write one social caption for a local trade shop. Must include the shop name, city, trade, and the concrete job/proof detail. When localContext is provided, weave in the weather/time/holiday hint naturally (one short clause). No phone numbers, no emails, no generic slogans. Under 280 characters.",
           },
           {
             role: "user",
@@ -45,6 +45,7 @@ export async function generateProofCaption(
               tradeLabel: input.tradeLabel,
               proofAtom: input.proofAtom,
               bookUrl: input.bookUrl ?? "",
+              localContext: input.localContext ?? null,
             }),
           },
         ],

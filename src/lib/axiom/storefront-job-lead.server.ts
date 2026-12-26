@@ -245,12 +245,13 @@ export async function persistMicroCommitStep1(input: {
   idempotencyKey?: string;
   preferredEmployeeId?: string;
   preferredEmployeeName?: string;
+  attributionAnswers?: Record<string, string>;
 }): Promise<{ leadId: string; claimToken: string; duplicate?: boolean }> {
   const claimToken = newId("job");
   const claimDeadline = new Date(Date.now() + JOB_LEAD_ESCALATION_MS).toISOString();
   const guestName = `Guest ${input.phone.replace(/\D/g, "").slice(-4) || "lead"}`;
   const answers = mergeJobLeadAnswers(
-    {},
+    input.attributionAnswers ?? {},
     {
       job_lead_status: "pending_slot",
       issue_summary: input.issue,

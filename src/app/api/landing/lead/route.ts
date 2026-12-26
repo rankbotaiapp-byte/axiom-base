@@ -33,6 +33,8 @@ export async function GET(request: Request) {
       lead_id: url.searchParams.get("lead_id"),
       lead: url.searchParams.get("lead"),
       slug: url.searchParams.get("slug"),
+      biz: url.searchParams.get("biz"),
+      b: url.searchParams.get("b"),
     });
     if (!leadId && !slug) {
       /* ?b=&phone= preview links: only the hand-made hero comes back, never a dataset row. */

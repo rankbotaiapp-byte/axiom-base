@@ -18,6 +18,7 @@ import {
 import { previewNicheSlug } from "./preview-link.ts";
 import type { LandingLeadRecord } from "./landing-preview.ts";
 import { resolveLeadHero } from "./lead-hero.ts";
+import type { LeadHeroMediaInput } from "./resolve-lead-hero-media.ts";
 import { sanitizeContactLine } from "./prospect-brand.ts";
 
 /**
@@ -159,6 +160,7 @@ export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadReco
     resolveLeadHero({
       leadSlug: record.slug,
       niche: record.category || "plumbing",
+      tradeType: record.category || "plumbing",
       businessName: record.businessName,
       phone: record.phone,
     });
@@ -174,28 +176,42 @@ export async function readLandingLead(ref: BusinessRef): Promise<LandingLeadReco
         hero_image_url: string | null;
         hero_video_url: string | null;
         custom_hero_url: string | null;
+        custom_hero_image_url: string | null;
+        custom_hero_mp4_url: string | null;
+        hero_overlay_enabled: boolean | null;
         hero_status: string | null;
         visual_mode: string | null;
         visual_status: string | null;
+        trade_type: string | null;
+        trade_label: string | null;
       }>`
         select hero_image_url, hero_video_url, coalesce(custom_hero_url, '') as custom_hero_url,
-          coalesce(hero_status, '') as hero_status, visual_mode, visual_status
+          custom_hero_image_url, custom_hero_mp4_url,
+          coalesce(hero_overlay_enabled, true) as hero_overlay_enabled,
+          coalesce(hero_status, '') as hero_status, visual_mode, visual_status,
+          coalesce(trade_type, '') as trade_type, coalesce(trade_label, '') as trade_label
         from preloaded_leads where id = ${id} limit 1
       `;
       const row = visual[0];
       if (row) {
-        const customHero = String(row.custom_hero_url ?? "").trim();
-        hero = resolveLeadHero({
+        const input: LeadHeroMediaInput = {
           leadSlug: record.slug,
           niche: record.category || "plumbing",
+          tradeType: row.trade_type || record.category || "plumbing",
+          tradeLabel: row.trade_label || "",
           visualMode: row.visual_mode,
           visualStatus: row.visual_status,
-          heroImageUrl: customHero || row.hero_image_url,
+          heroImageUrl: row.hero_image_url,
           heroVideoUrl: row.hero_video_url,
+          customHeroUrl: row.custom_hero_url,
+          customHeroImageUrl: row.custom_hero_image_url,
+          customHeroMp4Url: row.custom_hero_mp4_url,
+          heroOverlayEnabled: row.hero_overlay_enabled,
           heroStatus: row.hero_status,
           businessName: record.businessName,
           phone: record.phone,
-        });
+        };
+        hero = resolveLeadHero(input);
       }
     } catch {
       /* visual columns arrive with migration 0103; keep the sheet-tile fallback */

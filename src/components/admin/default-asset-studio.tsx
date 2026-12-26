@@ -11,7 +11,8 @@ import {
 } from "@/lib/axiom/gallery";
 import { MEDIA_FILE_MAX_BYTES } from "@/lib/axiom/media-slots";
 import { cleanStillUrl } from "@/lib/axiom/hero-studio-state";
-import { addPortfolioItem, listShopPortfolio, revalidateStorefront, saveTradeProfile } from "@/lib/axiom/server";
+import { revalidateStorefront, saveTradeProfile } from "@/lib/axiom/server";
+import { addPortfolioItem, listShopPortfolio } from "@/lib/axiom/portfolio.client";
 import { defaultTradeProfile } from "@/lib/axiom/trade-layout";
 import type { Shop } from "@/lib/axiom/types";
 

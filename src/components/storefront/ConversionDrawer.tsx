@@ -30,6 +30,7 @@ type ConversionDrawerProps = {
   urgency?: boolean;
   preferredEmployeeId?: string | null;
   teamEmployees?: Employee[];
+  attributionAnswers?: Record<string, string>;
 };
 
 const FALLBACK_URGENCY = ["Right now", "Today", "This week"];
@@ -51,8 +52,9 @@ function seedAnswers(
   urgency: boolean,
   preferredEmployeeId: string | null,
   teamEmployees: Employee[],
+  attributionAnswers: Record<string, string> = {},
 ): Record<string, string> {
-  const answers: Record<string, string> = {};
+  const answers: Record<string, string> = { ...attributionAnswers };
   const service = config.services.find((item) => item.id === serviceId) ?? null;
   for (const question of config.conversion.intakeQuestions) {
     if (question.kind === "select" && service) {
@@ -81,6 +83,7 @@ export function ConversionDrawer({
   urgency = false,
   preferredEmployeeId = null,
   teamEmployees = [],
+  attributionAnswers = {},
 }: ConversionDrawerProps) {
   const titleId = useId();
   const { conversion } = config;
@@ -112,12 +115,12 @@ export function ConversionDrawer({
     setTimeWindow(urgency ? JOB_LEAD_TIME_WINDOWS[0] : JOB_LEAD_TIME_WINDOWS[1]);
     setTriageRef("");
     setBookEmployeeId(preferredEmployeeId);
-    setAnswers(seedAnswers(config, serviceId, urgency, preferredEmployeeId, teamEmployees));
+    setAnswers(seedAnswers(config, serviceId, urgency, preferredEmployeeId, teamEmployees, attributionAnswers));
     setName("");
     setSmsConsent(false);
     setStatus("idle");
     setError("");
-  }, [open, config, serviceId, urgency, preferredEmployeeId, teamEmployees, conversion.serviceCities]);
+  }, [open, config, serviceId, urgency, preferredEmployeeId, teamEmployees, conversion.serviceCities, attributionAnswers]);
 
   useEffect(() => {
     if (!open) return;
@@ -197,6 +200,7 @@ export function ConversionDrawer({
           isSimulated: false,
           preferredEmployeeId: bookEmployeeId || undefined,
           preferredEmployeeName: teamEmployees.find((e) => e.id === bookEmployeeId)?.displayName,
+          attribution: attributionAnswers,
         }),
       });
       const body = (await response.json().catch(() => null)) as {

@@ -421,7 +421,7 @@ function LeadCard({
     }
   }
 
-  async function useSource(input: { url?: string; dataUrl?: string }) {
+  async function applySource(input: { url?: string; dataUrl?: string }) {
     setBusy("source");
     try {
       const res = await call<{ lead: Lead }>({ body: { action: "source", slug: lead.slug, ...input } });
@@ -434,10 +434,10 @@ function LeadCard({
     }
   }
 
-  async function useFile(file: File | null) {
+  async function applyFile(file: File | null) {
     if (!file) return;
     try {
-      await useSource({ dataUrl: await fileToDataUrl(file) });
+      await applySource({ dataUrl: await fileToDataUrl(file) });
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not read that image.");
     }
@@ -474,7 +474,7 @@ function LeadCard({
         const file = imageFrom(e.clipboardData?.items);
         if (file) {
           e.preventDefault();
-          void useFile(file);
+          void applyFile(file);
         }
       }}
       onDragOver={(e: DragEvent<HTMLLIElement>) => {
@@ -485,7 +485,7 @@ function LeadCard({
       onDrop={(e: DragEvent<HTMLLIElement>) => {
         e.preventDefault();
         setDragging(false);
-        void useFile(imageFrom(e.dataTransfer?.files));
+        void applyFile(imageFrom(e.dataTransfer?.files));
       }}
       className={`rounded-xl border p-4 outline-none focus:border-[#00ffcc] ${
         dragging ? "border-[#FFE500] bg-[#FFE500]/[0.06]" : lead.approved ? "border-[#39ff88]/50 bg-[#39ff88]/[0.03]" : "border-white/12 bg-white/[0.02]"
@@ -525,7 +525,7 @@ function LeadCard({
                   key={url}
                   type="button"
                   disabled={busy !== ""}
-                  onClick={() => void useSource({ url })}
+                  onClick={() => void applySource({ url })}
                   className="aspect-video overflow-hidden rounded-md border border-white/15 hover:border-[#00ffcc]"
                   title="Use this photo"
                 >
@@ -545,7 +545,7 @@ function LeadCard({
         </button>
         <label className={`${ghostClass} inline-flex cursor-pointer items-center`}>
           {busy === "source" ? "Uploading…" : "Upload"}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void useFile(e.target.files?.[0] ?? null)} />
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void applyFile(e.target.files?.[0] ?? null)} />
         </label>
         <button
           type="button"

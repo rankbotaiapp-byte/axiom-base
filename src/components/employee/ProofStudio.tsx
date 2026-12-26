@@ -1,10 +1,6 @@
 import { useState } from "react";
-import {
-  addPortfolioItem,
-  listStaffPortfolio,
-  removePortfolioItem,
-  updateStaffAvatar,
-} from "@/lib/axiom/server";
+import { listStaffPortfolio, updateStaffAvatar } from "@/lib/axiom/server";
+import { addPortfolioItem, removePortfolioItem } from "@/lib/axiom/portfolio.client";
 import type { Employee, PortfolioItem } from "@/lib/axiom/types";
 import { Input, Label } from "@/components/ui/input";
 

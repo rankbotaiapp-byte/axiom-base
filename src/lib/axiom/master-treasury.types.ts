@@ -1,5 +1,26 @@
 import type { VendorRunwayId, VendorRunwayStatus } from "@/lib/axiom/master-vendor-runway";
 
+export type TreasuryHealthStatus = "healthy" | "low" | "connected" | "missing_key" | "error";
+
+export type TreasuryHealthVendorId = "zernio" | "twilio" | "replicate" | "stripe" | "supabase";
+
+export type TreasuryHealthCard = {
+  vendorId: TreasuryHealthVendorId;
+  label: string;
+  ok: boolean;
+  status: TreasuryHealthStatus;
+  balanceDisplay: string;
+  detail: string;
+  latencyMs: number;
+};
+
+export type TreasuryHealth = {
+  checkedAt: string;
+  vendors: TreasuryHealthCard[];
+  totalLiquidUsd: number | null;
+  monthlyMinimumUsd: number;
+};
+
 export type TreasuryLedgerEntry = {
   id: string;
   direction: "in" | "out";

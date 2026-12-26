@@ -15,6 +15,8 @@ export const LEGAL_BUSINESS = {
   effectiveDate: "December 1, 2026",
 } as const;
 
+export const LEGAL_MAILING_ADDRESS = `${LEGAL_BUSINESS.addressLine1}, ${LEGAL_BUSINESS.addressLine2}`;
+
 export const SMS_PROGRAM_NAME = "Axiom Alerts & Booking Notifications";
 
 /** Every keyword we honor as an opt-out. STOP is the designated exclusive reply method. */

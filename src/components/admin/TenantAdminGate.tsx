@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-export function TenantAdminGate({ slug }: { slug: string }) {
+export function TenantAdminGate({ slug, children }: { slug: string; children?: ReactNode }) {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [resetCode, setResetCode] = useState("");
@@ -11,6 +11,7 @@ export function TenantAdminGate({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -24,7 +25,7 @@ export function TenantAdminGate({ slug }: { slug: string }) {
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Login failed.");
-      window.location.reload();
+      setUnlocked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed.");
     } finally {
@@ -64,7 +65,7 @@ export function TenantAdminGate({ slug }: { slug: string }) {
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Reset failed.");
-      window.location.reload();
+      setUnlocked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Reset failed.");
     } finally {
@@ -72,17 +73,19 @@ export function TenantAdminGate({ slug }: { slug: string }) {
     }
   }
 
+  if (unlocked && children) return <>{children}</>;
+
   return (
     <main className="axiom-tenant-admin-gate grid min-h-dvh place-items-center bg-[#050507] px-4 text-white">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-[0_0_60px_rgba(0,242,254,0.08)]">
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00f2fe]">Axiom shop desk</p>
-        <h1 className="mt-2 text-xl font-semibold">Enter your admin password</h1>
-        <p className="mt-2 text-sm text-white/60">Protected owner area for {slug}.</p>
+        <h1 className="mt-2 text-xl font-semibold">Enter your 4-digit PIN</h1>
+        <p className="mt-2 text-sm text-white/60">Protected owner area for {slug}. Reloading this page asks again.</p>
 
         {mode === "login" ? (
           <form className="mt-6 grid gap-4" onSubmit={login}>
             <label className="grid gap-2 text-sm">
-              <span className="text-white/70">Password</span>
+              <span className="text-white/70">PIN</span>
               <PasswordField
                 value={password}
                 onChange={setPassword}
@@ -123,7 +126,7 @@ export function TenantAdminGate({ slug }: { slug: string }) {
               />
             </label>
             <label className="grid gap-2 text-sm">
-              <span className="text-white/70">New password</span>
+              <span className="text-white/70">New 4-digit PIN</span>
               <PasswordField
                 value={newPassword}
                 onChange={setNewPassword}
@@ -137,7 +140,7 @@ export function TenantAdminGate({ slug }: { slug: string }) {
               disabled={busy}
               className="rounded-full bg-[#FFE500] px-4 py-3 text-sm font-extrabold text-black disabled:opacity-60"
             >
-              {busy ? "Saving…" : "Set password & enter"}
+              {busy ? "Saving…" : "Set PIN & enter"}
             </button>
             <button type="button" className="text-sm text-white/50" onClick={() => setMode("login")}>
               Back to login
@@ -164,7 +167,8 @@ function PasswordField({
     <div className="flex gap-2">
       <input
         type={show ? "text" : "password"}
-        autoComplete={show ? "off" : "current-password"}
+        inputMode="numeric"
+        autoComplete={show ? "off" : "one-time-code"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-3 py-2.5"

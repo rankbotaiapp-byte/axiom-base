@@ -45,6 +45,8 @@ export async function POST(request: Request) {
         { status: result.status ?? 502 },
       );
     }
+    const { revalidateShopStorefront } = await import("@/lib/axiom/revalidate-storefront.server");
+    await revalidateShopStorefront(config.shopSlug);
 
     return NextResponse.json({
       ok: true,

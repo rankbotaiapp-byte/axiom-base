@@ -18,7 +18,8 @@ import {
   takeBatch,
 } from "@/lib/axiom/branded-hero";
 import { encodeHeroLoop } from "@/lib/axiom/hero-loop";
-import { addPortfolioItem, updateShopBrand } from "@/lib/axiom/server";
+import { updateShopBrand } from "@/lib/axiom/server";
+import { addPortfolioItem } from "@/lib/axiom/portfolio.client";
 import type { Shop } from "@/lib/axiom/types";
 import { cn } from "@/lib/utils";
 

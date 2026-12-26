@@ -12,6 +12,7 @@ import {
 } from "../../config/niche-sheets.ts";
 import { tileMatchesTravelDate, tileSeasonProfile, type TravelDateContext } from "./collage-season-lock.ts";
 import { assetPublishKey, pickUnusedAssetUrl } from "./autopilot-caption.ts";
+import { rankOwnerProofPhotos, type ProofScheduleItem } from "./proof-schedule.ts";
 import {
   buildTenantPublishBundle,
   createSimulationSocialAdapter,
@@ -106,6 +107,10 @@ export function selectAutopilotStill(input: {
   /** Skip owner photos — force a sheet tile (seasonal lock / collage QA). */
   sheetTilesOnly?: boolean;
   forcedTileId?: string;
+  /** When set, today/tomorrow + 24–48h unused proofs win before the raw owner list. */
+  proofItems?: readonly ProofScheduleItem[];
+  targetDay?: string;
+  now?: number;
 }): StillPick {
   if (input.forcedTileId) {
     const found = sheetTileById(input.forcedTileId);
@@ -118,7 +123,11 @@ export function selectAutopilotStill(input: {
       };
     }
   }
-  const owned = input.ownerPhotos.filter((url) => url && !isSheetTileUrl(url));
+  const ranked =
+    input.proofItems && input.targetDay
+      ? rankOwnerProofPhotos(input.proofItems, input.targetDay, input.now)
+      : [];
+  const owned = [...ranked, ...input.ownerPhotos].filter((url) => url && !isSheetTileUrl(url));
   const owner = input.sheetTilesOnly ? null : pickUnusedAssetUrl(owned, input.usedKeys as Set<string>, input.shopId);
   if (owner) return { source: "owner", url: owner };
   const pick = selectSheetTile({
@@ -137,6 +146,24 @@ export function isSheetTileUrl(url: string | null | undefined): boolean {
 }
 
 /** Tile ids from published still URLs (most-recent-first in, most-recent-first out). */
+/** Emergency / proof hooks in captions should not pair with unrelated sheet tiles. */
+export function inferCollageCategoryFromCaption(caption: string): SheetTile["category"] | undefined {
+  const text = caption.toLowerCase();
+  if (/slab leak|burst pipe|frozen|freeze|storm|emergency|after-hours|after hours|midnight/.test(text)) {
+    return "emergency";
+  }
+  if (/tankless|install|permit|inspection|before.and.after|reroute/.test(text)) {
+    return "before_after";
+  }
+  if (/booking race|competitor|reviews|trust|social proof/.test(text)) {
+    return "social_proof";
+  }
+  if (/maintenance|filter|drain cleaning|checkup/.test(text)) {
+    return "maintenance";
+  }
+  return undefined;
+}
+
 export function recentTileIdsFromUrls(urls: readonly string[]): string[] {
   const out: string[] = [];
   for (const url of urls) {

@@ -5,6 +5,7 @@
 
 import { defaultNicheFilm } from "@/config/catalog";
 import { outreachNicheHero } from "./outreach-niche-batch";
+import { classifyGuideServiceBucket } from "./guide-service-classify";
 import { nicheForLead } from "./directory";
 import {
   clampInlayBusinessName,
@@ -50,6 +51,10 @@ export const FISHING_GUIDE_DEFAULT_LOOP = "/media/fishing-default-hero.mp4";
 
 export const HUNTING_GUIDE_DEFAULT_POSTER = "/media/hunting-guide-default.jpg";
 export const HUNTING_GUIDE_DEFAULT_LOOP = "/media/hunting-guide-default.mp4";
+
+/** Generic outdoor guide (trade_type `guide` without explicit fishing/hunting copy). MP4-only until a poster is generated. */
+export const GENERIC_GUIDE_FALLBACK_LOOP = "/media/guide-fallback-hero-animation.mp4";
+export const GENERIC_GUIDE_FALLBACK_POSTER = "";
 
 /** Legacy gold / short barber loops (fallback when primary animation fails). */
 export const BARBER_LEGACY_POSTER = "/media/barber-default-hero.jpg";
@@ -131,6 +136,16 @@ const HUNTING_GUIDE_CANOPY_SIGN: NicheSignOverlay = {
   color: "#f8fafc",
 };
 
+/** Upper negative-space callout on the generic outdoor guide loop. */
+const GENERIC_GUIDE_UPPER_SIGN: NicheSignOverlay = {
+  top: "5.5%",
+  left: "6%",
+  width: "88%",
+  height: "20%",
+  fontScale: "clamp(9px, 1.35vw, 16px)",
+  color: "#f8fafc",
+};
+
 const BARBER_CLIPPER_PLAQUE_SIGN: NicheSignOverlay = {
   top: "29.5%",
   left: "31.5%",
@@ -176,6 +191,18 @@ const HUNTING_GUIDE_HERO_PRESET: Partial<NicheDefaultHeroConfig> = {
   plumbingNightDemo: false,
   overlay: {
     sign: HUNTING_GUIDE_CANOPY_SIGN,
+    van: { bottom: "0", left: "0", width: "0", showPhone: false },
+  },
+};
+
+const GENERIC_GUIDE_FALLBACK_PRESET: Partial<NicheDefaultHeroConfig> = {
+  nicheKey: "generic_guide",
+  label: "Outdoor guide services",
+  videoUrl: GENERIC_GUIDE_FALLBACK_LOOP,
+  posterUrl: GENERIC_GUIDE_FALLBACK_POSTER,
+  plumbingNightDemo: false,
+  overlay: {
+    sign: GENERIC_GUIDE_UPPER_SIGN,
     van: { bottom: "0", left: "0", width: "0", showPhone: false },
   },
 };
@@ -309,8 +336,34 @@ function normalizeNicheKey(raw: string | null | undefined): string {
   return id.replace(/-/g, "_");
 }
 
+export type NicheHeroLeadHint = {
+  businessName?: string | null;
+  niche?: string | null;
+  tradeLabel?: string | null;
+};
+
 /** Resolve the default loop + overlay for a dataset row's niche / trade_type. */
-export function nicheDefaultHeroConfig(tradeType: string, tradeLabel = ""): NicheDefaultHeroConfig {
+export function nicheDefaultHeroConfig(
+  tradeType: string,
+  tradeLabel = "",
+  hint: NicheHeroLeadHint = {},
+): NicheDefaultHeroConfig {
+  const guideBucket = classifyGuideServiceBucket({
+    tradeType,
+    tradeLabel: tradeLabel || hint.tradeLabel,
+    businessName: hint.businessName,
+    niche: hint.niche,
+  });
+  if (guideBucket === "generic_guide") {
+    return { ...GLOBAL_FALLBACK, ...GENERIC_GUIDE_FALLBACK_PRESET } as NicheDefaultHeroConfig;
+  }
+  if (guideBucket === "fishing") {
+    return { ...GLOBAL_FALLBACK, ...FISHING_GUIDE_HERO_PRESET, nicheKey: "fishing_guide" } as NicheDefaultHeroConfig;
+  }
+  if (guideBucket === "hunting") {
+    return { ...GLOBAL_FALLBACK, ...HUNTING_GUIDE_HERO_PRESET, nicheKey: "hunting_guide" } as NicheDefaultHeroConfig;
+  }
+
   const key = normalizeNicheKey(tradeType || tradeLabel);
   const patch = PRESETS[key] ?? PRESETS[tradeType.trim().toLowerCase()];
   const videoUrl =

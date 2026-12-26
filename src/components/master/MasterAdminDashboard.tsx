@@ -7,9 +7,14 @@ import { AXIOM_COMPACT_FAB_CLASS } from "@/components/AxiomChatDrawer";
 import { masterDeskError, masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { clearMasterSession } from "@/lib/axiom/master-session-client";
 import type { MasterTenant } from "@/lib/axiom/master-dashboard";
+import type { TreasuryHealth } from "@/lib/axiom/master-treasury.types";
+import type { ContentQueue, ContentState } from "@/lib/axiom/master-content-queue.server";
+import { useMasterFeed } from "./useMasterFeed";
+import { ContentApprovalQueuePanel } from "./ContentApprovalQueuePanel";
 import { GrowthTreasuryCard } from "@/components/master/GrowthTreasuryCard";
 import { AutopilotApprovalQueue } from "@/components/master/AutopilotApprovalQueue";
 import { SocialTokenHealthStrip } from "@/components/master/SocialTokenHealthStrip";
+import { ZernioSocialFleetPanel } from "@/components/master/ZernioSocialFleetPanel";
 import { MasterWatchdogCard } from "@/components/master/MasterWatchdogCard";
 import { MasterCommandConsole } from "@/components/master/MasterCommandConsole";
 import { DailyCockpit } from "@/components/master/DailyCockpit";
@@ -38,6 +43,10 @@ export function MasterAdminDashboard() {
   const [lockBusy, setLockBusy] = useState(false);
   const [spotlightTarget, setSpotlightTarget] = useState<string | null>(null);
   const [loadNote, setLoadNote] = useState("");
+  const [contentFilter, setContentFilter] = useState<ContentState>("pending_review");
+  const [contentRevision, setContentRevision] = useState(0);
+  const health = useMasterFeed<TreasuryHealth>("/api/master/treasury-health", treasuryRefreshToken);
+  const content = useMasterFeed<ContentQueue>("/api/master/content-queue", deskRefreshToken);
 
   const live = true;
 
@@ -81,7 +90,11 @@ export function MasterAdminDashboard() {
       document.querySelector('[data-zone="health"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    const details = document.querySelector("details") as HTMLDetailsElement | null;
+    if (targetControlId === "content-approval-queue") {
+      setContentFilter(_section === "failed" ? "failed" : "pending_review");
+    }
+    const details = document.querySelector(`[data-copilot-target="${targetControlId}"]`)?.closest("details")
+      ?? document.querySelector("details");
     if (details && !details.open) details.open = true;
     window.setTimeout(() => {
       document.querySelector(`[data-copilot-target="${targetControlId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -123,14 +136,16 @@ export function MasterAdminDashboard() {
 
         <div className="mt-8 space-y-8">
           <div data-zone="health">
-            <MasterZone1HealthStrip refreshToken={treasuryRefreshToken} tenants={tenants} />
+            <MasterZone1HealthStrip feed={health} tenants={tenants} />
           </div>
 
           <MasterCopilotBanner
             attached={live}
             guideMode={false}
             attentionOnly
-            refreshToken={deskRefreshToken}
+            health={health}
+            content={content}
+            refreshToken={deskRefreshToken + contentRevision}
             onNavigate={scrollToCopilotTarget}
             onSpotlight={(id) => setSpotlightTarget(id)}
             onRefreshed={() => {
@@ -175,6 +190,9 @@ export function MasterAdminDashboard() {
           <MasterCommandConsole attached={live} />
           <ContentDraftQueue attached={live} />
           <SocialTokenHealthStrip attached={live} />
+          <ZernioSocialFleetPanel attached={live} refreshToken={contentRevision} onRetried={content.refresh} />
+          <ContentApprovalQueuePanel feed={content} filter={contentFilter} onFilter={setContentFilter}
+            onChanged={() => setContentRevision((n) => n + 1)} />
           <AutopilotApprovalQueue attached={live} />
           <GrowthTreasuryCard attached={live} />
           <MarginProtectionCard />

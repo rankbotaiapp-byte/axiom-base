@@ -502,7 +502,13 @@ async function imageUrlForPost(origin: string, assetId: string | null): Promise<
   if (assetId && /^med_[a-zA-Z0-9]+$/.test(assetId)) {
     return publicMediaUrl(origin, shopMediaPath(assetId, Date.now()));
   }
-  if (assetId && (assetId.startsWith("/media/") || /^https:\/\//i.test(assetId))) {
+  if (
+    assetId &&
+    (assetId.startsWith("/media/") ||
+      assetId.startsWith("/layout/") ||
+      assetId.startsWith("/api/shop-media/") ||
+      /^https:\/\//i.test(assetId))
+  ) {
     return publicMediaUrl(origin, assetId);
   }
   return "";
@@ -539,8 +545,12 @@ async function stampOutgoingStill(
       },
       platform: platform === "gbp" ? "google_business" : platform,
     });
-    const { uploadPreparedWebpToStorage } = await import("./storefront-layout.server");
-    const stored = await uploadPreparedWebpToStorage(slug || "shop", stamped.webp, "stamp");
+    const layout = await import("./storefront-layout.server");
+    const shopSlug = slug || "shop";
+    const jpeg = await (await import("sharp")).default(stamped.webp).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+    const jpegStored = await layout.uploadPreparedJpegToStorage(shopSlug, jpeg, "stamp");
+    if (jpegStored?.url) return jpegStored.url;
+    const stored = await layout.uploadPreparedWebpToStorage(shopSlug, stamped.webp, "stamp");
     return stored?.url || imageUrl;
   } catch {
     return imageUrl;
@@ -638,6 +648,8 @@ export async function publishSocialPostForShop(input: {
       tenantGate.zernioProfileIds.length > 0 &&
       tenantGate.socialPostsUsedThisCycle < tenantGate.socialMonthlyPostQuota
     ) {
+      const origin = input.origin || resolvePublicAppOrigin();
+      const imageUrl = await imageUrlForPost(origin, input.assetId ?? null);
       const zernioAttempt = await import("@/lib/zernio")
         .then((mod) =>
           mod.tryZernioPublishForShopChannels({
@@ -646,6 +658,7 @@ export async function publishSocialPostForShop(input: {
             caption: input.caption,
             channels: parsePublishPlatforms(input.channels),
             publishNow: true,
+            imageUrl,
           }),
         )
         .catch(() => null);
@@ -756,9 +769,25 @@ export async function publishSocialPostForShop(input: {
     try {
       let platformPostId = "";
       const stampedUrl = stampShop ? await stampOutgoingStill(imageUrl || permalink, slug, stampShop, channel) : imageUrl;
+      const graphImage = stampedUrl || job.instagram.imageUrl;
+      const { gateLiveSocialPublishMedia } = await import("./zernio-publish-adapter.ts");
+      const mediaGate = gateLiveSocialPublishMedia(origin, graphImage);
+      if ((channel === "instagram" || channel === "gbp") && !mediaGate.ok) {
+        const detail = mediaGate.retryableError || "publish_media_blocked";
+        errors.push(`${channel}: ${detail}`);
+        next.push({
+          channel,
+          platformPostId: "",
+          deliveredAt: new Date().toISOString(),
+          ok: false,
+          error: detail.slice(0, 240),
+        });
+        continue;
+      }
+      const publishImage = mediaGate.ok ? mediaGate.publishUrl : graphImage;
       if (channel === "facebook") platformPostId = await publishFacebook(account, job.facebook);
       else if (channel === "instagram") {
-        platformPostId = await publishInstagram(account, { ...job.instagram, imageUrl: stampedUrl || job.instagram.imageUrl });
+        platformPostId = await publishInstagram(account, { ...job.instagram, imageUrl: publishImage });
       } else platformPostId = await publishGbp(account, job.gbp);
       next.push({
         channel,

@@ -14,13 +14,45 @@ const GENERIC_FILLER = [
   "serving the community",
 ];
 
+export type ProofCaptionLocalContext = {
+  weatherHeadline?: string;
+  holidayName?: string;
+  localTimeLabel?: string;
+};
+
 export type ProofCaptionInput = {
   shopName: string;
   city: string;
   tradeLabel: string;
   proofAtom: string;
   bookUrl?: string;
+  localContext?: ProofCaptionLocalContext;
 };
+
+export function buildProofCaptionContextLine(ctx: ProofCaptionLocalContext | undefined): string {
+  if (!ctx) return "";
+  const parts: string[] = [];
+  if (ctx.localTimeLabel?.trim()) parts.push(ctx.localTimeLabel.trim());
+  if (ctx.weatherHeadline?.trim()) parts.push(ctx.weatherHeadline.trim().replace(/[.\s]+$/, ""));
+  if (ctx.holidayName?.trim()) parts.push(`${ctx.holidayName.trim()} week`);
+  return parts.join(" · ").slice(0, 120);
+}
+
+/** Shop-local time band for captions (no network). */
+export function proofCaptionLocalTimeLabel(now: Date, timeZone: string): string {
+  if (Number.isNaN(now.getTime())) return "";
+  try {
+    const hour = Number(
+      new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hour12: false }).format(now),
+    );
+    const weekday = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long" }).format(now);
+    const band =
+      hour < 5 ? "late night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
+    return `${weekday} ${band}`.slice(0, 48);
+  } catch {
+    return "";
+  }
+}
 
 export function normalizeAssetUrl(url: string | null | undefined): string {
   return String(url ?? "")
@@ -149,8 +181,10 @@ export function composeProofCaption(input: ProofCaptionInput): { ok: true; capti
     return { ok: false, reason: "queued_needs_copy" };
   }
   const book = (input.bookUrl ?? "").trim();
+  const contextLine = buildProofCaptionContextLine(input.localContext);
+  const contextSuffix = contextLine ? ` ${contextLine}.` : "";
   const caption = stripContactDetails(
-    `${shopName} · ${tradeLabel} in ${city}. ${proofAtom}${book ? ` Book: ${book}` : ""}`,
+    `${shopName} · ${tradeLabel} in ${city}. ${proofAtom}.${contextSuffix}${book ? ` Book: ${book}` : ""}`,
   );
   if (!captionHasProofAtoms(caption, { shopName, city, tradeLabel, proofAtom })) {
     return { ok: false, reason: "queued_needs_copy" };

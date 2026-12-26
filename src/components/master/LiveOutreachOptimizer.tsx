@@ -30,8 +30,11 @@ type ModeResponse = {
     trickleIntervalMinutes: number;
     activeSequenceVariant: string;
     liveArmedAt: string | null;
+    plumbingOnly?: boolean;
   };
   readiness?: { ready: boolean; missing: string[]; envModeLive: boolean };
+  effectiveDailyCap?: number;
+  dailyCapCeiling?: number;
 };
 
 type TrickleStatus = {
@@ -132,6 +135,9 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
   const [events, setEvents] = useState<FeedEvent[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [note, setNote] = useState("");
+  const [capDraft, setCapDraft] = useState("");
+  const [settingsBusy, setSettingsBusy] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const sinceRef = useRef<string | null>(null);
   /** Bumped on every arm/disarm/fire so polls that started earlier can't roll the UI back. */
@@ -273,6 +279,41 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
     }
   }
 
+  // ---- Trickle rules (cap + plumbing-only; never touches the live arm) -------
+  const capCeiling = mode?.dailyCapCeiling ?? 20;
+  const effectiveCap = mode?.effectiveDailyCap ?? Math.min(capCeiling, mode?.settings?.dailyTrickleCap ?? capCeiling);
+  const plumbingOnly = mode?.settings?.plumbingOnly !== false;
+  useEffect(() => {
+    if (mode?.effectiveDailyCap != null) setCapDraft(String(mode.effectiveDailyCap));
+  }, [mode?.effectiveDailyCap]);
+  const capDraftValue = Math.min(capCeiling, Math.max(0, Math.round(Number(capDraft)) || 0));
+
+  async function saveSettings(patch: { dailyTrickleCap?: number; plumbingOnly?: boolean }) {
+    if (settingsBusy) return;
+    setSettingsBusy(true);
+    setSettingsError("");
+    try {
+      const res = await masterDeskFetch("/api/master/outreach/mode", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as ModeResponse;
+      if (!res.ok || !data.ok) {
+        setSettingsError(data.error || `Save failed (${res.status})`);
+        return;
+      }
+      modeEpochRef.current += 1;
+      setMode(data);
+      // A loaded ticket was signed against the old rules.
+      setPreflight(null);
+    } catch {
+      setSettingsError("Save failed — desk offline?");
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
+
   // ---- Step 2 ---------------------------------------------------------------
   async function loadPreflight() {
     if (!step1Live || preflightBusy) return;
@@ -355,7 +396,7 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
     }
   }
 
-  const cap = mode?.settings?.dailyTrickleCap ?? 35;
+  const cap = effectiveCap;
   const interval = mode?.settings?.trickleIntervalMinutes ?? 8;
   const capLeft = Math.max(0, cap - (trickle?.touch1Today ?? 0));
   const windowStatus = preflight?.window ?? mode?.window ?? null;
@@ -389,6 +430,53 @@ export function LiveOutreachOptimizer({ attached }: { attached: boolean }) {
         <p className="mt-3 text-sm text-white/50">Attach the master session to control live outreach.</p>
       ) : (
         <>
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]">Trickle rules</p>
+            <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+              Daily cap
+              <input
+                type="number"
+                min={0}
+                max={capCeiling}
+                inputMode="numeric"
+                value={capDraft}
+                disabled={!mode || settingsBusy}
+                onChange={(event) => setCapDraft(event.target.value)}
+                onBlur={() => setCapDraft(String(capDraftValue))}
+                className="min-h-10 w-16 rounded-md border border-white/15 bg-black/40 px-2 text-sm text-white disabled:opacity-40"
+              />
+              <span className="normal-case tracking-normal text-white/35">/ {capCeiling} warm-up max</span>
+            </label>
+            <button
+              type="button"
+              disabled={!mode || settingsBusy || capDraftValue === effectiveCap}
+              onClick={() => void saveSettings({ dailyTrickleCap: capDraftValue })}
+              className="min-h-10 rounded-lg border border-[#00ffcc]/70 bg-[#00ffcc]/10 px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:border-white/15 disabled:bg-transparent disabled:text-white/30"
+            >
+              Save cap
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={plumbingOnly}
+              disabled={!mode || settingsBusy}
+              onClick={() => void saveSettings({ plumbingOnly: !plumbingOnly })}
+              className={
+                plumbingOnly
+                  ? "min-h-10 rounded-lg border border-[#00ffcc] bg-[#00ffcc]/10 px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#00ffcc] disabled:opacity-50"
+                  : "min-h-10 rounded-lg border border-white/20 bg-transparent px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white/60 disabled:opacity-50"
+              }
+            >
+              Plumbing only · {plumbingOnly ? "On" : "Off"}
+            </button>
+            <p className="text-[11px] text-white/40">Suppression (replied, bounced, unsubscribed) is checked before every send.</p>
+            {settingsError ? (
+              <p role="alert" className="w-full text-xs text-[#ff2a3d]">
+                {settingsError}
+              </p>
+            ) : null}
+          </div>
+
           <ol className="mt-4 grid gap-3 lg:grid-cols-3" aria-label="Live trickle safety sequence">
             {/* ---------------- Step 1 ---------------- */}
             <StepCard n={1} title="Flip to Live" state={step1Live ? "done" : "active"}>

@@ -378,11 +378,13 @@ function AlbumTab({
   async function upload(file: File) {
     setBusy(true);
     try {
-      const imageUrl = await compress(file);
+      const body = new FormData();
+      body.set("image", file);
+      body.set("caption", caption);
+      body.set("scheduledFor", "today");
       const res = await fetch(api, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ imageUrl, caption }),
+        body,
       });
       if (!res.ok) throw new Error("Upload failed");
       setCaption("");
@@ -411,7 +413,7 @@ function AlbumTab({
       </label>
       <label className="mt-2 inline-flex cursor-pointer rounded-full border border-[#00ffcc]/40 px-4 py-2 text-xs text-[#00ffcc]">
         {busy ? "Uploading…" : "Upload photo"}
-        <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
+        <input type="file" accept="image/*" capture="environment" className="hidden" disabled={busy} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
       </label>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {portfolio.map((item) => (

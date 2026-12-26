@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { AccessMode, Appointment, Billing, Employee, PaymentSetup, Service, Shop, ShopNotice } from "@/lib/axiom/types";
+import type { OperatorDeskPayload } from "@/lib/axiom/operator-desk-types";
 import { LiveDeskTelemetry } from "@/components/admin/LiveDeskTelemetry";
 import { DispatchJobsCard } from "@/components/admin/DispatchJobsCard";
 import { JobRadarSmsPreview } from "@/components/admin/JobRadarSmsPreview";
@@ -18,24 +18,9 @@ import { PriceBookCard } from "@/components/admin/PriceBookCard";
 import { StorefrontStudio } from "@/components/storefront/StorefrontStudio";
 import { SocialAutopilotStatusCard } from "@/components/admin/SocialAutopilotStatusCard";
 import { StorefrontDomainCard } from "@/components/tenant/StorefrontDomainCard";
+import { OwnerProofUploadCard } from "@/components/admin/OwnerProofUploadCard";
 
-export type OpData = {
-  mode: AccessMode;
-  shop: Shop;
-  appointments: Appointment[];
-  billing: Billing | null;
-  services: Service[];
-  employees: Employee[];
-  notices: ShopNotice[];
-  notifyEmail: string;
-  notifyPhone: string;
-  notifySmsEnabled: boolean;
-  notifyEmailEnabled: boolean;
-  notificationPhone: string;
-  notificationEmail: string;
-  payments: PaymentSetup;
-  platformDesk?: boolean;
-};
+export type OpData = OperatorDeskPayload;
 
 /** Shop-owner desk: copy, uploads, billing. No 3D companion or AI generation studio. */
 export function AdminShell({
@@ -102,6 +87,7 @@ function AdminShellInner({
             <DeskLink href={`${shopBase}/admin/autopilot`}>Autopilot</DeskLink>
           </div>
         </header>
+        <OwnerProofUploadCard shopId={data.shop.id} readonly={readonly} />
         <StorefrontDomainCard shopSlug={data.shop.slug} funded={socialFunded || billingStatus === "active"} />
         <AxiomBusinessNumberCard
           slug={data.shop.slug}

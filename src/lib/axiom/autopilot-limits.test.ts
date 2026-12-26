@@ -53,6 +53,10 @@ test("operating window is weekdays 8:00 AM–12:00 PM local and weekends are blo
     evaluateDispatchGate({ now: sundayMorning, channel: "sms", purpose: "owner_ops" }).allowed,
     true,
   );
+  assert.equal(
+    evaluateDispatchGate({ now: saturdayNoon, channel: "sms", purpose: "inbound_booking" }).allowed,
+    true,
+  );
   assert.equal(nextAutopilotOpen(mondaySeven).toISOString(), "2026-10-05T15:00:00.000Z");
   assert.equal(nextAutopilotOpen(saturdayNoon).toISOString(), "2026-10-12T15:00:00.000Z");
 });

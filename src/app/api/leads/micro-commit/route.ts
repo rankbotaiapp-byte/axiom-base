@@ -15,6 +15,14 @@ const BodySchema = z.object({
   isSimulated: z.boolean().optional(),
   preferredEmployeeId: z.string().max(80).optional(),
   preferredEmployeeName: z.string().max(80).optional(),
+  attribution: z.record(z.string(), z.string()).optional(),
+  utm_source: z.string().max(80).optional(),
+  utm_medium: z.string().max(80).optional(),
+  utm_campaign: z.string().max(80).optional(),
+  tile_id: z.string().max(80).optional(),
+  collage_hash: z.string().max(120).optional(),
+  post_id: z.string().max(80).optional(),
+  service: z.string().max(80).optional(),
 });
 
 export async function POST(request: Request) {
@@ -32,7 +40,8 @@ export async function POST(request: Request) {
   const idempotencyKey = (request.headers.get("idempotency-key") || "").trim().slice(0, 120);
 
   try {
-    const { getSql } = await import("@/lib/db");
+    const { assertHostedDatabaseLive, getSql } = await import("@/lib/db");
+    await assertHostedDatabaseLive();
     const { destinationSuppressed } = await import("@/lib/axiom/outreach-suppression.server");
     const sql = await getSql();
     if (
@@ -50,6 +59,18 @@ export async function POST(request: Request) {
       fireContractorJobLeadSms,
     } = await import("@/lib/axiom/storefront-job-lead.server");
     const shop = await resolveShopIdBySlug(body.slug);
+    const { storefrontAttributionToIntakeAnswers } = await import("@/lib/axiom/storefront-attribution");
+    const attributionFromBody = body.attribution ?? {};
+    const attributionAnswers = storefrontAttributionToIntakeAnswers({
+      utmSource: body.utm_source ?? attributionFromBody.utm_source ?? "",
+      utmMedium: body.utm_medium ?? attributionFromBody.utm_medium ?? "",
+      utmCampaign: body.utm_campaign ?? attributionFromBody.utm_campaign ?? "",
+      tileId: body.tile_id ?? attributionFromBody.tile_id ?? "",
+      collageHash: body.collage_hash ?? attributionFromBody.collage_hash ?? "",
+      postId: body.post_id ?? attributionFromBody.post_id ?? "",
+      service: body.service ?? attributionFromBody.service ?? "",
+      bookHref: attributionFromBody.funnel_book_href ?? "",
+    });
     const stored = await persistMicroCommitStep1({
       shopId: shop?.id ?? null,
       slug: body.slug,
@@ -61,6 +82,7 @@ export async function POST(request: Request) {
       idempotencyKey,
       preferredEmployeeId: body.preferredEmployeeId,
       preferredEmployeeName: body.preferredEmployeeName,
+      attributionAnswers,
     });
     if (!stored.leadId) {
       return NextResponse.json({ ok: false, error: "Could not persist your request. Try again." }, { status: 503 });
@@ -88,7 +110,11 @@ export async function POST(request: Request) {
       duplicate: stored.duplicate || undefined,
       is_simulated: isSimulated,
     });
-  } catch {
+  } catch (err) {
+    const { SessionProbeError } = await import("@/lib/auth/desk-budget");
+    if (err instanceof SessionProbeError) {
+      return NextResponse.json({ ok: false, error: "Could not persist your request. Try again." }, { status: 503 });
+    }
     return NextResponse.json({ ok: false, error: "Could not save your request. Try again." }, { status: 502 });
   }
 }

@@ -18,6 +18,8 @@ import {
   type NotifyShopResult,
 } from "./notify-dispatch";
 import { resolvePublicAppOrigin } from "./public-app-url";
+import { extractOutreachPreviewUrl } from "./outreach-intro-url";
+import { mergeOutreachEmailHtml } from "./outreach-email-html";
 import type { ShopNotice } from "./types";
 
 export { twilioSmsFailureDetail } from "./notify-twilio";
@@ -252,16 +254,36 @@ export async function deliverOutreachMessage(input: {
   /** Daily Cockpit: the full approved HTML email and its one-click unsubscribe link. */
   html?: string;
   unsubscribeUrl?: string;
+  /** Per-lead https image for the clickable email card (plumbing enrichment). */
+  posterUrl?: string;
 }): Promise<SendResult> {
   const heroUrl = /^https:\/\//i.test(input.heroUrl ?? "") ? String(input.heroUrl) : "";
   if (input.channel === "email") {
-    return sendEmail(
-      input.to,
-      input.subject,
-      input.body,
-      heroUrl ? { imageUrl: heroUrl, linkUrl: input.previewUrl, alt: input.businessName ? `${input.businessName} storefront` : "Your storefront" } : undefined,
-      { html: input.html, unsubscribeUrl: input.unsubscribeUrl },
-    );
+    const origin = resolvePublicAppOrigin();
+    const previewUrl =
+      (input.previewUrl ?? "").trim() || extractOutreachPreviewUrl(input.body);
+    const heroBlock = heroUrl
+      ? {
+          imageUrl: heroUrl,
+          linkUrl: previewUrl || input.previewUrl,
+          alt: input.businessName ? `${input.businessName} storefront` : "Your storefront",
+        }
+      : undefined;
+    const existingHtml =
+      (input.html ?? "").trim() ||
+      (heroBlock ? heroEmailHtml(input.body, heroBlock) : "");
+    const html = mergeOutreachEmailHtml({
+      body: input.body,
+      businessName: input.businessName,
+      previewUrl,
+      origin,
+      existingHtml,
+      posterUrl: input.posterUrl,
+    });
+    return sendEmail(input.to, input.subject, input.body, undefined, {
+      html: html || undefined,
+      unsubscribeUrl: input.unsubscribeUrl,
+    });
   }
   // Hard block: automated outreach SMS only to numbers with a live opt-in on file.
   const { hasSmsOptIn } = await import("./sms-opt-in.server");

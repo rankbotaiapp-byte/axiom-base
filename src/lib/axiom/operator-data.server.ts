@@ -2,7 +2,13 @@ import "server-only";
 
 import { getSql } from "@/lib/db";
 import { cleanShopSlug } from "./hydrate-storefront";
-import type { ShopNotice } from "./types";
+import { normalizeShopNiche, type AccessMode, type ShopNotice } from "./types";
+import type { OperatorDeskPayload } from "./operator-desk-types";
+import { cleanTenantRouteSlug } from "./tenant-route-slug";
+import { tradeLoopUrl } from "../../config/catalog";
+import { DEFAULT_DASHBOARD } from "./dashboard";
+import { parseLayout, parseThemeProfile } from "./storefront";
+import { defaultTradeProfile } from "./trade-layout";
 
 export async function loadShopNotices(shopId: string, limit = 24): Promise<ShopNotice[]> {
   const sql = await getSql();
@@ -65,5 +71,71 @@ export async function loadOperatorDeskSnapshot(slug: string) {
       needsAdminPassword: !shop.admin_password_hash,
     },
     notices,
+  };
+}
+
+export async function buildOperatorDeskPayload(rawSlug: string): Promise<OperatorDeskPayload | null> {
+  const slug = cleanTenantRouteSlug(rawSlug) ?? cleanShopSlug(rawSlug);
+  if (!slug) return null;
+  const snap = await loadOperatorDeskSnapshot(slug);
+  if (!snap) return null;
+  const mode: AccessMode = "owner";
+  const niche = normalizeShopNiche(snap.shop.niche);
+  return {
+    mode,
+    shop: {
+      id: snap.shop.id,
+      slug: snap.shop.slug,
+      name: snap.shop.name,
+      niche,
+      customNiche: "",
+      tagline: "",
+      description: "",
+      ringColor: "#00f2fe",
+      heroImageUrl: "",
+      heroVideoUrl: tradeLoopUrl(niche),
+      heroBlendPercent: 60,
+      heroEffectType: "smoke",
+      heroBrandingTagline: "",
+      heroPrompt: "",
+      morphDurationSec: 4.5,
+      introPreset: "kenburns",
+      introSpeed: 40,
+      introIntensity: 45,
+      primaryServiceId: null,
+      isShowcase: false,
+      ownerUserId: snap.shop.ownerUserId,
+      onboardingStep: "complete",
+      onboarding: { hero: true, service: true, employee: true, testBooked: true },
+      hours: {},
+      address: "",
+      acceptsCard: false,
+      worksAlone: false,
+      dashboardOverride: false,
+      dashboardConfig: DEFAULT_DASHBOARD,
+      themeProfile: parseThemeProfile(undefined, niche),
+      neonAccent: "#00f2fe",
+      glowEnabled: true,
+      layout: parseLayout(undefined),
+      tradeProfile: defaultTradeProfile(niche),
+      createdAt: new Date().toISOString(),
+    },
+    appointments: [],
+    billing: null,
+    services: [],
+    employees: [],
+    notices: snap.notices,
+    notifyEmail: "",
+    notifyPhone: "",
+    notifySmsEnabled: false,
+    notifyEmailEnabled: false,
+    notificationPhone: "",
+    notificationEmail: "",
+    payments: {
+      processorReady: false,
+      connected: false,
+      chargesEnabled: false,
+      connectStatus: "none",
+    },
   };
 }

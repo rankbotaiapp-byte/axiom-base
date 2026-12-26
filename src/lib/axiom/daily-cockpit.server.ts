@@ -253,7 +253,7 @@ export async function removeCockpitLead(request: Request, slug: string): Promise
 // Step 2: photos + Axiom Upgrade Hero
 // ---------------------------------------------------------------------------
 
-async function fetchPublicHtml(start: string): Promise<{ html: string; url: string } | null> {
+export async function fetchPublicHtml(start: string): Promise<{ html: string; url: string } | null> {
   let url = start;
   for (let hop = 0; hop < 4; hop += 1) {
     if (!isPublicWebUrl(url)) return null;

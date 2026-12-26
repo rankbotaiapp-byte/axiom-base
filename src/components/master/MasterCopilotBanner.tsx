@@ -12,6 +12,9 @@ import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { guideCaptionForTarget } from "@/lib/axiom/master-copilot-guide";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { bumpMasterTreasuryRefresh, spotlightVendorPay } from "@/lib/axiom/master-treasury-ui";
+import type { MasterFeed } from "./useMasterFeed";
+import type { TreasuryHealth } from "@/lib/axiom/master-treasury.types";
+import type { ContentQueue } from "@/lib/axiom/master-content-queue.server";
 
 type VerifyResult = {
   ranAt: string;
@@ -65,6 +68,8 @@ export function MasterCopilotBanner({
   onUnlockMasterSession,
   refreshToken,
   attentionOnly = false,
+  health,
+  content,
 }: {
   attached: boolean;
   guideMode: boolean;
@@ -75,19 +80,46 @@ export function MasterCopilotBanner({
   refreshToken?: number;
   /** When true, only show action cards (or healthy banner) — no machine / human checklists. */
   attentionOnly?: boolean;
+  health?: MasterFeed<TreasuryHealth>;
+  content?: MasterFeed<ContentQueue>;
 }) {
   const [queue, setQueue] = useState<MasterCopilotQueueItem[]>([]);
+  const [queueState, setQueueState] = useState<"loading" | "ready" | "failed">("loading");
   const [verify, setVerify] = useState<VerifyResult | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [humanChecks, setHumanChecks] = useState<Record<string, boolean>>({});
 
   const loadQueue = useCallback(async () => {
-    const res = await fetch("/api/master/copilot-queue", { cache: "no-store" });
-    if (!res.ok) return;
-    const body = (await res.json()) as { state?: MasterCopilotStateInput; queue?: MasterCopilotQueueItem[] };
-    if (body.queue) setQueue(body.queue);
-    else if (body.state) setQueue(evaluateMasterCopilotQueue(body.state));
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      () => controller.abort("Desk request timed out after 10 seconds"),
+      10_000,
+    );
+    setQueueState((prev) => (prev === "ready" ? prev : "loading"));
+    try {
+      const res = await masterDeskFetch("/api/master/copilot-queue", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`Desk replied ${res.status}`);
+      let body: { state?: MasterCopilotStateInput; queue?: MasterCopilotQueueItem[] };
+      try {
+        body = JSON.parse(text) as { state?: MasterCopilotStateInput; queue?: MasterCopilotQueueItem[] };
+      } catch {
+        throw new Error("Response was not JSON");
+      }
+      if (body.queue) setQueue(body.queue);
+      else if (body.state) setQueue(evaluateMasterCopilotQueue(body.state));
+      else throw new Error("Missing queue");
+      setQueueState("ready");
+    } catch {
+      setQueue([]);
+      setQueueState("failed");
+    } finally {
+      window.clearTimeout(timer);
+    }
   }, []);
 
   useEffect(() => {
@@ -173,25 +205,81 @@ export function MasterCopilotBanner({
     onSpotlight(item.targetControlId);
   }
 
-  const issues = queue.filter((row) => row.severity !== "healthy");
+  const issues = queue.filter((row) => row.severity !== "healthy" && !(content?.data && row.id === "rule_f_queue"));
   const top = attentionOnly ? issues : issues.slice(0, 3);
+  const vendors = health?.data?.vendors.filter((v) => v.status === "low" || v.status === "error" || v.status === "missing_key") ?? [];
+  const failures = content?.data?.items.filter((item) => item.status === "failed") ?? [];
+  const pending = content?.data?.items.filter((item) => item.status === "pending_review") ?? [];
+  const healthPending = Boolean(attentionOnly && health?.loading && !health.data);
+  const contentPending = Boolean(attentionOnly && content?.loading && !content.data);
+  const incomplete = queueState === "loading" || healthPending || contentPending;
+  const checksFailed = queueState === "failed" || Boolean(health?.failed) || Boolean(content?.failed);
+  const alertButton = "min-h-11 rounded-xl border border-white/15 bg-black/30 px-4 py-2 text-left text-sm hover:border-[#00ffcc]/60";
 
   return (
-    <div className={attentionOnly ? "space-y-4" : "mb-6 space-y-4"} data-copilot-target="master-copilot-banner">
+    <div
+      className={attentionOnly ? "space-y-4" : "mb-6 space-y-4"}
+      data-copilot-target="master-copilot-banner"
+      data-testid={attentionOnly ? "needs-your-attention" : "master-copilot-banner"}
+    >
       {!attentionOnly ? (
         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#00ffcc]">Master co-pilot</p>
       ) : (
         <h2 className="text-sm font-semibold text-white/90">Needs your attention</h2>
       )}
 
-      {top.length === 0 ? (
+      {incomplete ? (
+        <p role="status" className="text-sm text-white/65">Loading alerts…</p>
+      ) : checksFailed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-[#ff8a95]">
+            Some checks timed out or failed. Showing only confirmed alerts.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void loadQueue();
+              void health?.refresh();
+              void content?.refresh();
+            }}
+            className="min-h-11 rounded-xl border border-white/15 px-4 text-xs hover:border-[#00ffcc]"
+          >
+            Retry checks
+          </button>
+        </div>
+      ) : null}
+      {(vendors.length > 0 || failures.length > 0 || pending.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {vendors.map((vendor) => (
+            <button key={vendor.vendorId} type="button" className={alertButton}
+              onClick={() => {
+                onNavigate("health", `vendor-${vendor.vendorId}`);
+                onSpotlight(`vendor-${vendor.vendorId}`);
+              }}>
+              {vendor.label} · <span className="text-[#ff8a95]">{vendor.status.replace("_", " ")}</span>
+              {vendor.status === "low" && ` · ${vendor.balanceDisplay}`}
+            </button>
+          ))}
+          {failures.length > 0 && (
+            <button type="button" className={alertButton} onClick={() => onNavigate("failed", "content-approval-queue")}>
+              <span className="text-[#ff8a95]">{failures.length} failed post{failures.length === 1 ? "" : "s"}</span> · Review failures
+            </button>
+          )}
+          {pending.length > 0 && (
+            <button type="button" className={alertButton} onClick={() => onNavigate("pending_review", "content-approval-queue")}>
+              {pending.length} awaiting approval · Review posts
+            </button>
+          )}
+        </div>
+      )}
+      {!incomplete && !top.length && !vendors.length && !failures.length && !pending.length ? (
         <article
           className={`rounded-2xl border p-4 ${
             attentionOnly ? "border-emerald-400/40 bg-emerald-400/10" : "border-[#00ffcc]/30 bg-[#050507]/95"
           }`}
         >
           {attentionOnly ? (
-            <p className="text-sm font-medium text-emerald-200">All 7 accounts healthy • Nothing needs attention</p>
+            <p className="text-sm font-medium text-emerald-200">Account checks passed. No posts need review.</p>
           ) : (
             <>
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#00ffcc]">Spotlight</p>

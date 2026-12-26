@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { AutopilotError } from "@/lib/axiom/autopilot.server";
 import {
+  assignLeadHeroFromUrls,
   backfillLeadHeroRouting,
   browsePreloadedLeads,
   heroRoutingStats,
   heroRoutingStatsByNiche,
+  resetLeadHeroToDefault,
+  updateLeadHeroOverlay,
   uploadAxiomCustomHero,
 } from "@/lib/axiom/lead-hero-routing.server";
+import { MASTER_HERO_MEDIA_PICKS } from "@/lib/axiom/master-hero-media-picks";
 import type { HeroStatus } from "@/lib/axiom/lead-hero-routing";
 
 export const runtime = "nodejs";
@@ -25,6 +29,9 @@ export async function GET(request: Request) {
         heroRoutingStatsByNiche(request),
       ]);
       return NextResponse.json({ ok: true, stats, byNiche });
+    }
+    if (url.searchParams.get("mediaPicks") === "1") {
+      return NextResponse.json({ ok: true, picks: MASTER_HERO_MEDIA_PICKS });
     }
     const heroParam = url.searchParams.get("heroStatus") ?? "";
     const heroStatus = ["auto_default_ready", "needs_axiom_recreation", "custom_axiom_uploaded"].includes(heroParam)
@@ -49,6 +56,10 @@ export async function GET(request: Request) {
       })(),
       cursor: url.searchParams.get("cursor") ?? "",
       limit: Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 50))),
+      heroTier: (() => {
+        const t = url.searchParams.get("heroTier") ?? "";
+        return t === "default" || t === "custom" ? t : "";
+      })(),
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
@@ -67,6 +78,9 @@ export async function POST(request: Request) {
       leadId?: string;
       dataUrl?: string;
       fileName?: string;
+      enabled?: boolean;
+      imageUrl?: string;
+      mp4Url?: string;
     };
     if (body.action === "backfill") {
       const result = await backfillLeadHeroRouting(request, {
@@ -81,6 +95,25 @@ export async function POST(request: Request) {
         leadId: String(body.leadId ?? ""),
         dataUrl: String(body.dataUrl ?? ""),
         fileName: body.fileName,
+      });
+      return NextResponse.json({ ok: true, row });
+    }
+    if (body.action === "reset-hero") {
+      const row = await resetLeadHeroToDefault(request, { leadId: String(body.leadId ?? "") });
+      return NextResponse.json({ ok: true, row });
+    }
+    if (body.action === "hero-overlay") {
+      const row = await updateLeadHeroOverlay(request, {
+        leadId: String(body.leadId ?? ""),
+        enabled: body.enabled !== false,
+      });
+      return NextResponse.json({ ok: true, row });
+    }
+    if (body.action === "assign-hero") {
+      const row = await assignLeadHeroFromUrls(request, {
+        leadId: String(body.leadId ?? ""),
+        imageUrl: String(body.imageUrl ?? ""),
+        mp4Url: String(body.mp4Url ?? ""),
       });
       return NextResponse.json({ ok: true, row });
     }

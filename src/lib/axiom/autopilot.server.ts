@@ -545,6 +545,7 @@ function messageFor(
     const body = buildOutreachTouch1Sms({
       businessName: lead.businessName,
       firstName: lead.contactName,
+      city: lead.city,
       niche,
       demoUrl: dripUrl || url,
       leadId: lead.id || lead.leadSlug,
@@ -556,7 +557,7 @@ function messageFor(
       body: finalizeOutreachBody(body, "sms"),
     };
   }
-  // Touch 1 cold email: plain text (Resend `text` only), <= 85 words, no asset/HTML appendix.
+  // Touch 1 cold email: plain text (Resend `text` only), proof-first offer, no asset/HTML appendix.
   const touch1 = buildOutreachTouch1({
     businessName: lead.businessName,
     firstName: lead.contactName,

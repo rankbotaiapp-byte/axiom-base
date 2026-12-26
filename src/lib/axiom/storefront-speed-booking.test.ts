@@ -30,6 +30,8 @@ test("step 1 micro-commit persists pending_slot before step 2", () => {
   const microRoute = readFileSync(join(root, "../../app/api/leads/micro-commit/route.ts"), "utf8");
   assert.match(microRoute, /persistMicroCommitStep1/);
   assert.match(microRoute, /pending_slot/);
+  assert.match(microRoute, /storefrontAttributionToIntakeAnswers/);
+  assert.match(microRoute, /attributionAnswers/);
 });
 
 test("owner replying 1 marks ACCEPTED path is wired in Twilio inbound", () => {

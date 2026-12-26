@@ -19,6 +19,13 @@ const DESTINATION_SUPPRESSED_SQL = `
   union all
   select 1 as hit from outreach_lead_quarantine
   where $3::text <> '' and lead_slug = $3
+  union all
+  select 1 as hit from outreach_interaction_events
+  where $3::text <> '' and lead_id = $3 and is_simulated = false
+    and event_type in ('replied', 'bounced', 'unsubscribed')
+  union all
+  select 1 as hit from preloaded_leads
+  where $3::text <> '' and lead_slug = $3 and outreach_status in ('replied', 'suppressed')
   limit 1
 `;
 

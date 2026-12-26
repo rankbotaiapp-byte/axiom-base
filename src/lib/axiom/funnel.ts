@@ -1,4 +1,4 @@
-import { appendMessagingNotice } from "./legal-notices.ts";
+import { appendMessagingNotice, LEGAL_MAILING_ADDRESS } from "./legal-notices.ts";
 import { barberCampaignPath, isBarberCampaign } from "./barber-outreach.ts";
 import { electricianCampaignPath, isElectricalCampaign } from "./electrician-outreach.ts";
 import { landingPreviewPath } from "./landing-preview.ts";
@@ -143,10 +143,10 @@ export const OUTREACH_STRATEGIES = [
     id: "done-for-you",
     label: "Done-For-You Hook",
     line: "The booking page is already built. They only claim it.",
-    text: "{owner} — {business} has {website}. A {trade} booking page for {city} is already built. $1 unlocks it for 14 days, then $150/mo flat — or Founder's Lifetime at $1,500.\nPreview: {url}\nEric explains the offer: {video}\nThumb: {video_thumb}",
-    emailSubject: "{business} — your booking page is already live ($1 unlock)",
+    text: "{owner} — Axiom (rankbotapp.com) is doing $1 for 2 weeks or until it proves itself for {city} {trade} shops: 24/7 booking, weather/season updates, and easy job-photo daily posts. Want the 1-click preview link?",
+    emailSubject: "{business} — $1 for 2 weeks (or until it proves itself)",
     emailBody:
-      "Hey {business} team,\n\n{business} has {website}. The {trade} page for {city} is built, ahead of the other shops in {county}. Reviews on file: {reviews}.\n\n$1 unlocks it for 14 days, then $150/mo flat — or lock Founder's Lifetime Access for $1,500 once.\n\nYour pre-built storefront preview:\n{url}\n\nWatch Eric explain the offer (thumbnail {video_thumb}):\n{video}\n\nAsk Eric greets {business} on that page. Once you open it, the page is yours.",
+      "Hey {owner},\n\nQuick test for {business} in {city}: we're letting local {trade} shops try Axiom (rankbotapp.com) for $1 for 2 weeks — or until it proves itself with real bookings/interest.\n\nInstead of a dead brochure site, it gives you:\n- A storefront that captures 24/7 bookings while you're on the truck\n- Copy that adjusts to the weather and time of year\n- Quick proof-of-work photo uploads you can turn into daily content\n\nAfter that, it's $150/mo flat or $1,500 to buy it outright.\n\nWant me to pull up your {trade} preview link?\n\n— Eric\nAxiom by Gear Guardian | rankbotapp.com\n{address}",
   },
   {
     id: "missed-calls",
@@ -357,11 +357,13 @@ export function renderOutreachMessage(
     line?: string;
     video?: string;
     videoThumb?: string;
+    address?: string;
   },
 ): string {
   const city = lead.city ?? "";
   const video = lead.video ?? "";
   const videoThumb = lead.videoThumb ?? "";
+  const address = (lead.address ?? "").trim() || LEGAL_MAILING_ADDRESS;
   const filled = template
     .replaceAll("{{business_name}}", lead.business)
     .replaceAll("{{preview_link}}", lead.url)
@@ -384,7 +386,9 @@ export function renderOutreachMessage(
     .replaceAll("{{video}}", video)
     .replaceAll("{{video_thumb}}", videoThumb)
     .replaceAll("{businessName}", lead.business)
-    .replaceAll("{{businessName}}", lead.business);
+    .replaceAll("{{businessName}}", lead.business)
+    .replaceAll("{address}", address)
+    .replaceAll("{{address}}", address);
   return scrubUnresolvedOutreachPlaceholders(filled);
 }
 

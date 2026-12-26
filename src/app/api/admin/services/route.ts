@@ -28,6 +28,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ...settings });
     }
     const item = await upsertPriceBookItem(request, slug, body || {});
+    const { revalidateShopStorefront } = await import("@/lib/axiom/revalidate-storefront.server");
+    await revalidateShopStorefront(slug);
     return NextResponse.json({ ok: true, item });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : "Save failed." }, { status: httpStatus(err) });
@@ -41,6 +43,8 @@ export async function DELETE(request: Request) {
   if (!slug || !id) return NextResponse.json({ error: "Unknown shop" }, { status: 400 });
   try {
     await deletePriceBookItem(request, slug, id);
+    const { revalidateShopStorefront } = await import("@/lib/axiom/revalidate-storefront.server");
+    await revalidateShopStorefront(slug);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : "Delete failed." }, { status: httpStatus(err) });

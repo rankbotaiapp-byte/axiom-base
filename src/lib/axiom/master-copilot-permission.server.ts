@@ -76,7 +76,7 @@ async function pendingActionQueueCount(): Promise<number> {
   }
 }
 
-export async function fetchTwilioBalanceUsd(): Promise<number | null> {
+export async function fetchTwilioBalanceUsd(signal?: AbortSignal): Promise<number | null> {
   const sid = (process.env.TWILIO_ACCOUNT_SID || "").trim();
   const token = (process.env.TWILIO_AUTH_TOKEN || "").trim();
   if (!sid || !token) return null;
@@ -84,12 +84,14 @@ export async function fetchTwilioBalanceUsd(): Promise<number | null> {
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Balance.json`, {
     headers: { authorization: `Basic ${auth}` },
     cache: "no-store",
+    signal,
   }).catch(() => null);
   if (!res?.ok) return null;
   const body = (await res.json()) as { balance?: string; currency?: string };
+  if (body.balance == null || !String(body.balance).trim()) return null;
   const bal = Number(body.balance);
   if (!Number.isFinite(bal)) return null;
-  if ((body.currency || "USD").toUpperCase() !== "USD") return bal;
+  if ((body.currency || "USD").toUpperCase() !== "USD") return null;
   return bal;
 }
 

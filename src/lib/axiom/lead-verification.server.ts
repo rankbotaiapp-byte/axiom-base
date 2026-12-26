@@ -1,5 +1,5 @@
 import "server-only";
-import { getSql } from "@/lib/db";
+import { assertHostedDatabaseLive, getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
 import { AutopilotError, assertAutopilotDesk } from "./autopilot.server";
 import {
@@ -29,7 +29,13 @@ import {
   planPrimeBatch,
   selectTopPrimeCandidates,
 } from "./prime-conversion";
-
+import type { CarouselDeskQueryNiche } from "./carousel-niche-desk";
+import {
+  carouselDeskNichePredicate,
+  carouselDeskNicheSqlExpr,
+  encodeCarouselDeskCursor,
+  parseCarouselDeskCursor,
+} from "./carousel-niche-desk.server";
 type Sql = Awaited<ReturnType<typeof getSql>>;
 
 export type VerifiedLeadRow = DatasetLeadRecord & {
@@ -114,6 +120,12 @@ function asVerified(row: Record<string, unknown>, lookupMode: "live" | "simulati
     reviewCount: Number(row.review_count ?? 0) || 0,
     reviewScore: Number(row.review_score ?? 0) || 0,
     hasWebsite: Boolean(row.has_website),
+    niche: String(row.niche ?? ""),
+    customHeroUrl: String(row.custom_hero_url ?? ""),
+    customHeroImageUrl: String(row.custom_hero_image_url ?? ""),
+    customHeroMp4Url: String(row.custom_hero_mp4_url ?? ""),
+    heroOverlayEnabled: row.hero_overlay_enabled !== false,
+    heroStatus: String(row.hero_status ?? ""),
     lookupMode,
   };
 }
@@ -249,6 +261,128 @@ export async function listCommandLeads(
     `;
     return finalizeCommandLeads(rows.map((row) => asVerified(row)), { filter: input.filter, niche, search, limit });
   }
+}
+
+export { countCarouselNicheInventory } from "./carousel-desk-handlers.server";
+
+async function assertHostedDatabaseReady(): Promise<void> {
+  try {
+    await assertHostedDatabaseLive();
+  } catch (err) {
+    const { SessionProbeError } = await import("@/lib/auth/desk-budget");
+    if (err instanceof SessionProbeError) {
+      throw new AutopilotError(503, err.message, err.code);
+    }
+    throw err;
+  }
+}
+
+export async function listCarouselDeskLeads(
+  request: Request,
+  input: {
+    carousel: CarouselDeskQueryNiche;
+    filter?: CommandLeadFilter;
+    search?: string;
+    limit?: number;
+    cursor?: string | null;
+  },
+): Promise<{ leads: VerifiedLeadRow[]; nextCursor: string | null }> {
+  await assertAutopilotDesk(request);
+  await assertHostedDatabaseReady();
+  const sql = await getSql();
+  const limit = Math.min(50, Math.max(1, Math.floor(input.limit ?? 50)));
+  const search = String(input.search ?? "").trim().slice(0, 80);
+  const parsed = parseLeadSearch(search);
+  const [t1, t2, t3] = parsed.terms.map((term) => `%${term}%`);
+  const cursor = parseCarouselDeskCursor(input.cursor);
+  const nicheMatch = carouselDeskNichePredicate(sql, input.carousel);
+  const compactKey = sql`lower(regexp_replace(coalesce(business_name, '') || ' ' || coalesce(city, '') || ' ' || coalesce(contact_phone, '') || ' ' || coalesce(contact_name, '') || ' ' || coalesce(trade_type, ''), '[^a-zA-Z0-9]', '', 'g'))`;
+  const keyset =
+    cursor === null
+      ? sql`true`
+      : sql`(coalesce(prime_score, 0) < ${cursor.primeScore} or (coalesce(prime_score, 0) = ${cursor.primeScore} and id::text > ${cursor.id}))`;
+
+  const runQuery = async (withHeroCols: boolean) =>
+    sql<Record<string, unknown>>`
+      select id, lead_slug, business_name, trade_type, trade_label, contact_name, contact_phone, contact_email,
+        street_address, city, county, state, zip_code, website, source, claimed, dataset_images,
+        hero_image_url, hero_video_url, visual_mode, visual_status,
+        coalesce(phone_e164, '') as phone_e164,
+        coalesce(line_type, 'unknown') as line_type,
+        coalesce(carrier_name, '') as carrier_name,
+        coalesce(verified_caller_name, '') as verified_caller_name,
+        phone_verified_at,
+        coalesce(hero_image_status, 'unchecked') as hero_image_status,
+        hero_image_width,
+        coalesce(prime_score, 0) as prime_score,
+        coalesce(qa_approved, false) as qa_approved,
+        coalesce(qa_notes, '') as qa_notes,
+        coalesce(review_count, 0) as review_count,
+        coalesce(review_score, 0) as review_score,
+        coalesce(has_website, false) as has_website
+        ${
+          withHeroCols
+            ? sql`,
+        coalesce(niche, '') as niche,
+        coalesce(custom_hero_url, '') as custom_hero_url,
+        coalesce(custom_hero_image_url, '') as custom_hero_image_url,
+        coalesce(custom_hero_mp4_url, '') as custom_hero_mp4_url,
+        coalesce(hero_overlay_enabled, true) as hero_overlay_enabled,
+        coalesce(hero_status, '') as hero_status`
+            : sql``
+        }
+      from preloaded_leads
+      where claimed = false
+        and ${keyset}
+        and ${t1 ? sql`${compactKey} like ${t1}` : sql`true`}
+        and ${t2 ? sql`${compactKey} like ${t2}` : sql`true`}
+        and ${t3 ? sql`${compactKey} like ${t3}` : sql`true`}
+        and ${parsed.state ? sql`upper(btrim(coalesce(state, ''))) = ${parsed.state}` : sql`true`}
+        and ${nicheMatch}
+      order by coalesce(prime_score, 0) desc, id asc
+      limit ${limit + 1}
+    `;
+
+  let rows: Record<string, unknown>[];
+  try {
+    rows = await runQuery(true);
+  } catch (err) {
+    if (
+      missingColumn(err, "custom_hero_image_url") ||
+      missingColumn(err, "hero_overlay_enabled") ||
+      missingColumn(err, "hero_status") ||
+      missingColumn(err, "niche")
+    ) {
+      rows = await runQuery(false);
+    } else if (!missingColumn(err, "prime_score") && !missingColumn(err, "phone_e164")) {
+      throw err;
+    } else {
+      rows = await sql.query<Record<string, unknown>>(
+        `select id, lead_slug, business_name, trade_type, trade_label, contact_name, contact_phone, contact_email,
+          city, county, state, zip_code, website, source, claimed, coalesce(hero_image_url, '') as hero_image_url
+        from preloaded_leads
+        where claimed = false and ${carouselDeskNicheSqlExpr(input.carousel)}
+        order by county asc, lead_slug asc
+        limit ${limit + 1}`,
+      );
+    }
+  }
+
+  const dbHasMore = rows.length > limit;
+  const pageRows = dbHasMore ? rows.slice(0, limit) : rows;
+  let leads = pageRows.map((row) => asVerified(row));
+  if (search) {
+    leads = leads.filter((lead) => commandLeadMatchesSearch(lead, search));
+  } else {
+    leads = filterCommandLeads(leads, input.filter);
+  }
+  leads = sortCommandLeads(leads, "all", search).map(withPrimeConversion);
+
+  const hasMore = dbHasMore;
+  const page = leads;
+  const last = page[page.length - 1];
+  const nextCursor = hasMore && last ? encodeCarouselDeskCursor(last.primeScore ?? 0, last.id) : null;
+  return { leads: page, nextCursor };
 }
 
 export function filterCommandLeads(leads: VerifiedLeadRow[], filter?: CommandLeadFilter): VerifiedLeadRow[] {

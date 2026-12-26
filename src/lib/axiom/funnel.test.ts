@@ -130,15 +130,18 @@ test("each hook writes a different text and email for the same lead", () => {
   }));
   assert.equal(drafts.length, 3);
   for (const draft of drafts) {
-    assert.match(draft.text, /Fade Masters Barbershop/);
-    assert.match(draft.text, /fade-masters-miami/);
     assert.match(draft.email, /Fade Masters Barbershop/);
-    assert.match(draft.email, /Hey Fade Masters Barbershop team,/);
-    assert.match(draft.email, /Miami-Dade/);
   }
-  assert.match(drafts[0]?.text ?? "", /no website/);
+  assert.match(drafts[0]?.text ?? "", /Luis Ortega/);
+  assert.match(drafts[0]?.text ?? "", /\$1 for 2 weeks or until it proves itself/);
+  assert.match(drafts[0]?.email ?? "", /Hey Luis Ortega,/);
+  assert.match(drafts[1]?.text ?? "", /Fade Masters Barbershop/);
+  assert.match(drafts[1]?.text ?? "", /fade-masters-miami/);
+  assert.match(drafts[1]?.email ?? "", /Hey Fade Masters Barbershop team,/);
+  assert.match(drafts[1]?.email ?? "", /Miami-Dade/);
   assert.match(drafts[1]?.text ?? "", /mobile/);
   assert.match(drafts[2]?.email ?? "", /4\.8 from 126 reviews/);
+  assert.match(drafts[2]?.email ?? "", /Miami-Dade/);
   assert.notEqual(drafts[0]?.text, drafts[1]?.text);
   assert.notEqual(drafts[1]?.email, drafts[2]?.email);
   for (const draft of drafts) {

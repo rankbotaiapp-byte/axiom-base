@@ -31,8 +31,25 @@ export function heroQueueTrackLabel(track: HeroQueueTrack): string {
   }
 }
 
-export const OUTREACH_STATUSES = ["ready_to_fire", "queued", "sent", "held"] as const;
+export const OUTREACH_STATUSES = ["ready_to_fire", "queued", "sent", "held", "replied", "suppressed"] as const;
 export type OutreachStatus = (typeof OUTREACH_STATUSES)[number];
+
+/** Lifecycle states the trickle and webhooks write; `suppressed` is terminal. */
+export type OutreachLifecycleStatus = Extract<OutreachStatus, "queued" | "sent" | "replied" | "suppressed">;
+
+/** Current values a lead may move from into `target`, so status never moves backwards. */
+export function outreachStatusSources(target: OutreachLifecycleStatus): Array<OutreachStatus | ""> {
+  switch (target) {
+    case "queued":
+      return ["", "ready_to_fire", "held"];
+    case "sent":
+      return ["", "ready_to_fire", "held", "queued"];
+    case "replied":
+      return ["", "ready_to_fire", "held", "queued", "sent"];
+    case "suppressed":
+      return ["", "ready_to_fire", "held", "queued", "sent", "replied"];
+  }
+}
 
 export type LeadRoutingInput = {
   id?: string;
@@ -43,6 +60,9 @@ export type LeadRoutingInput = {
   heroImageUrl?: string | null;
   heroVideoUrl?: string | null;
   customHeroUrl?: string | null;
+  customHeroImageUrl?: string | null;
+  customHeroMp4Url?: string | null;
+  heroOverlayEnabled?: boolean | null;
   website?: string | null;
   hasWebsite?: boolean | null;
   shopId?: string | null;
@@ -115,7 +135,10 @@ export function parseOutreachStatus(raw: unknown): OutreachStatus | "" {
 export function isCustomAxiomUploaded(input: LeadRoutingInput): boolean {
   const status = parseHeroStatus(input.heroStatus);
   if (status === "custom_axiom_uploaded") return true;
-  const custom = String(input.customHeroUrl ?? "").trim();
+  const custom =
+    String(input.customHeroImageUrl ?? "").trim() ||
+    String(input.customHeroMp4Url ?? "").trim() ||
+    String(input.customHeroUrl ?? "").trim();
   if (custom && !isAxiomStockHeroUrl(custom)) return true;
   return input.visualMode === "custom_hero" && input.visualStatus === "approved";
 }

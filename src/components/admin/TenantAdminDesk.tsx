@@ -1,18 +1,15 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AxiomRingProvider } from "@/components/axiom-ring";
-import { getOperatorData } from "@/lib/axiom/server";
+import { fetchOperatorDesk } from "@/lib/axiom/operator-desk.client";
 import { AdminShell, type OpData } from "@/components/admin/AdminShell";
 import { TenantAdminPasswordSetup } from "@/components/admin/TenantAdminPasswordSetup";
 import { TenantStorefrontNotFound } from "@/components/tenant/TenantStorefrontNotFound";
 
 export function TenantAdminDesk({ slug }: { slug: string }) {
   const reduce = useReducedMotion();
-  const searchParams = useSearchParams();
-  const welcome = searchParams.get("welcome") === "1";
   const [desk, setDesk] = useState<OpData | null>(null);
   const [readonly, setReadonly] = useState(true);
   const [needsPassword, setNeedsPassword] = useState(false);
@@ -33,7 +30,7 @@ export function TenantAdminDesk({ slug }: { slug: string }) {
         setReadonly(json.phase === "locked");
       })
       .catch(() => undefined);
-    void getOperatorData({ data: slug })
+    void fetchOperatorDesk(slug)
       .then((next) => {
         if (cancelled) return;
         setDesk(next);
@@ -61,19 +58,20 @@ export function TenantAdminDesk({ slug }: { slug: string }) {
   return (
     <AxiomRingProvider shopId={desk.shop.id} slug={desk.shop.slug} ringColor={desk.shop.ringColor} mode={desk.mode}>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.4 }}>
-        {(welcome || needsPassword) && needsPassword ? (
+        {needsPassword ? (
           <div className="mx-auto max-w-[1400px] px-3 pt-6 sm:px-4 lg:px-6">
-            <TenantAdminPasswordSetup slug={slug} />
+            <TenantAdminPasswordSetup slug={slug} onSaved={() => window.location.reload()} />
           </div>
-        ) : null}
-        <AdminShell
-          data={desk}
-          readonly={readonly}
-          routePrefix="t"
-          onReload={() => {
-            void getOperatorData({ data: slug }).then((next) => setDesk(next)).catch(() => undefined);
-          }}
-        />
+        ) : (
+          <AdminShell
+            data={desk}
+            readonly={readonly}
+            routePrefix="t"
+            onReload={() => {
+              void fetchOperatorDesk(slug).then((next) => setDesk(next)).catch(() => undefined);
+            }}
+          />
+        )}
       </motion.div>
     </AxiomRingProvider>
   );

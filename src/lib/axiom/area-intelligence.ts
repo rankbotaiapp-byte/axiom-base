@@ -739,8 +739,15 @@ export function planCollageWeek(brief: AreaStatusBrief, slotCountOrOptions: numb
   return scheduled;
 }
 
+/** Maps staged post theme (+ niche) to collage tile category for still selection. */
+export function collageCategoryForPostTheme(theme: string, niche: DemandNiche): SheetTileCategory {
+  return categoryForTheme(theme, niche);
+}
+
 function categoryForTheme(theme: string, niche: DemandNiche): SheetTileCategory {
-  if (/freeze|flood|storm|heat|emergency|urgent/.test(theme)) return "emergency";
+  if (/freeze|flood|storm|heat|emergency|urgent|after_hours|after-hours|slab|burst|pipe/.test(theme)) {
+    return "emergency";
+  }
   if (/holiday|season|peak|school|travel/.test(theme)) return "seasonal";
   if (/social|proof|trust|review|comp_edge|competitor/.test(theme)) return "social_proof";
   if (/maint|checkup|filter/.test(theme)) return "maintenance";

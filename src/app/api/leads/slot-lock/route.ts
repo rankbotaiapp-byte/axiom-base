@@ -32,6 +32,8 @@ export async function POST(request: Request) {
   });
 
   try {
+    const { assertHostedDatabaseLive } = await import("@/lib/db");
+    await assertHostedDatabaseLive();
     const { resolveShopIdBySlug, activateAfterFirstRealLead } = await import("@/lib/axiom/lifecycle.server");
     const { persistSlotLockStep2, fireContractorJobLeadSms } = await import("@/lib/axiom/storefront-job-lead.server");
     const shop = await resolveShopIdBySlug(body.slug);
@@ -81,7 +83,11 @@ export async function POST(request: Request) {
       timeWindow: body.timeWindow,
       is_simulated: isSimulated,
     });
-  } catch {
+  } catch (err) {
+    const { SessionProbeError } = await import("@/lib/auth/desk-budget");
+    if (err instanceof SessionProbeError) {
+      return NextResponse.json({ ok: false, error: "Could not lock that window. Try again." }, { status: 503 });
+    }
     return NextResponse.json({ ok: false, error: "Could not lock that window. Try again." }, { status: 502 });
   }
 }

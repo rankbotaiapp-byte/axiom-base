@@ -11,7 +11,7 @@ import {
 } from "./outreach-scheduler";
 import { canDispatchNow, evaluateDispatchGate, getNextTrickleDelayMs } from "./autopilot-limits.ts";
 import { parseOutreachMode } from "./outreach-queue";
-import { destinationSuppressed } from "./outreach-suppression.server";
+import { destinationSuppressed, setLeadOutreachStatus } from "./outreach-suppression.server";
 import { env } from "@/lib/env.server";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
@@ -326,9 +326,10 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
     if (await destinationSuppressed(db, { leadSlug: row.lead_slug, phone: row.phone, email: row.email })) {
       await db`
         update outreach_queue
-        set status = 'failed', detail = ${"Suppressed: opt-out or quarantine"}
+        set status = 'failed', detail = ${"Suppressed: opt-out, bounce, reply or quarantine"}
         where id = ${row.id} and status in ('pending', 'rate_limited')
       `;
+      await setLeadOutreachStatus(db, row.lead_slug, "suppressed");
       tallies.failed += 1;
       continue;
     }
@@ -389,14 +390,37 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
             body = finalizeOutreachBody(body, channel);
           }
           if (!body.trim()) body = `Hi — ${row.business_name} has a booking page ready.`;
+          const { resolvePublicAppOrigin } = await import("./public-app-url");
+          const { tenantPreviewUrl } = await import("./preview-link");
+          const origin = resolvePublicAppOrigin(env("NEXT_PUBLIC_APP_URL") || "");
+          const previewUrl =
+            tenantPreviewUrl(origin, {
+              businessName: row.business_name,
+              tradeType: row.niche || "",
+              county: "",
+              leadSlug: row.lead_slug,
+            }) ?? "";
+          let posterUrl: string | undefined;
+          let unsubscribeUrl = cockpit?.unsubscribeUrl;
+          if (plumbingNiche && channel === "email") {
+            const { plumberEmailHero } = await import("./plumber-enrichment.server");
+            posterUrl = (await plumberEmailHero(db, row.lead_slug, origin)).url || undefined;
+            if (!unsubscribeUrl && row.email) {
+              const { unsubscribeUrlFor } = await import("./daily-cockpit.server");
+              unsubscribeUrl = unsubscribeUrlFor(row.email, origin) || undefined;
+            }
+          }
           const result = await withBatchTimeout(
             deliverOutreachMessage({
               channel,
               to,
               subject,
               body,
+              previewUrl: previewUrl || undefined,
+              businessName: row.business_name,
               html: plumbingNiche ? undefined : cockpit?.html,
-              unsubscribeUrl: cockpit?.unsubscribeUrl,
+              unsubscribeUrl,
+              posterUrl,
             }),
             ENGINE_PROVIDER_TIMEOUT_MS,
             `provider ${channel} ${row.id}`,
@@ -425,6 +449,7 @@ export async function processOutreachQueue(sql?: Sql): Promise<{
       if (mode === "live" && channel === "email" && row.touch_step === 1 && row.lead_slug) {
         await import("./daily-cockpit.server").then((mod) => mod.markCockpitEmailed(db, row.lead_slug)).catch(() => undefined);
       }
+      if (mode === "live" && row.lead_slug) await setLeadOutreachStatus(db, row.lead_slug, "sent");
       if (row.lead_slug) {
         await recordInteractionEvent({
           leadId: row.lead_slug,

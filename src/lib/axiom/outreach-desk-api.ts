@@ -1,6 +1,15 @@
 import { masterDeskError, masterDeskFetch } from "./master-desk-client";
+import type { CarouselDeskNicheId, CarouselDeskQueryNiche } from "./carousel-niche-desk";
 import type { CommandLeadFilter, CommandLeadNiche } from "./lead-verification";
 import type { DatasetBatchRow, DatasetInspectorFilter, DatasetLeadRecord } from "./outreach-desk";
+
+export class MasterDeskUnauthorizedError extends Error {
+  readonly status = 401;
+  constructor(message = "Session expired — unlock Master Gate") {
+    super(message);
+    this.name = "MasterDeskUnauthorizedError";
+  }
+}
 
 export type InspectorPage = {
   lead: DatasetLeadRecord | null;
@@ -9,14 +18,62 @@ export type InspectorPage = {
   batchId: string;
 };
 
-async function readJson<T>(res: Response): Promise<T> {
-  if (!res.ok) throw new Error(await masterDeskError(res));
-  return (await res.json()) as T;
+async function readDeskJson<T>(res: Response): Promise<T> {
+  if (res.status === 401) throw new MasterDeskUnauthorizedError();
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = `Desk replied ${res.status}.`;
+    let code = "";
+    try {
+      const body = JSON.parse(text) as { error?: string; code?: string };
+      if (typeof body.error === "string" && body.error.trim()) msg = body.error.trim();
+      if (typeof body.code === "string") code = body.code;
+    } catch {
+      if (text.trim()) msg = text.slice(0, 240);
+    }
+    throw new Error(code ? `${msg} (${code})` : msg);
+  }
+  return JSON.parse(text) as T;
+}
+
+export type CarouselNicheCountsPayload = {
+  counts: Record<CarouselDeskNicheId, number>;
+  genericGuideFallback: number;
+  cachedAt: string;
+  fromCache: boolean;
+};
+
+export async function fetchCarouselNicheCounts(): Promise<CarouselNicheCountsPayload> {
+  const res = await masterDeskFetch("/api/master/outreach-desk?view=carousel-counts");
+  return readDeskJson<CarouselNicheCountsPayload>(res);
+}
+
+export type CarouselCommandLeadsPage = {
+  leads: DatasetLeadRecord[];
+  nextCursor: string | null;
+};
+
+export async function fetchCarouselCommandLeads(
+  carousel: CarouselDeskQueryNiche,
+  filter: CommandLeadFilter,
+  opts: { limit?: number; cursor?: string | null; search?: string } = {},
+): Promise<CarouselCommandLeadsPage> {
+  const query = new URLSearchParams({
+    view: "command",
+    filter,
+    carousel,
+    limit: String(opts.limit ?? 50),
+  });
+  if (opts.cursor) query.set("cursor", opts.cursor);
+  if (opts.search?.trim()) query.set("q", opts.search.trim());
+  const res = await masterDeskFetch(`/api/master/outreach-desk?${query.toString()}`);
+  const json = await readDeskJson<{ leads: DatasetLeadRecord[]; nextCursor: string | null }>(res);
+  return { leads: json.leads ?? [], nextCursor: json.nextCursor ?? null };
 }
 
 export async function fetchDatasetBatches(): Promise<DatasetBatchRow[]> {
   const res = await masterDeskFetch("/api/master/outreach-desk?view=batches");
-  const json = await readJson<{ batches: DatasetBatchRow[] }>(res);
+  const json = await readDeskJson<{ batches: DatasetBatchRow[] }>(res);
   return json.batches ?? [];
 }
 
@@ -32,7 +89,7 @@ export async function fetchInspectorLead(
   if (input.hasDatasetImages) query.set("hasDatasetImages", "1");
   if (input.unverified) query.set("unverified", "1");
   const res = await masterDeskFetch(`/api/master/outreach-desk?${query.toString()}`);
-  return readJson<InspectorPage>(res);
+  return readDeskJson<InspectorPage>(res);
 }
 
 export async function saveInspectorPhone(leadId: string, phone: string): Promise<DatasetLeadRecord> {
@@ -41,7 +98,7 @@ export async function saveInspectorPhone(leadId: string, phone: string): Promise
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "save-phone", leadId, phone }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -51,7 +108,7 @@ export async function uploadInspectorImage(leadId: string, imageUrl: string): Pr
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "upload-image", leadId, imageUrl }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -61,7 +118,7 @@ export async function recreateInspectorHero(leadId: string, imageUrl?: string): 
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "recreate-hero", leadId, imageUrl }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -73,7 +130,7 @@ export async function fetchCommandLeads(
   const query = new URLSearchParams({ view: "command", filter, limit: String(limit), niche: opts.niche ?? "plumbing" });
   if (opts.search?.trim()) query.set("q", opts.search.trim());
   const res = await masterDeskFetch(`/api/master/outreach-desk?${query.toString()}`);
-  const json = await readJson<{ leads: DatasetLeadRecord[] }>(res);
+  const json = await readDeskJson<{ leads: DatasetLeadRecord[] }>(res);
   return json.leads ?? [];
 }
 
@@ -86,7 +143,7 @@ export async function saveLeadIdentityFields(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "save-identity", leadId, ...patch }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -96,7 +153,7 @@ export async function saveLeadQa(leadId: string, qaApproved: boolean): Promise<D
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "save-qa", leadId, qaApproved }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -106,7 +163,7 @@ export async function verifyMasterLead(leadId: string, opts?: { useCallerName?: 
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ leadId, useCallerName: opts?.useCallerName === true }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -116,7 +173,7 @@ export async function verifyMasterLeadBatch(batchIds: string[]): Promise<Dataset
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ batchIds }),
   });
-  const json = await readJson<{ leads: DatasetLeadRecord[] }>(res);
+  const json = await readDeskJson<{ leads: DatasetLeadRecord[] }>(res);
   return json.leads ?? [];
 }
 
@@ -130,7 +187,7 @@ export async function compileMasterHero(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ leadId, imageUrl, ...meta }),
   });
-  const json = await readJson<{ lead: DatasetLeadRecord }>(res);
+  const json = await readDeskJson<{ lead: DatasetLeadRecord }>(res);
   return json.lead;
 }
 
@@ -157,5 +214,5 @@ export async function pullPrimeConversionBatch(input: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "prime-batch", ...input }),
   });
-  return readJson<PrimeBatchResult>(res);
+  return readDeskJson<PrimeBatchResult>(res);
 }

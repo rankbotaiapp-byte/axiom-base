@@ -58,6 +58,12 @@ export type DatasetLeadRecord = {
   reviewCount?: number;
   reviewScore?: number;
   hasWebsite?: boolean;
+  niche?: string;
+  customHeroUrl?: string;
+  customHeroImageUrl?: string;
+  customHeroMp4Url?: string;
+  heroOverlayEnabled?: boolean;
+  heroStatus?: string;
 };
 
 export const SHOWCASE_THEME_IDS = ["solar_gold", "pure_cyan", "emergency_amber", "cobalt_ice"] as const;

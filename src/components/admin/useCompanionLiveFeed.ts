@@ -5,7 +5,7 @@ import {
   type CompanionPulse,
 } from "@/lib/axiom/companion-archetypes";
 import { companionPulseSpeak } from "@/lib/axiom/companion-comms";
-import { getOperatorData } from "@/lib/axiom/server";
+import { fetchOperatorDesk } from "@/lib/axiom/operator-desk.client";
 import type { CompanionEnvironment } from "@/lib/axiom/companion-archetypes";
 
 export type CompanionChatLine = {
@@ -59,7 +59,7 @@ export function useCompanionLiveFeed(input: {
 
     let stop = false;
     const tick = () => {
-      void getOperatorData({ data: input.shopSlug })
+      void fetchOperatorDesk(input.shopSlug)
         .then((data) => {
           if (stop || !data) return;
           const notices = data.notices ?? [];

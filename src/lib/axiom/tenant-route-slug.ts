@@ -13,7 +13,7 @@ export function isPlaceholderTenantRouteParam(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return true;
   const decoded = safeDecode(trimmed);
-  if (/[\[\]]/.test(trimmed) || /[\[\]]/.test(decoded)) return true;
+  if (/[[\]]/.test(trimmed) || /[[\]]/.test(decoded)) return true;
   if (/%5[bBdD]/i.test(trimmed)) return true;
   const lower = decoded.toLowerCase();
   if (lower === "[slug]" || lower === "slug" || lower === "%5bslug%5d") return true;

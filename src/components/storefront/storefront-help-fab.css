@@ -29,6 +29,18 @@
   bottom: 7.5rem;
 }
 
+html:has([data-axiom-test-drive]) .storefront-help-fab {
+  bottom: calc(var(--axiom-test-drive-h, 9.75rem) + 0.85rem);
+}
+
+@media (max-width: 420px) {
+  .storefront-help-fab {
+    right: 0.75rem;
+    height: 3.25rem;
+    width: 3.25rem;
+  }
+}
+
 .storefront-help-fab.storefront-help-fab--pulse {
   box-shadow: 0 0 28px color-mix(in srgb, #FFE500 55%, transparent);
   border-color: #FFE500;

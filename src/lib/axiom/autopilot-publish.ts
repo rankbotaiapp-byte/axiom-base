@@ -13,6 +13,7 @@ import {
   stripUrlsAndPhones,
 } from "./autopilot-caption.ts";
 import { assertValidBranding } from "./studio-visual-blueprint.ts";
+import { appendPublishAttributionToUrl, type PublishAttributionInput } from "./storefront-attribution.ts";
 
 export const SOCIAL_PUBLISH_TARGETS = [
   "web_storefront",
@@ -231,6 +232,7 @@ export type BuildPublishBundleInput = {
   targets?: SocialPublishTarget[];
   proofAtom?: string;
   recentCaptions?: string[];
+  publishAttribution?: PublishAttributionInput;
 };
 
 export function buildTenantPublishBundle(input: BuildPublishBundleInput): TenantPublishBundle {
@@ -245,8 +247,11 @@ export function buildTenantPublishBundle(input: BuildPublishBundleInput): Tenant
   const bookPath = `/${slug}/book`;
   const claimPath = `/t/${slug}`;
   const origin = (input.origin ?? "").replace(/\/$/, "");
-  const bookUrl = origin && /^https:\/\//i.test(origin) ? `${origin}${bookPath}` : bookPath;
-  const claimUrl = origin && /^https:\/\//i.test(origin) ? `${origin}${claimPath}` : claimPath;
+  const attr = input.publishAttribution;
+  const bookUrlRaw = origin && /^https:\/\//i.test(origin) ? `${origin}${bookPath}` : bookPath;
+  const claimUrlRaw = origin && /^https:\/\//i.test(origin) ? `${origin}${claimPath}` : claimPath;
+  const bookUrl = attr ? appendPublishAttributionToUrl(bookUrlRaw, attr) : bookUrlRaw;
+  const claimUrl = attr ? appendPublishAttributionToUrl(claimUrlRaw, attr) : claimUrlRaw;
   const { tradeLabel } = tradeCopyForNiche(input.niche);
   const clip = composeAutopilotClip({
     loopUrl: motionUrl,

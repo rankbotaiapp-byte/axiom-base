@@ -1,6 +1,9 @@
+import dns from "node:dns";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool, types as pgTypes } from "pg";
+
+dns.setDefaultResultOrder("ipv4first");
 import { isDatabaseUnavailable } from "../../scripts/db-availability.mjs";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 import { DatabaseConfigError, inspectDatabaseUrl, pgConnectionOptions } from "./db-url";
@@ -60,7 +63,12 @@ const globalRef = globalThis as typeof globalThis & {
   __pgMigratePromise__?: Promise<void>;
   __pgHostDeferred__?: boolean;
   __pgOfflineWarned__?: boolean;
+  __pgDeferredAt__?: number;
 };
+
+/** Local-only: retry hosted Postgres after a DNS/pooler blip instead of empty SQL forever. */
+const HOST_RECONNECT_MS = 8_000;
+let sqlPromise: Promise<Sql> | null = null;
 
 function localDevelopment() {
   return process.env.NODE_ENV !== "production";
@@ -79,6 +87,22 @@ function deferHostedDatabase(err: unknown) {
     );
   }
   globalRef.__pgHostDeferred__ = true;
+  globalRef.__pgDeferredAt__ = Date.now();
+  return true;
+}
+
+function clearHostedDeferralForRetry(): boolean {
+  if (!localDevelopment() || !globalRef.__pgHostDeferred__) return false;
+  const at = globalRef.__pgDeferredAt__ ?? 0;
+  if (at && Date.now() - at < HOST_RECONNECT_MS) return false;
+  globalRef.__pgHostDeferred__ = false;
+  globalRef.__pgSqlPromise__ = undefined;
+  globalRef.__pgMigratePromise__ = undefined;
+  globalRef.__pgOfflineWarned__ = false;
+  sqlPromise = null;
+  const old = globalRef.__pgPool__;
+  globalRef.__pgPool__ = undefined;
+  if (old) void old.end().catch(() => undefined);
   return true;
 }
 
@@ -369,7 +393,7 @@ export function getHostedPgPool(): Pool {
     max,
     keepAlive: true,
     idleTimeoutMillis: local ? 5_000 : serverless ? 10_000 : 30_000,
-    connectionTimeoutMillis: local ? 4_000 : 8_000,
+    connectionTimeoutMillis: local ? 12_000 : 8_000,
     // A wedged pooler socket must fail, not hang forever. Just above the
     // 120s statement_timeout that withTransaction grants bulk imports.
     query_timeout: 125_000,
@@ -498,8 +522,6 @@ async function createPgliteSql(): Promise<Sql> {
   });
 }
 
-let sqlPromise: Promise<Sql> | null = null;
-
 /**
  * Local development stand-in used only after the hosted database has already
  * refused a connection. Reads come back empty so route loaders can render.
@@ -590,11 +612,32 @@ export async function withTransaction<T>(fn: (sql: Sql) => Promise<T>): Promise<
  * both backends — define tables there, never inline in server functions.
  */
 export function getSql(): Promise<Sql> {
+  clearHostedDeferralForRetry();
   sqlPromise ??= createSql().catch((err) => {
     sqlPromise = null; // don't memoize failures — let the next call retry
     throw err;
   });
   return sqlPromise;
+}
+
+/** True when hosted Postgres was deferred and queries return empty rows (local dev only). */
+export function isHostedDatabaseDeferred(): boolean {
+  return Boolean(globalRef.__pgHostDeferred__);
+}
+
+/**
+ * Master desk / dataset routes must not treat offline fallback as real zeros.
+ * Fails fast with 503 — restart `npm run dev` after Postgres is reachable again.
+ */
+export async function assertHostedDatabaseLive(): Promise<void> {
+  if (dbSource !== "neon") return;
+  await getSql();
+  if (!globalRef.__pgHostDeferred__) return;
+  const { SessionProbeError, DB_UNAVAILABLE_CODE } = await import("@/lib/auth/desk-budget");
+  throw new SessionProbeError(
+    DB_UNAVAILABLE_CODE,
+    "Hosted Postgres is not accepting connections. Check DATABASE_URL, VPN, and Supabase pooler status, then restart npm run dev and retry.",
+  );
 }
 
 /**

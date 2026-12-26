@@ -47,6 +47,8 @@ export type RuntimeSettings = {
   liveArmedAt: string | null;
   /** Set only by Step 3 ("LIVE TO FIRE"); cleared on every arm/disarm. */
   trickleFiredAt: string | null;
+  /** Trickle picks only plumbing leads (migration 0138; on until switched off). */
+  plumbingOnly: boolean;
 };
 
 export const DEFAULT_RUNTIME_SETTINGS: RuntimeSettings = {
@@ -56,6 +58,7 @@ export const DEFAULT_RUNTIME_SETTINGS: RuntimeSettings = {
   activeSequenceVariant: DEFAULT_SEQUENCE_VARIANT,
   liveArmedAt: null,
   trickleFiredAt: null,
+  plumbingOnly: true,
 };
 
 export function parseInteractionEventType(raw: unknown): InteractionEventType | null {
@@ -84,6 +87,7 @@ export function normalizeRuntimeSettings(row: Partial<Record<string, unknown>> |
     activeSequenceVariant: parseSequenceVariant(row.active_sequence_variant),
     liveArmedAt: iso(row.live_armed_at),
     trickleFiredAt: iso(row.trickle_fired_at),
+    plumbingOnly: row.plumbing_only !== false,
   };
 }
 

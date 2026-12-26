@@ -5,6 +5,7 @@ import { generateProofCaption } from "./autopilot-caption.server.ts";
 import { tradeCopyForNiche } from "../../config/AutopilotContentEngine.ts";
 import { applyAxiomBrandStamp } from "./brand-stamp.server.ts";
 import { mmsSenderMayUpdateProof } from "./mms-owner-gate";
+import { pacificPublishDay } from "./autopilot-publish";
 import {
   applyOwnerMmsMenu,
   lastMmsIsFresh,
@@ -130,10 +131,10 @@ async function insertPortfolio(input: {
   if (!input.employeeId) return id;
   try {
     await sql`
-      insert into portfolio_items (id, shop_id, employee_id, image_url, caption, status, tags, slot, pair_key)
+      insert into portfolio_items (id, shop_id, employee_id, image_url, caption, status, tags, slot, pair_key, taken_at, scheduled_for)
       values (
         ${id}, ${input.shopId}, ${input.employeeId}, ${input.url}, ${input.caption},
-        ${"approved"}, ${input.slot}, ${input.slot}, ${input.pairKey}
+        ${"approved"}, ${input.slot}, ${input.slot}, ${input.pairKey}, now(), ${pacificPublishDay()}
       )
     `;
   } catch {
@@ -203,6 +204,8 @@ async function enqueueSocialDraft(input: {
       now()
     )
   `.catch(() => undefined);
+  const { stampPortfolioUsed } = await import("./proof-portfolio.server");
+  await stampPortfolioUsed(input.shopId, stampedUrl).catch(() => undefined);
 }
 
 async function captionForProof(shop: ShopRow, seed: string): Promise<string> {

@@ -5,10 +5,7 @@ import { getSql } from "@/lib/db";
 import { cleanShopSlug } from "@/lib/axiom/hydrate-storefront";
 import { isReserved555Number } from "@/lib/axiom/demand-radar";
 import { toE164 } from "@/lib/axiom/notify-target";
-import {
-  hashTenantAdminPassword,
-  TENANT_ADMIN_PASSWORD_MIN,
-} from "@/lib/axiom/tenant-admin-password.server";
+import { hashTenantAdminPassword } from "@/lib/axiom/tenant-admin-password.server";
 import { attachTenantAdminSessionCookie } from "@/lib/axiom/tenant-admin-session.server";
 
 export const runtime = "nodejs";
@@ -23,7 +20,7 @@ const confirmSchema = z.object({
   action: z.literal("confirm"),
   slug: z.string().min(2).max(80),
   code: z.string().regex(/^\d{6}$/),
-  password: z.string().min(TENANT_ADMIN_PASSWORD_MIN).max(200),
+  password: z.string().min(4).max(200),
 });
 
 export async function POST(request: Request) {

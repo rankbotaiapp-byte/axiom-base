@@ -5,7 +5,9 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { AreaStatusBrief } from "./area-intelligence.ts";
+import { sheetTileById, sheetTileUrl } from "../../config/niche-sheets.ts";
 import {
+  collageCategoryForPostTheme,
   collageSheetIdForBrief,
   localDateYmd,
   planCollageWeek,
@@ -13,6 +15,7 @@ import {
   TILE_RECENCY_EXCLUSION_DAYS,
 } from "./area-intelligence.ts";
 import { buildChannelReadyPayloads } from "./autopilot-publish.ts";
+import { inferCollageCategoryFromCaption, selectSheetTile } from "./sheet-tiles.ts";
 import { nationalDigits } from "./axiom-business-number.ts";
 import { seasonalTrades } from "./growth-engine.ts";
 import { buildTenantSocialProofCaption, formatCaptionPhone } from "./conversion-copy.ts";
@@ -436,7 +439,33 @@ export function stageWeeklyPosts(input: {
       proofSummary: proofs.length > 0 ? proofs[index % proofs.length] : "",
       liveSignal: signal.id !== evergreen.id,
     });
-    const stillUrl = collageSlot?.stillUrl ?? "";
+    let tileId = collageSlot?.tileId;
+    let stillUrl = collageSlot?.stillUrl ?? "";
+    const wantCategory =
+      inferCollageCategoryFromCaption(caption) ?? collageCategoryForPostTheme(theme, input.niche);
+    const usedTiles = [
+      ...(input.recentTileIds ?? []),
+      ...staged.map((row) => row.tileId).filter((id): id is string => Boolean(id)),
+    ];
+    if (wantCategory && tileId) {
+      const current = sheetTileById(tileId);
+      if (current && current.tile.category !== wantCategory) {
+        const repick = selectSheetTile({
+          niche: input.niche,
+          recentTileIds: usedTiles,
+          excludeTileIds: [tileId, ...usedTiles],
+          preferredSheetId:
+            collageSlot?.sheetId ??
+            (input.areaBrief ? collageSheetIdForBrief(input.areaBrief) : undefined),
+          collageCategory: wantCategory,
+          daySeed: Number(postDateLocal.replace(/-/g, "")) + index,
+        });
+        if (repick) {
+          tileId = repick.tile.id;
+          stillUrl = sheetTileUrl(repick.tile, input.niche);
+        }
+      }
+    }
     staged.push({
       caption,
       seasonalTheme: theme,
@@ -461,7 +490,7 @@ export function stageWeeklyPosts(input: {
           : undefined),
       postDateLocal,
       occasionRank: collageSlot?.occasionRank,
-      tileId: collageSlot?.tileId,
+      tileId,
       stillUrl: stillUrl || undefined,
       channelPayloads: stillUrl
         ? buildChannelReadyPayloads({

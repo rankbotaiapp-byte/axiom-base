@@ -1,4 +1,4 @@
-import { MEDIA_FILE_MAX_BYTES, parseMediaSlot, clipMediaPurpose, assetIdFromMediaPath } from "./media-slots";
+import { MEDIA_FILE_MAX_BYTES, parseMediaSlot, clipMediaPurpose, assetIdFromMediaPath, type MediaAssetView } from "./media-slots";
 
 function statusFor(message: string) {
   if (message === "Unauthorized") return 401;
@@ -17,6 +17,23 @@ export async function handleShopMediaGet(request: Request): Promise<Response> {
   return mediaResponse(found.bytes, found.mime);
 }
 
+async function authorizeShopUpload(request: Request, shopId: string): Promise<{ userId: string; slug: string }> {
+  const { shopById } = await import("./proof-portfolio.server");
+  const shop = await shopById(shopId);
+  if (!shop) throw new Error("Shop not found");
+  try {
+    const { userIdFromUpload } = await import("./hero-video.server");
+    const userId = await userIdFromUpload(request);
+    return { userId, slug: shop.slug };
+  } catch {
+    const { tenantAdminSessionValid } = await import("./tenant-admin-session.server");
+    if (await tenantAdminSessionValid(shop.slug)) {
+      return { userId: `tenant-admin:${shop.slug}`, slug: shop.slug };
+    }
+    throw new Error("Unauthorized");
+  }
+}
+
 export async function handleShopMediaUpload(request: Request): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MEDIA_FILE_MAX_BYTES + 256 * 1024) {
@@ -28,21 +45,62 @@ export async function handleShopMediaUpload(request: Request): Promise<Response>
     if (!/^shop_[a-zA-Z0-9]+$/.test(shopId)) {
       return Response.json({ error: "Shop not found" }, { status: 404 });
     }
-    const file = form.get("image");
+    const file = form.get("image") ?? form.get("file");
     if (!(file instanceof File)) return Response.json({ error: "Choose a photo" }, { status: 400 });
     if (file.size > MEDIA_FILE_MAX_BYTES) {
       return Response.json({ error: "Use a photo 8 MB or smaller" }, { status: 413 });
     }
-    const { userIdFromUpload } = await import("./hero-video.server");
     const { storeShopMedia } = await import("./media-pipeline.server");
-    const userId = await userIdFromUpload(request);
-    const saved = await storeShopMedia(userId, shopId, new Uint8Array(await file.arrayBuffer()), {
-      slot: parseMediaSlot(form.get("slot"), "gallery"),
-      purpose: clipMediaPurpose(form.get("purpose")),
-      caption: clipMediaPurpose(form.get("caption")),
-      isHero: form.get("isHero") === "1" || form.get("isHero") === "true",
+    const auth = await authorizeShopUpload(request, shopId);
+    const rawBytes = new Uint8Array(await file.arrayBuffer());
+    const { assertProofPhotoBytes } = await import("./proof-bytes");
+    try {
+      assertProofPhotoBytes(rawBytes);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Upload a JPEG, PNG, WebP, or HEIC photo";
+      return Response.json({ error: message }, { status: 400 });
+    }
+    const { normalizeProofPhotoBytes } = await import("./proof-upload.server");
+    const bytes = await normalizeProofPhotoBytes(rawBytes);
+    const slot = parseMediaSlot(form.get("slot"), "gallery");
+    const caption = clipMediaPurpose(form.get("caption"));
+    const scheduledFor = form.get("scheduledFor") ?? form.get("day") ?? "today";
+    let portfolioUrl = "";
+    if (slot === "gallery") {
+      try {
+        const { persistPortfolioProof } = await import("./proof-portfolio.server");
+        const item = await persistPortfolioProof({
+          shopId,
+          slug: auth.slug,
+          bytes,
+          caption: caption || clipMediaPurpose(form.get("purpose")) || "On the job",
+          scheduledFor,
+        });
+        portfolioUrl = item.imageUrl;
+      } catch {
+        portfolioUrl = "";
+      }
+    }
+    let saved: MediaAssetView | null = null;
+    try {
+      saved = await storeShopMedia(auth.userId, shopId, bytes, {
+        slot,
+        purpose: clipMediaPurpose(form.get("purpose")),
+        caption,
+        isHero: form.get("isHero") === "1" || form.get("isHero") === "true",
+      });
+    } catch (err) {
+      if (!portfolioUrl) throw err;
+    }
+    const url = portfolioUrl || saved?.url || "";
+    if (!url) throw new Error("That photo could not be saved");
+    const { revalidateShopStorefront } = await import("./revalidate-storefront.server");
+    await revalidateShopStorefront(auth.slug);
+    return Response.json({
+      ok: true,
+      asset: saved ? { ...saved, url } : { id: "", shopId, slot, purpose: "", caption, url, isHero: false, createdAt: new Date().toISOString() },
+      queuedFor: String(scheduledFor),
     });
-    return Response.json({ ok: true, asset: saved });
   } catch (err) {
     const message = err instanceof Error ? err.message : "That photo could not be saved";
     return Response.json({ error: message }, { status: statusFor(message) });

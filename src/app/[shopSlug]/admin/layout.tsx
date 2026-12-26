@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { loadTenantAdminGate } from "@/lib/axiom/checkout-activate.server";
 import { TenantAdminGate } from "@/components/admin/TenantAdminGate";
+import { TenantAdminSetupGate } from "@/components/admin/TenantAdminSetupGate";
 
 export default async function ShopAdminLayout({
   children,
@@ -11,8 +12,8 @@ export default async function ShopAdminLayout({
 }) {
   const slug = (await params).shopSlug;
   const gate = await loadTenantAdminGate(slug);
-  if (gate.hasPassword && !gate.sessionOk) {
-    return <TenantAdminGate slug={gate.slug} />;
+  if (gate.hasPassword) {
+    return <TenantAdminGate slug={gate.slug}>{children}</TenantAdminGate>;
   }
-  return children;
+  return <TenantAdminSetupGate slug={gate.slug} />;
 }

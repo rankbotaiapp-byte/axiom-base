@@ -13,17 +13,28 @@ const PostSchema = z.object({
 });
 
 export async function GET(): Promise<Response> {
+  const { parseOutreachMode } = await import("@/lib/axiom/outreach-queue");
+  const { parseSocialPublishMode } = await import("@/lib/axiom/social-publish-mode");
+  const outreachMode = parseOutreachMode(process.env.OUTREACH_MODE);
+  const socialPublishMode = parseSocialPublishMode(process.env.SOCIAL_PUBLISH_MODE);
+  const gates = {
+    outreachMode,
+    socialPublishMode,
+    simulation: outreachMode !== "live",
+    channelPermissionDefaults: { owner_granted: false, autopilot_enabled: false },
+  };
   try {
     const { readAutopilotSwitches } = await import("@/lib/axiom/autopilot-switches.server");
     const { switches, updatedAt } = await readAutopilotSwitches();
-    return NextResponse.json({ ok: true, switches, updatedAt });
-  } catch (err) {
+    return NextResponse.json({ ok: true, switches, updatedAt, ...gates });
+  } catch {
     const { DEFAULT_AUTOPILOT_SWITCHES } = await import("@/lib/axiom/autopilot-switches");
     return NextResponse.json({
       ok: true,
       switches: DEFAULT_AUTOPILOT_SWITCHES,
       updatedAt: null,
       fallback: true,
+      ...gates,
     });
   }
 }

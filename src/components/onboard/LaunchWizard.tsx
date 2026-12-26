@@ -154,6 +154,17 @@ export function LaunchWizard({
             {finishing ? "Opening desk…" : "Finish & open dashboard"}
           </button>
         )}
+        <button
+          type="button"
+          data-testid="launch-skip-connect"
+          className="min-h-11 rounded-full border border-white/20 px-4 py-2 text-sm text-white/80"
+          onClick={() => {
+            if (stepIndex < STEPS.length - 1) setStep(STEPS[stepIndex + 1]!.id);
+            else void completeWizard();
+          }}
+        >
+          Skip / connect later
+        </button>
       </div>
     </div>
   );

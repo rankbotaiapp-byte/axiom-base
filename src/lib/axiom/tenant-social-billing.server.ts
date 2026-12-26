@@ -83,6 +83,23 @@ export async function fetchPlatformGuardrails(): Promise<PlatformGuardrails> {
   };
 }
 
+export async function listTenantZernioProfileLinks(): Promise<Array<{ slug: string; profileIds: string[] }>> {
+  const supabase = supabaseService();
+  if (!supabase) return [];
+  const res = await fetch(`${supabase.url}/rest/v1/tenants?select=slug,zernio_profile_ids&limit=500`, {
+    headers: headers(supabase.key),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!res?.ok) return [];
+  const rows = (await res.json()) as Array<{ slug: string; zernio_profile_ids: unknown }>;
+  return rows
+    .map((row) => ({
+      slug: row.slug,
+      profileIds: parseZernioProfileIds(row.zernio_profile_ids),
+    }))
+    .filter((row) => row.slug && row.profileIds.length > 0);
+}
+
 export async function countFundedSocialTenants(): Promise<number> {
   const supabase = supabaseService();
   if (!supabase) return 0;

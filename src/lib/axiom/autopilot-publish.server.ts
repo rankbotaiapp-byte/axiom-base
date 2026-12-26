@@ -17,6 +17,7 @@ import {
   type ChannelPermission,
 } from "./sheet-tiles.ts";
 import { SOCIAL_PUBLISH_TARGETS } from "./autopilot-publish.ts";
+import { loadRankedOwnerProofs, stampPortfolioUsed } from "./proof-portfolio.server";
 import {
   applyWebPresencePreview,
   buildTenantPublishBundle,
@@ -116,23 +117,17 @@ async function loadLedger(shopId: string): Promise<PublishLedgerEntry[]> {
   }
 }
 
-async function loadCandidateStills(shop: PublishShop): Promise<string[]> {
+async function loadCandidateStills(shop: PublishShop, targetDay = pacificPublishDay()): Promise<string[]> {
   const urls: string[] = [];
-  if (isPublishStillUrl(shop.hero_image_url)) urls.push(shop.hero_image_url.trim());
   try {
-    const sql = await getSql();
-    const rows = await sql<{ image_url: string }>`
-      select image_url from portfolio_items
-      where shop_id = ${shop.id}
-      order by created_at desc
-      limit 24
-    `;
-    for (const row of rows) {
-      if (isPublishStillUrl(row.image_url)) urls.push(row.image_url.trim());
+    const ranked = await loadRankedOwnerProofs(shop.id, targetDay);
+    for (const url of ranked) {
+      if (isPublishStillUrl(url)) urls.push(url.trim());
     }
   } catch {
     /* portfolio optional */
   }
+  if (isPublishStillUrl(shop.hero_image_url)) urls.push(shop.hero_image_url.trim());
   return [...new Set(urls)];
 }
 
@@ -234,6 +229,7 @@ async function persistPublish(shop: PublishShop, bundle: TenantPublishBundle, re
   const posted = receipts.some((row) => row.status === "published" || row.status === "queued" || row.status === "simulated");
   if (posted && bundle.asset.stillUrl) {
     await rememberPublishedAsset(shop.id, bundle.asset.stillUrl);
+    await stampPortfolioUsed(shop.id, bundle.asset.stillUrl);
   }
 }
 
@@ -262,7 +258,8 @@ export async function publishApprovedAutopilotBundle(shop: PublishShop): Promise
   }
 
   const used = await loadUsedAssetKeys(shop.id);
-  const candidates = await loadCandidateStills(shop);
+  const targetDay = pacificPublishDay();
+  const candidates = await loadCandidateStills(shop, targetDay);
   const still = selectAutopilotStill({
     shopId: shop.id,
     niche: shop.niche,

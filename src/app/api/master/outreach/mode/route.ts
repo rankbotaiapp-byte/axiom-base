@@ -1,5 +1,5 @@
 import { assertAutopilotDesk } from "@/lib/axiom/autopilot.server";
-import { readModeSnapshot, setOutreachLiveMode } from "@/lib/axiom/outreach-live-optimizer.server";
+import { readModeSnapshot, setOutreachLiveMode, updateTrickleSettings } from "@/lib/axiom/outreach-live-optimizer.server";
 import { outreachRouteError } from "../_shared";
 
 export const runtime = "nodejs";
@@ -27,9 +27,19 @@ export async function POST(request: Request) {
       dailyTrickleCap?: unknown;
       trickleIntervalMinutes?: unknown;
       activeSequenceVariant?: unknown;
+      plumbingOnly?: unknown;
     };
     if (typeof body.live !== "boolean") {
-      return Response.json({ ok: false, error: "Pass { live: true | false }." }, { status: 400 });
+      // Settings-only save (daily cap / plumbing-only); never changes the live arm.
+      const dailyTrickleCap = typeof body.dailyTrickleCap === "number" ? body.dailyTrickleCap : undefined;
+      const plumbingOnly = typeof body.plumbingOnly === "boolean" ? body.plumbingOnly : undefined;
+      if (dailyTrickleCap === undefined && plumbingOnly === undefined) {
+        return Response.json(
+          { ok: false, error: "Pass { live: true | false } or { dailyTrickleCap } / { plumbingOnly }." },
+          { status: 400 },
+        );
+      }
+      return Response.json({ ok: true, ...(await updateTrickleSettings({ dailyTrickleCap, plumbingOnly })) });
     }
     const snapshot = await setOutreachLiveMode({
       live: body.live,

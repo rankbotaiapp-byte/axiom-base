@@ -7,7 +7,8 @@ import { getBearerToken } from "@/lib/auth/client";
 import { isImageFile, PROOF_FILE_MAX_BYTES } from "@/lib/axiom/branded-hero";
 import { isPublicNiche, NICHES, PUBLIC_NICHE_ORDER } from "@/lib/axiom/niches";
 import { HERO_VIDEO_MAX_BYTES } from "@/lib/axiom/hero-video";
-import { addPortfolioItem, saveTradeProfile, setShopNiche, updateShopBrand } from "@/lib/axiom/server";
+import { saveTradeProfile, setShopNiche, updateShopBrand } from "@/lib/axiom/server";
+import { addPortfolioItem } from "@/lib/axiom/portfolio.client";
 import type { LayoutBlock } from "@/lib/axiom/storefront";
 import {
   defaultBadges,
