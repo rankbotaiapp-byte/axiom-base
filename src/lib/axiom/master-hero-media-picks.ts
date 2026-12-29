@@ -3,7 +3,7 @@ export const MASTER_HERO_MEDIA_PICKS = [
   { label: "Plumbing — emergency loop", image: "/media/plumbing-emergency-hero.jpg", mp4: "/media/plumbing-emergency-hero.mp4" },
   { label: "Plumbing — Axio hero", image: "/media/axio-plumber-hero.jpg", mp4: "/media/axio-plumber-hero.mp4" },
   { label: "Electrical — default", image: "/media/electrical-default-hero.jpg", mp4: "/media/electrical-hero-animation.mp4" },
-  { label: "HVAC — default", image: "/media/hvac-default-hero.jpg", mp4: "/media/hvac-hero-animation.mp4" },
+  { label: "HVAC — default", image: "/media/hvac-default-hero-anmation.png", mp4: "/media/hvac-default-hero-anmation.mp4" },
   { label: "Auto repair — default", image: "/media/auto-repair-default-hero.jpg", mp4: "/media/auto-repair-default.mp4" },
   { label: "Barber — default", image: "/media/barber-default-hero.jpg", mp4: "/media/barber-default-hero-animation.mp4" },
   { label: "Tattoo — default", image: "/media/tattoo-default-hero.jpg", mp4: "/media/tattoo-default.mp4" },

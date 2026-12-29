@@ -90,7 +90,7 @@ test("landing carousel surfaces live storefront clarity above the phone", () => 
   assert.match(html, /QS\.get\('biz'\)/);
   assert.match(html, /syncDispatchSmsPreview/);
   assert.match(html, /HERO_PRESETS/);
-  assert.match(html, /\/media\/hvac-hero-animation\.mp4/);
+  assert.match(html, /\/media\/hvac-default-hero-anmation\.mp4/);
   assert.match(html, /\/media\/axio-plumber-hero\.mp4/);
 });
 
