@@ -14,6 +14,7 @@ import { firstLeadBillingAlert, type MasterTenant } from "@/lib/axiom/master-das
 import type { TreasuryHealth } from "@/lib/axiom/master-treasury.types";
 import { masterDeskFetch } from "@/lib/axiom/master-desk-client";
 import { clearMasterSession } from "@/lib/axiom/master-session-client";
+import { MorningOutreachCard } from "@/components/master/MorningOutreachCard";
 
 type TriMode = "off" | "test" | "real";
 
@@ -531,6 +532,8 @@ export function FounderCockpit() {
         </header>
 
         {note ? <p className="mb-4 text-sm text-[#FFE500]/90">{note}</p> : null}
+
+        <MorningOutreachCard />
 
         {/* 1 — Switches & lights */}
         <section className="mb-8 space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">

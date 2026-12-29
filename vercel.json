@@ -8,7 +8,8 @@
     { "path": "/api/master/autopilot", "schedule": "42 15 * * *" },
     { "path": "/api/cron/demand-radar", "schedule": "0 2 * * 0" },
     { "path": "/api/cron/autopilot-approval-nudge", "schedule": "0 18 * * 0" },
-    { "path": "/api/cron/master-watchdog", "schedule": "0 13 * * *" }
+    { "path": "/api/cron/master-watchdog", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/preload-outreach", "schedule": "0 10 * * *" }
   ],
   "rewrites": [
     { "source": "/:shopSlug/media/:path*", "destination": "/media/:path*" },
