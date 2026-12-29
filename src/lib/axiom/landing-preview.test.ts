@@ -96,9 +96,10 @@ test("landing carousel surfaces live storefront clarity above the phone", () => 
 
 test("landing hero pillar and HELP copy stay trade-floor plain", () => {
   const html = landingHtml();
-  assert.match(html, /Website that books jobs 24\/7/);
-  assert.match(html, /Daily ads matched to today’s weather, season, and time/);
-  assert.match(html, /Auto-updates all your social &amp; business pages/);
+  assert.match(html, /Self-running 24\/7 booking/);
+  assert.match(html, /Daily social &amp; business ads/);
+  assert.match(html, /Restyle \+ instant job alerts/);
+  assert.match(html, /\$1 for 14 days—or until Axiom books your first job/);
   assert.match(html, /Tap HELP on the demo/);
 });
 

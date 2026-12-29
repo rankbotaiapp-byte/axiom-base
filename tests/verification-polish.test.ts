@@ -63,12 +63,9 @@ function weatherBrief(): AreaStatusBrief {
 
 describe("verification polish", () => {
   it("aligns weather card copy with dashboard-controlled drafts", () => {
-    const weather = LANDING_PROOF_PILLARS.find(
-      (row) => row.title === "Daily ads matched to today’s weather, season, and time",
-    );
-    expect(weather?.body).toMatch(/shop time, location, and local weather/i);
-    expect(weather?.body).toMatch(/simple phone dashboard/i);
-    expect(weather?.body.toLowerCase()).not.toMatch(/hero image/);
+    const ads = LANDING_PROOF_PILLARS.find((row) => row.title === "Daily social & business ads");
+    expect(ads?.body).toMatch(/live ads/i);
+    expect(ads?.body.toLowerCase()).not.toMatch(/hero image/);
   });
 
   it("keeps outreach and social publish in simulation unless env is live", () => {

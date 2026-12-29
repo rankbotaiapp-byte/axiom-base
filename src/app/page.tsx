@@ -6,9 +6,9 @@ import LandingV2Frame from "@/components/landing-v2/LandingV2Frame";
 import { LANDING_V2_IFRAME_MIN_HEIGHT } from "@/lib/axiom/landing-frame-layout";
 
 export const metadata: Metadata = {
-  title: "AXIOM — a website that books jobs 24/7 for local trades",
+  title: "AXIOM — 24/7 booking that runs on its own",
   description:
-    "Not another website builder. Axiom posts your content daily, rescues hesitating visitors with real trade tips, and texts you every booked job with the address, date and price.",
+    "A self-running booking website for local trades: daily social and business ad posts, restyle via text or upload, scheduling handled, instant confirmed-job texts. $1 for 14 days—or until Axiom books your first job.",
 };
 
 type HomeProps = {
@@ -19,7 +19,7 @@ type HomeProps = {
 export default async function Home({ searchParams }: HomeProps) {
   const query = await searchParams;
   return (
-    <div className="landing-page-shell flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#050507] pb-[var(--landing-thumb-h,0px)] md:pb-0 scroll-pb-[var(--landing-thumb-h,0px)] [--landing-thumb-h:6.5rem] md:[--landing-thumb-h:0px] [--niche-glow:#ff7a00] [--niche-accent:#ff7a00] [--niche-wash:rgba(255,122,0,0.12)] [--niche-spot-x:46%] [--niche-spot-y:28%]">
+    <div className="landing-page-shell flex min-h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-[#050507] pb-[var(--landing-thumb-h,0px)] scroll-pb-[var(--landing-thumb-h,0px)] md:pb-0 md:scroll-pb-0 [--landing-thumb-h:0px] md:[--landing-thumb-h:0px] [--niche-glow:#ff7a00] [--niche-accent:#ff7a00] [--niche-wash:rgba(255,122,0,0.12)] [--niche-spot-x:46%] [--niche-spot-y:28%]">
       <Suspense fallback={null}>
         <OutreachIntroFromQuery />
       </Suspense>

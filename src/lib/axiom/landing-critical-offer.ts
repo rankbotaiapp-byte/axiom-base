@@ -1,4 +1,4 @@
-/** SSR parent banner above `/landing-v2.html` — aligned with `LEAD_TRADE_COPY` hooks. */
+/** SSR parent banner above `/landing-v2.html` — aligned with outreach copy. */
 
 export const LANDING_CRITICAL_TRADES = [
   "plumbing",
@@ -49,29 +49,29 @@ const TRADE_ALIASES: Record<string, LandingCriticalTrade> = {
   beauty: "beauty_salon",
 };
 
-export const LANDING_PROOF_HEADLINE =
-  "A website that books your jobs 24/7—and runs its own daily ads.";
+export const AXIOM_TRIAL_OFFER_HOOK = "$1 for 14 days—or until Axiom books your first job.";
+
+export const LANDING_PROOF_HEADLINE = "A 24/7 booking website that runs on its own.";
 
 export const LANDING_PROOF_SUBHEAD =
-  "Comes with a simple phone dashboard. Upload a job photo and Axiom writes the post, builds the ad, and updates all your social & business pages every day using today’s weather, season, and time of day.";
+  "Runs in the background: daily social and business ad posts, restyle your site with a text or upload to your synced number, handles scheduling, and texts you the second a job is confirmed.";
 
 export const LANDING_PROOF_CTA = "Try it for $1";
 
-export const LANDING_PROOF_MICRO =
-  "$1 for 2 weeks (or until it books you a job). $150/mo after that, or $1,500 to own it outright.";
+export const LANDING_PROOF_MICRO = `${AXIOM_TRIAL_OFFER_HOOK} Then $150/mo or $1,500 lifetime.`;
 
 export const LANDING_PROOF_PILLARS = [
   {
-    title: "Website that books jobs 24/7",
-    body: "Pulls a ready trade layout so you can test it on your business right away.",
+    title: "Self-running 24/7 booking",
+    body: "Customers book while you are on a job—no phone tag.",
   },
   {
-    title: "Daily ads matched to today’s weather, season, and time",
-    body: "Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.",
+    title: "Daily social & business ads",
+    body: "Posts and updates go out every day as live ads on your accounts.",
   },
   {
-    title: "Auto-updates all your social & business pages",
-    body: "Drop a photo from the truck and use it as daily proof across your page and socials.",
+    title: "Restyle + instant job alerts",
+    body: "Change the look with a text or upload to your synced number. Confirmed jobs text you instantly.",
   },
 ] as const;
 

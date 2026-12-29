@@ -44,7 +44,7 @@ export function LandingCriticalOffer({
     <>
       <header
         data-ux-audit="landing-critical"
-        className="relative z-[100] w-full shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))] max-md:pb-[calc(var(--landing-thumb-h,6.5rem)+0.75rem)]"
+        className="relative z-[100] w-full max-w-[100vw] shrink-0 overflow-x-hidden border-b border-white/10 bg-[#050507] pt-[max(12px,env(safe-area-inset-top))] max-md:pb-[calc(var(--landing-thumb-h,0px)+0.75rem)]"
       >
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pb-3 sm:px-6 md:py-4 pr-[max(16px,env(safe-area-inset-right))] sm:pr-[max(24px,env(safe-area-inset-right))]">
           <div className="flex w-full flex-wrap items-start justify-between gap-3 gap-y-2 sm:gap-4">

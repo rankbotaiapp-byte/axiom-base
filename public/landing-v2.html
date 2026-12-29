@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050507">
 <title>AXIOM — Your trade’s 24/7 storefront, live in minutes</title>
-<meta name="description" content="A website that books your jobs 24/7—and runs its own daily ads. Simple phone dashboard. $1 for 2 weeks (or until it books you a job). Then $150/mo, or $1,500 to own it outright.">
+<meta name="description" content="A 24/7 booking website that runs on its own: daily social and business ad posts, restyle via text or upload, scheduling and instant confirmed-job alerts. $1 for 14 days—or until Axiom books your first job.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/media/axio-plumber-hero.jpg" fetchpriority="high">
@@ -818,12 +818,12 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 <main id="top">
 <header class="hero">
   <div class="wrap">
-    <h1 class="reveal" id="heroH1">A website that books your jobs 24/7—and runs its own daily ads.</h1>
-    <p class="lede reveal" id="heroLede">Comes with a simple phone dashboard. Upload a job photo and Axiom writes the post, builds the ad, and updates all your social &amp; business pages every day using today’s weather, season, and time of day.</p>
+    <h1 class="reveal" id="heroH1">A 24/7 booking website that runs on its own.</h1>
+    <p class="lede reveal" id="heroLede">Runs in the background: daily social and business ad posts, restyle your site with a text or upload to your synced number, handles scheduling, and texts you the second a job is confirmed.</p>
     <div class="cta-row reveal">
       <button class="btn gold" id="heroClaim" data-unlock>Try it for $1</button>
     </div>
-    <p class="hero-offer reveal" id="heroOffer">$1 for 2 weeks (or until it books you a job). $150/mo after that, or $1,500 to own it outright.</p>
+    <p class="hero-offer reveal" id="heroOffer">$1 for 14 days—or until Axiom books your first job. Then $150/mo or $1,500 lifetime.</p>
     <div class="reveal" id="landingIntroPlaybox" data-ux-audit="landing-intro-playbox">
       <div class="intro-frame">
         <img class="intro-cover" src="/media/cover-photo-intro-video-player.png" alt="" decoding="async" draggable="false">
@@ -838,9 +838,9 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
       </div>
     </div>
     <ul class="vstack reveal" aria-label="What Axiom does for you">
-      <li><span class="n">1</span><div><b>Website that books jobs 24/7</b><span>Pulls a ready trade layout so you can test it on your business right away.</span></div></li>
-      <li><span class="n">2</span><div><b>Daily ads matched to today’s weather, season, and time</b><span>Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.</span></div></li>
-      <li><span class="n">3</span><div><b>Auto-updates all your social &amp; business pages</b><span>Drop a photo from the truck and use it as daily proof across your page and socials.</span></div></li>
+      <li><span class="n">1</span><div><b>Self-running 24/7 booking</b><span>Customers book while you are on a job—no phone tag.</span></div></li>
+      <li><span class="n">2</span><div><b>Daily social &amp; business ads</b><span>Posts go out every day as live ads on your accounts.</span></div></li>
+      <li><span class="n">3</span><div><b>Restyle + instant job alerts</b><span>Text or upload to your synced number to change the look. Confirmed jobs text you instantly.</span></div></li>
     </ul>
     <p class="hero-fine reveal"><sup>*</sup>Only pass-through cost: a 1.5% processing fee on online card bookings (0% on cash and checks). No setup fee, no per-user fees, no contract.</p>
     <button type="button" class="edit-details" id="editDetails">Edit details</button>
@@ -932,12 +932,12 @@ body.lead-focus.cg-pad{padding-bottom:calc(var(--cg-h, 0px) + 112px)}
 <!-- ===== value pillars (beat 2) ===== -->
 <section class="sec" id="value-pillars"><div class="wrap">
   <div class="pillars funnel-pillars">
-    <div class="card pillar reveal"><h3>Website that books jobs 24/7</h3>
-      <p>Pulls a ready trade layout so you can test it on your business right away.</p></div>
-    <div class="card pillar reveal"><h3>Daily ads matched to today’s weather, season, and time</h3>
-      <p>Drafts posts from shop time, location, and local weather. You review and control them from the simple phone dashboard before they go live.</p></div>
-    <div class="card pillar reveal"><h3>Auto-updates all your social &amp; business pages</h3>
-      <p>Drop a photo from the truck and use it as daily proof across your page and socials.</p></div>
+    <div class="card pillar reveal"><h3>Self-running 24/7 booking</h3>
+      <p>Customers book while you are on a job—no phone tag.</p></div>
+    <div class="card pillar reveal"><h3>Daily social &amp; business ads</h3>
+      <p>Posts and updates go out every day as live ads on your accounts.</p></div>
+    <div class="card pillar reveal"><h3>Restyle + instant job alerts</h3>
+      <p>Change the look with a text or upload to your synced number. Confirmed jobs text you instantly.</p></div>
   </div>
 </div></section>
 
@@ -2031,7 +2031,7 @@ function formatStorefrontLede(tradeKey, city) {
   const copy = LEAD_TRADE_COPY[tradeKey] || LEAD_TRADE_COPY.plumbing;
   const place = normalizeLeadCity(city);
   if (place) return copy.lede(place);
-  return `Your local ${tradeLabelForLede(tradeKey)} storefront is already built and running on autopilot: fresh posts daily, live visitor rescue, and every booked job texted to you with the address, date and price.`;
+  return `Your ${tradeLabelForLede(tradeKey)} storefront books 24/7 on autopilot—daily social and business ads, restyle via text or upload, and instant texts when a job is confirmed. $1 for 14 days—or until Axiom books your first job.`;
 }
 function leadTradeKey() {
   const slug = lead.idx >= 0 ? DEMOS[lead.idx]?.slug : (qTrade || START);
@@ -2045,7 +2045,7 @@ function leadTradeCopy() {
 function applyHero() {
   const h = $('#heroH1');
   if (h && lead.name) {
-    h.textContent = `${lead.name} — A website that books your jobs 24/7—and runs its own daily ads.`;
+    h.textContent = `${lead.name} — A 24/7 booking website that runs on its own.`;
   }
   const label = claimLabel();
   ['#heroClaim', '#stickyClaim', '#cbarBtn', '#vClaimM', '#showcaseClaim', '#pricingClaim'].forEach(sel => { const el = $(sel); if (el) el.textContent = label; });
