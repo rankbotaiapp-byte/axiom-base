@@ -68,6 +68,11 @@ const globalRef = globalThis as typeof globalThis & {
 
 /** Local-only: retry hosted Postgres after a DNS/pooler blip instead of empty SQL forever. */
 const HOST_RECONNECT_MS = 8_000;
+
+/** Next sets this while compiling routes — no PGLite migrations or pool probes during `next build`. */
+function isNextProductionBuild(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
 let sqlPromise: Promise<Sql> | null = null;
 
 function localDevelopment() {
@@ -537,12 +542,19 @@ function localFallbackSql(): Sql {
   return toSql(async () => []);
 }
 
+function buildPhaseStubSql(): Sql {
+  return toSql(async () => []);
+}
+
 async function createSql(): Promise<Sql> {
   if (typeof window !== "undefined") {
     throw new Error(
       "@/lib/db is server-only — call getSql() from a createServerFn handler " +
         "or a server route loader, never from client code.",
     );
+  }
+  if (isNextProductionBuild()) {
+    return buildPhaseStubSql();
   }
   if (dbSource === "neon") {
     try {
@@ -670,6 +682,7 @@ export async function getPglite(): Promise<import("@electric-sql/pglite").PGlite
  * module kick it off immediately (see bottom of file).
  */
 export function ensureDbReady(): Promise<void> {
+  if (isNextProductionBuild()) return Promise.resolve();
   if (dbSource === "neon") return migratePostgresOnce();
   return getSql().then(() => undefined);
 }
@@ -679,7 +692,7 @@ export function ensureDbReady(): Promise<void> {
 const globalBoot = globalThis as typeof globalThis & {
   __pgBootstrapPromise__?: Promise<void>;
 };
-if (typeof window === "undefined") {
+if (typeof window === "undefined" && !isNextProductionBuild()) {
   console.info(
     dbSource === "neon"
       ? "[db] postgres via DATABASE_URL"

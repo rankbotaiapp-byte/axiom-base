@@ -1,6 +1,8 @@
 import { AutopilotError } from "@/lib/axiom/autopilot.server";
 import { publicJsonError } from "@/lib/axiom/public-api-error";
 
+export const dynamic = "force-dynamic";
+
 function fail(err: unknown): Response {
   if (err instanceof AutopilotError) {
     return Response.json({ error: err.message }, { status: err.status });
