@@ -4,6 +4,7 @@ import { getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
 import { assertAutopilotDesk } from "./autopilot.server";
 import { classifyLeadOutreachChannel } from "./outreach-routing";
+import { morningPreloadRowExcluded } from "./morning-outreach-preload-guards";
 import { renderMorningOutreachEmail, renderMorningOutreachSms } from "./morning-outreach-copy";
 import { destinationSuppressed, setLeadOutreachStatus } from "./outreach-suppression.server";
 import { parseOutreachMode } from "./outreach-queue";
@@ -58,6 +59,7 @@ type PreloadedCandidate = {
   trade_type: string | null;
   city: string | null;
   outreach_status: string | null;
+  smoke_test_batch: string | null;
 };
 
 async function loadEligiblePreloaded(sql: Sql, limit: number): Promise<PreloadedCandidate[]> {
@@ -70,10 +72,13 @@ async function loadEligiblePreloaded(sql: Sql, limit: number): Promise<Preloaded
            coalesce(niche, trade_type, '') as niche,
            coalesce(trade_type, '') as trade_type,
            coalesce(city, '') as city,
-           coalesce(outreach_status, '') as outreach_status
+           coalesce(outreach_status, '') as outreach_status,
+           nullif(btrim(coalesce(smoke_test_batch, '')), '') as smoke_test_batch
     from preloaded_leads
     where claimed = false
       and coalesce(active, true) = true
+      and lower(btrim(coalesce(outreach_status, ''))) <> 'draft'
+      and btrim(coalesce(smoke_test_batch, '')) = ''
       and (
         btrim(coalesce(contact_email, '')) <> ''
         or length(regexp_replace(coalesce(contact_phone, ''), '\\D', '', 'g')) >= 10
@@ -90,9 +95,11 @@ async function loadEligiblePreloaded(sql: Sql, limit: number): Promise<Preloaded
            coalesce(niche, trade_type, '') as niche,
            coalesce(trade_type, '') as trade_type,
            coalesce(city, '') as city,
-           coalesce(outreach_status, '') as outreach_status
+           coalesce(outreach_status, '') as outreach_status,
+           null as smoke_test_batch
     from preloaded_leads
     where claimed = false
+      and lower(btrim(coalesce(outreach_status, ''))) <> 'draft'
       and (
         btrim(coalesce(contact_email, '')) <> ''
         or length(regexp_replace(coalesce(contact_phone, ''), '\\D', '', 'g')) >= 10
@@ -104,7 +111,7 @@ async function loadEligiblePreloaded(sql: Sql, limit: number): Promise<Preloaded
     return await queryFull();
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    if (/prime_score|line_type|outreach_status|active/i.test(message)) {
+    if (/prime_score|line_type|outreach_status|active|smoke_test_batch/i.test(message)) {
       try {
         return await queryFallback();
       } catch {
@@ -139,6 +146,16 @@ export async function preloadMorningOutreachBatch(sql?: Sql): Promise<{
 
     const slug = row.lead_slug.trim();
     if (!slug) continue;
+
+    const preloadExcluded = morningPreloadRowExcluded({
+      contactPhone: row.contact_phone,
+      outreachStatus: row.outreach_status,
+      smokeTestBatch: row.smoke_test_batch,
+    });
+    if (preloadExcluded.excluded) {
+      skipCount += 1;
+      continue;
+    }
 
     const suppressed = await destinationSuppressed(db, {
       leadSlug: slug,
